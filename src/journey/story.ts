@@ -141,7 +141,7 @@ const CAM_KEYS: ({ t: number } & CamGoal)[] = [
   { t: 0.10, phi: 0.18, radius: 60, tx: -40, ty: 0, tz: -5, theta: 0 },
   { t: 0.28, phi: 0.20, radius: 56, tx: -38, ty: 0, tz: -5, theta: 0 },
   { t: 0.52, phi: 0.24, radius: 58, tx: 30, ty: 0, tz: -5, theta: 0 },
-  { t: 0.72, phi: 0.40, radius: 54, tx: 44, ty: 0, tz: -5, theta: 0 },
+  { t: 0.72, phi: 0.40, radius: 54, tx: 50, ty: 0, tz: 0, theta: 0 },
   { t: 0.90, phi: 0.95, radius: 118, tx: 46, ty: 0, tz: 0, theta: -0.35 },
   { t: 1.00, phi: 0.98, radius: 124, tx: 46, ty: 0, tz: 0, theta: -0.40 },
 ];

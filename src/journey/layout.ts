@@ -50,6 +50,14 @@ export const curveNormal = (s: RibbonSpec, along: number): Vec2 => {
   return { x: -dz / len, z: dx / len };
 };
 
+// 带子终点沿切线方向再往前 dist：楼群/远带的锚点
+export const curveBeyond = (s: RibbonSpec, dist: number): Vec2 => {
+  const p0 = curvePoint(s, 0.98);
+  const p1 = curvePoint(s, 1);
+  const len = Math.hypot(p1.x - p0.x, p1.z - p0.z) || 1;
+  return { x: p1.x + ((p1.x - p0.x) / len) * dist, z: p1.z + ((p1.z - p0.z) / len) * dist };
+};
+
 export interface Dot {
   along: number;
   lateral: number;

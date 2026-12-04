@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { mulberry32, MAIN_RIBBON, FAR_RIBBONS, curvePoint, scatter, heroIndex, neighborsOf, placeBuildings } from '../../src/journey/layout.ts';
+import { mulberry32, MAIN_RIBBON, FAR_RIBBONS, curvePoint, curveBeyond, scatter, heroIndex, neighborsOf, placeBuildings } from '../../src/journey/layout.ts';
 import { HERO_ALONG } from '../../src/journey/story.ts';
 
 test('mulberry32 同种子同序列，值在 [0,1)', () => {
@@ -63,4 +63,11 @@ test('placeBuildings：order 0 离锚点最近，楼心间距不小于 1', () =>
 test('FAR_RIBBONS 两条，zOffset 一正一负', () => {
   assert.equal(FAR_RIBBONS.length, 2);
   assert.ok(FAR_RIBBONS.some((r) => r.zOffset > 0) && FAR_RIBBONS.some((r) => r.zOffset < 0));
+});
+
+test('curveBeyond：沿带子末端切线方向外扩 dist，距离端点恰好 dist 且 x 更大', () => {
+  const end = curvePoint(MAIN_RIBBON, 1);
+  const a = curveBeyond(MAIN_RIBBON, 10);
+  assert.ok(Math.abs(Math.hypot(a.x - end.x, a.z - end.z) - 10) < 1e-9);
+  assert.ok(a.x > end.x);
 });

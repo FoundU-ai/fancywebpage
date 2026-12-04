@@ -3,9 +3,10 @@ import { Scroll } from './scroll';
 import { Overlay } from './overlay';
 import { buildFlowLines, buildPaperSheet, buildRibbon } from './ribbon';
 import { buildDots, buildLinks } from './points';
-import { MAIN_RIBBON, heroIndex, mulberry32, neighborsOf, scatter } from './layout';
+import { buildBuildings } from './buildings';
+import { MAIN_RIBBON, curveBeyond, heroIndex, mulberry32, neighborsOf, placeBuildings, scatter } from './layout';
 import {
-  HERO_ALONG, allOn, cameraAt, damp, headAlong, heroOn, lineAlpha, pointGlow, waveOn,
+  HERO_ALONG, allOn, buildingWarmth, cameraAt, damp, headAlong, heroOn, lineAlpha, pointGlow, waveOn,
   type CamGoal, type Glow,
 } from './story';
 
@@ -31,6 +32,11 @@ const dotLayers = buildDots(dots);
 const links = buildLinks(dots, neighborsOf(dots, hero, 4).map((j): [number, number] => [hero, j]));
 scene.add(sheet.mesh, sheet.border, ribbon.mesh, flow.group, dotLayers.halo, dotLayers.core, links.lines);
 const glows: Glow[] = dots.map(() => ({ core: 0, halo: 0 }));
+
+// 楼群：带子终点外扩 10 处放 14 栋，光到了就变暖、浮起
+const city = placeBuildings(curveBeyond(MAIN_RIBBON, 10), 14, mulberry32(3), 0, 10);
+const buildings = buildBuildings(city);
+scene.add(buildings.group);
 
 // 相机：目标由 t 派生，当前值指数逼近——和滚动阻尼叠成两层，滚动才顺
 const cur: CamGoal = { ...cameraAt(scroll.ts, camera.aspect) };
@@ -79,6 +85,8 @@ function tick() {
     m.uniforms.uTime.value = time;
     m.uniforms.uFlow.value = state.waveOn;
   });
+
+  for (let i = 0; i < city.length; i++) buildings.setState(i, buildingWarmth(t, city[i].order, city.length));
 
   const goal = cameraAt(t, camera.aspect);
   if (reduced) {
