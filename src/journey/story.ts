@@ -135,15 +135,15 @@ export interface CamGoal {
   theta: number;
 }
 
-// 近景五帧 tz=-5：相机目标在带的 −z 侧，带子落在画面下半，上方留给文字
+// 近景五帧 tz=-5：相机目标在带的 −z 侧，带子落在画面下半，上方留给文字；远景两帧同理 tz=-14，三条带整体下沉
 const CAM_KEYS: ({ t: number } & CamGoal)[] = [
   { t: 0.00, phi: 0.18, radius: 62, tx: -46, ty: 0, tz: -5, theta: 0 },
   { t: 0.10, phi: 0.18, radius: 60, tx: -40, ty: 0, tz: -5, theta: 0 },
   { t: 0.28, phi: 0.20, radius: 56, tx: -38, ty: 0, tz: -5, theta: 0 },
   { t: 0.52, phi: 0.24, radius: 58, tx: 30, ty: 0, tz: -5, theta: 0 },
   { t: 0.72, phi: 0.40, radius: 54, tx: 50, ty: 0, tz: 0, theta: 0 },
-  { t: 0.90, phi: 0.95, radius: 118, tx: 46, ty: 0, tz: 0, theta: -0.35 },
-  { t: 1.00, phi: 0.98, radius: 124, tx: 46, ty: 0, tz: 0, theta: -0.40 },
+  { t: 0.90, phi: 0.95, radius: 136, tx: 46, ty: 0, tz: -14, theta: -0.35 },
+  { t: 1.00, phi: 0.98, radius: 142, tx: 46, ty: 0, tz: -14, theta: -0.40 },
 ];
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;

@@ -1,11 +1,26 @@
+import gsap from 'gsap';
+
 // DOM 覆盖层：六拍文字与两扇门，透明度全部由滚动进度派生
 export class Overlay {
   private lines: (HTMLElement | null)[];
   private doors: HTMLElement;
+  private top: HTMLElement | null;
 
   constructor(root: HTMLElement) {
     this.lines = [0, 1, 2, 3, 4, 5].map((i) => root.querySelector<HTMLElement>(`.line[data-beat="${i}"]`));
     this.doors = root.querySelector<HTMLElement>('#doors')!;
+    this.top = root.querySelector<HTMLElement>('#top');
+  }
+
+  // 开场：品牌区 0.5s 淡入；降级直接可见
+  intro(reduced: boolean): void {
+    if (!this.top) return;
+    if (reduced) {
+      this.top.style.opacity = '1';
+      return;
+    }
+    this.top.style.opacity = '0';
+    gsap.to(this.top, { opacity: 1, duration: 0.5, ease: 'power1.in' });
   }
 
   setLines(alphas: number[]): void {
