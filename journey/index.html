@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FoundU.ai — 找到你</title>
+    <link rel="stylesheet" href="/src/journey/style.css" />
+  </head>
+  <body>
+    <div id="ambient" aria-hidden="true">
+      <div class="glow g1"></div>
+      <div class="glow g2"></div>
+      <div class="glow g3"></div>
+    </div>
+
+    <div id="stage">
+      <canvas id="scene"></canvas>
+    </div>
+
+    <header id="top">
+      <a class="brand" href="/journey/index.html">
+        <img src="/logo.png" alt="FoundU.ai" />
+        <span class="brand-text">
+          <span class="en it">FoundU.ai</span>
+          <span class="cn">找到你</span>
+        </span>
+      </a>
+    </header>
+
+    <div id="overlay" aria-live="polite">
+      <p class="line" data-beat="1">先看见一个人。</p>
+      <p class="line" data-beat="2">一个一个，被找到。</p>
+      <p class="line" data-beat="3">组织，因此年轻。</p>
+      <p class="line line-num" data-beat="4"><span class="en it">22</span> 年 · <span class="en it">500+</span> 企业 · <span class="en it">10,000+</span> 年轻人</p>
+      <p class="line line-q" data-beat="5">你是谁？</p>
+    </div>
+
+    <nav id="doors" aria-label="入口">
+      <div class="door-row">
+        <a class="door door-talent" href="#">加入这一代</a>
+        <a class="door door-company" href="#">从一个真实需求开始</a>
+      </div>
+      <a class="door-map" href="/">进入地图</a>
+    </nav>
+
+    <div id="track" aria-hidden="true"></div>
+
+    <script type="module" src="/src/journey/main.ts"></script>
+  </body>
+</html>
