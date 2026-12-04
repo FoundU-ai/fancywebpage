@@ -97,16 +97,20 @@ export interface Glow {
   halo: number;
 }
 
-export const pointGlow = (along: number, s: GlowState): Glow => {
+// 主角按索引认定（isHero）：320 个点的间距比任何 along 窗口都窄，按窗口算会同时点亮两颗
+export const pointGlow = (along: number, s: GlowState, isHero = false): Glow => {
   let core = 0.12;
   let halo = 0;
+  if (s.heroOn > 0 && isHero) {
+    core = Math.max(core, s.heroOn);
+    halo = Math.max(halo, s.heroOn);
+  }
   if (s.heroOn > 0) {
     const d = Math.abs(along - HERO_ALONG);
-    if (d < 0.004) {
-      core = Math.max(core, s.heroOn);
-      halo = Math.max(halo, s.heroOn);
-    } else if (d < 0.06) {
-      core = Math.max(core, s.heroOn * 0.45 * (1 - d / 0.06));
+    if (d < 0.06) {
+      const k = 1 - d / 0.06;
+      core = Math.max(core, s.heroOn * 0.7 * k);
+      halo = Math.max(halo, s.heroOn * 0.35 * k);
     }
   }
   if (s.waveOn > 0 && along >= HERO_ALONG && along <= s.head) {
@@ -131,12 +135,13 @@ export interface CamGoal {
   theta: number;
 }
 
+// 近景五帧 tz=-5：相机目标在带的 −z 侧，带子落在画面下半，上方留给文字
 const CAM_KEYS: ({ t: number } & CamGoal)[] = [
-  { t: 0.00, phi: 0.18, radius: 62, tx: -46, ty: 0, tz: 0, theta: 0 },
-  { t: 0.10, phi: 0.18, radius: 60, tx: -40, ty: 0, tz: 0, theta: 0 },
-  { t: 0.28, phi: 0.20, radius: 56, tx: -38, ty: 0, tz: 0, theta: 0 },
-  { t: 0.52, phi: 0.24, radius: 58, tx: 30, ty: 0, tz: 0, theta: 0 },
-  { t: 0.72, phi: 0.40, radius: 54, tx: 44, ty: 0, tz: 0, theta: 0 },
+  { t: 0.00, phi: 0.18, radius: 62, tx: -46, ty: 0, tz: -5, theta: 0 },
+  { t: 0.10, phi: 0.18, radius: 60, tx: -40, ty: 0, tz: -5, theta: 0 },
+  { t: 0.28, phi: 0.20, radius: 56, tx: -38, ty: 0, tz: -5, theta: 0 },
+  { t: 0.52, phi: 0.24, radius: 58, tx: 30, ty: 0, tz: -5, theta: 0 },
+  { t: 0.72, phi: 0.40, radius: 54, tx: 44, ty: 0, tz: -5, theta: 0 },
   { t: 0.90, phi: 0.95, radius: 118, tx: 46, ty: 0, tz: 0, theta: -0.35 },
   { t: 1.00, phi: 0.98, radius: 124, tx: 46, ty: 0, tz: 0, theta: -0.40 },
 ];

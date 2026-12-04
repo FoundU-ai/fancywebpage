@@ -119,11 +119,18 @@ test('pointGlow：无人点亮时为基础亮度 0.12', () => {
 
 test('pointGlow：主角点亮为 1，邻居随距离衰减', () => {
   const s = { heroOn: 1, head: HERO_ALONG, waveOn: 0, all: 0 };
-  assert.equal(pointGlow(HERO_ALONG, s).core, 1);
-  assert.equal(pointGlow(HERO_ALONG, s).halo, 1);
+  assert.equal(pointGlow(HERO_ALONG, s, true).core, 1);
+  assert.equal(pointGlow(HERO_ALONG, s, true).halo, 1);
   const n = pointGlow(HERO_ALONG + 0.03, s).core;
   assert.ok(n > 0.12 && n < 1);
   assert.equal(pointGlow(HERO_ALONG + 0.2, s).core, 0.12);
+});
+
+test('pointGlow：主角按索引认定，窗口里挤着的第二个点只算邻居', () => {
+  const s = { heroOn: 1, head: HERO_ALONG, waveOn: 0, all: 0 };
+  const mate = pointGlow(HERO_ALONG + 0.002, s);
+  assert.ok(mate.core > 0.12 && mate.core < 0.9);
+  assert.ok(mate.halo > 0 && mate.halo < 0.5);
 });
 
 test('pointGlow：浪头最亮，走过的地方留在 0.55，未到的不亮', () => {
