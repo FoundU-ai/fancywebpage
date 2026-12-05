@@ -62,7 +62,88 @@ test('initialT：?t= 优先；否则 reduced 直接落 1（终态），常规落
   assert.equal(initialT(null, false), 0);
 });
 
-import { BEATS, beatIndex, headAlong, heroOn, waveOn, allOn, buildingWarmth, lineAlpha, doorsAlpha, pointGlow, cameraAt, HERO_ALONG } from '../../src/journey/story.ts';
+import { BEATS, beatIndex, headAlong, heroOn, waveOn, allOn, buildingWarmth, lineAlpha, doorsAlpha, pointGlow, cameraAt, scrubT, dragT, HERO_ALONG } from '../../src/journey/story.ts';
+import { BAND_COMPANY, BAND_TALENT, curvePoint } from '../../src/journey/layout.ts';
+
+const DEG15 = Math.tan((15 * Math.PI) / 180);
+
+test('主角落在人才带（左臂）上，且不在交叠段', () => {
+  assert.ok(HERO_ALONG >= BAND_TALENT.from && HERO_ALONG < BAND_COMPANY.from, `HERO_ALONG=${HERO_ALONG}`);
+});
+
+test('cameraAt：开场宽阔、越走越精准——到 0.28 半径缩到开场的一半以下，且一路收窄', () => {
+  const wide = cameraAt(0, 1.6).radius;
+  assert.ok(wide > cameraAt(0.28, 1.6).radius * 2, `${wide} vs ${cameraAt(0.28, 1.6).radius}`);
+  for (let t = 0.02; t <= 0.28; t += 0.02) assert.ok(cameraAt(t, 1.6).radius <= cameraAt(t - 0.02, 1.6).radius + 1e-9, `t=${t} 不应变宽`);
+});
+
+test('cameraAt：视角从平到立体——phi 一路不减，四拍里慢慢抬，纸立起来那一下最猛', () => {
+  const start = cameraAt(0, 1.6).phi;
+  let prev = start;
+  for (let t = 0.02; t <= 1; t += 0.02) {
+    const p = cameraAt(t, 1.6).phi;
+    assert.ok(p >= prev - 1e-12, `t=${t} phi 不该回落`);
+    prev = p;
+  }
+  assert.ok(cameraAt(0.72, 1.6).phi > start + 0.15, '前四拍要慢慢立体起来');
+  assert.ok(cameraAt(0.9, 1.6).phi > cameraAt(0.72, 1.6).phi + 0.3, '纸立起来');
+});
+
+test('cameraAt：U 正立（theta 恒 0）；交汇处镜头居中、画面宽到能同时看见两臂', () => {
+  for (const t of [0, 0.2, 0.4, 0.6, 0.8, 1]) assert.equal(cameraAt(t, 1.6).theta, 0);
+  const c = cameraAt(0.4, 1.6);
+  assert.ok(Math.abs(c.tx) < 2, `tx=${c.tx}`);
+  const halfWidth = c.radius * DEG15 * 1.6;
+  assert.ok(halfWidth >= 30, `halfWidth=${halfWidth.toFixed(1)} 应 ≥ 30（两臂在 ±28）`);
+});
+
+test('cameraAt：终帧整只 U 入画（含外侧楼群），标题落在杯口', () => {
+  const c = cameraAt(1, 1.6);
+  const halfWidth = c.radius * DEG15 * 1.6;
+  // 楼群最右到 x≈52；透视下远端更窄，留 15% 余量
+  assert.ok(halfWidth * 0.85 >= 52, `halfWidth=${halfWidth.toFixed(1)}`);
+  assert.ok(c.phi > 0.7 && c.phi < 1.1, `phi=${c.phi} 立起来但别趴下`);
+});
+
+test('cameraAt：竖屏（手机 390×844）——横屏构图装不进窄屏，每拍各有一组取值', () => {
+  const A = 390 / 844;
+  const halfWidth = (t: number) => cameraAt(t, A).radius * DEG15 * A;
+  const hero = curvePoint(BAND_TALENT, HERO_ALONG);
+  // 单条带那拍：主角落在画面左侧 1/4 附近（横屏的 tx 会把它推出画面），半径别拉太远，点还看得见
+  for (const t of [0.1, 0.2, 0.28]) {
+    const c = cameraAt(t, A);
+    const frac = (hero.x - (c.tx - halfWidth(t))) / (2 * halfWidth(t));
+    assert.ok(frac > 0.12 && frac < 0.4, `t=${t} 主角在画面横向 ${frac.toFixed(2)} 处`);
+    assert.ok(c.radius <= 130, `t=${t} radius=${c.radius.toFixed(0)}`);
+  }
+  // 开场：整只 U（两端到 ±34.5，带子宽 7）占满宽度但不贴边
+  assert.ok(halfWidth(0) >= 38 && halfWidth(0) <= 48, `halfWidth(0)=${halfWidth(0).toFixed(1)}`);
+  // 右臂那拍：臂在画面里，楼群（最右到 x≈53）在臂的右侧、完整入画
+  const c7 = cameraAt(0.7, A);
+  assert.ok(c7.tx + halfWidth(0.7) > 34.5 + 3.5, `右臂右缘 ${34.5 + 3.5 - c7.tx} 超出 ${halfWidth(0.7).toFixed(1)}`);
+  assert.ok(53 - c7.tx <= halfWidth(0.7) * 0.95, `楼群右缘 ${53 - c7.tx} vs ${halfWidth(0.7).toFixed(1)}`);
+  // 终帧：U 左端与楼群右缘都入画
+  const c1 = cameraAt(1, A);
+  assert.ok(38 + c1.tx <= halfWidth(1) && 53 - c1.tx <= halfWidth(1), `halfWidth(1)=${halfWidth(1).toFixed(1)} tx=${c1.tx}`);
+  // 比例越窄不变近；所有取值有限
+  for (const t of [0, 0.23, 0.5, 0.77, 1]) {
+    assert.ok(cameraAt(t, 0.4).radius >= cameraAt(t, A).radius - 1e-9, `t=${t}`);
+    for (const k of ['phi', 'radius', 'tx', 'ty', 'tz', 'theta'] as const) assert.ok(Number.isFinite(cameraAt(t, 1.6)[k]));
+  }
+});
+
+test('scrubT：指针在轨道上的位置换算成进度，两侧夹到 0/1，轨道宽 0 不除零', () => {
+  assert.ok(Math.abs(scrubT(500, 400, 400) - 0.25) < 1e-12);
+  assert.equal(scrubT(300, 400, 400), 0);
+  assert.equal(scrubT(900, 400, 400), 1);
+  assert.equal(scrubT(400, 400, 0), 0);
+});
+
+test('dragT：横向拖拽换算成进度——拖满一屏走 0.6，夹到 0–1', () => {
+  assert.ok(Math.abs(dragT(0.2, 720, 1440) - 0.5) < 1e-12);
+  assert.equal(dragT(0.9, 720, 1440), 1);
+  assert.equal(dragT(0.1, -720, 1440), 0);
+});
 
 test('beatIndex 边界：区间左闭右开，1 落最后一拍', () => {
   assert.equal(beatIndex(0), 0);
@@ -146,11 +227,4 @@ test('pointGlow：到处一拍全部点亮，可逆回到起点', () => {
   const back = pointGlow(0.9, { heroOn: 0, head: HERO_ALONG, waveOn: 0, all: 0 });
   assert.equal(back.core, 0.12);
   assert.equal(back.halo, 0);
-});
-
-test('cameraAt：纸立起来时 phi 变大、半径拉远；竖屏更远', () => {
-  const a = cameraAt(0.7, 1.6), b = cameraAt(0.9, 1.6), c = cameraAt(0.7, 0.5);
-  assert.ok(b.phi > a.phi + 0.4 && b.radius > a.radius * 1.8);
-  assert.ok(c.radius >= a.radius * 1.8);
-  for (const t of [0, 0.23, 0.5, 0.77, 1]) for (const k of ['phi', 'radius', 'tx', 'ty', 'tz', 'theta'] as const) assert.ok(Number.isFinite(cameraAt(t, 1.6)[k]));
 });

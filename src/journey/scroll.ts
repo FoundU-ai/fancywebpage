@@ -47,6 +47,12 @@ export class Scroll {
     this.jumpTo(clamped);
   }
 
+  // 拖拽（进度条、画面）：解开钉住，把滚动位置挪到 val；下一帧 update 从 scrollY 读回 t，阻尼照常
+  seek(val: number): void {
+    this.pinned = false;
+    this.jumpTo(clamp01(val));
+  }
+
   update(dt: number): void {
     if (!this.pinned) {
       this.t = tFromScroll(scrollY, this.track.offsetHeight, innerHeight);

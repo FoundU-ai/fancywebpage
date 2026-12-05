@@ -1,5 +1,5 @@
-// 无头 Chrome 截图：BASE=http://localhost:5173 node journey/tests/shots.mjs [--portrait] [--reduced] <t…|->
-// t 为 "-" 表示不带 ?t= 直接打开；--portrait = 390×844；--reduced = 强制 prefers-reduced-motion
+// 无头 Chrome 截图：BASE=http://localhost:5173 [OUT=目录] node journey/tests/shots.mjs [--portrait] [--reduced] <t…|->
+// t 为 "-" 表示不带 ?t= 直接打开；--portrait = 390×844；--reduced = 强制 prefers-reduced-motion；OUT 默认 docs/旅程截图
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import http from 'node:http';
@@ -18,7 +18,7 @@ if (!ts.length) {
 const W = portrait ? 390 : 1440;
 const H = portrait ? 844 : 900;
 const PORT = 9350 + (process.pid % 500);
-const OUT = 'docs/旅程截图';
+const OUT = process.env.OUT || 'docs/旅程截图';
 mkdirSync(OUT, { recursive: true });
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));

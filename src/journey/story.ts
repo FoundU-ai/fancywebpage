@@ -46,7 +46,8 @@ export const BEATS = [
   { key: 'doors', a: 0.90, b: 1.00 },
 ] as const;
 
-export const HERO_ALONG = 0.22;
+// 主角在人才带（左臂）上段：整条 U 的 7% 处
+export const HERO_ALONG = 0.07;
 
 export const beatIndex = (t: number): number => {
   const c = clamp01(t);
@@ -135,18 +136,35 @@ export interface CamGoal {
   theta: number;
 }
 
-// 近景五帧 tz=-5：相机目标在带的 −z 侧，带子落在画面下半，上方留给文字；远景两帧同理 tz=-14，三条带整体下沉
-const CAM_KEYS: ({ t: number } & CamGoal)[] = [
-  { t: 0.00, phi: 0.18, radius: 62, tx: -46, ty: 0, tz: -5, theta: 0 },
-  { t: 0.10, phi: 0.18, radius: 60, tx: -40, ty: 0, tz: -5, theta: 0 },
-  { t: 0.28, phi: 0.20, radius: 56, tx: -38, ty: 0, tz: -5, theta: 0 },
-  { t: 0.52, phi: 0.24, radius: 58, tx: 30, ty: 0, tz: -5, theta: 0 },
-  { t: 0.72, phi: 0.40, radius: 54, tx: 50, ty: 0, tz: 0, theta: 0 },
-  { t: 0.90, phi: 0.95, radius: 136, tx: 46, ty: 0, tz: -14, theta: -0.35 },
-  { t: 1.00, phi: 0.98, radius: 142, tx: 46, ty: 0, tz: -14, theta: -0.40 },
+// 镜头。theta 恒 0：相机在 U 的杯底一侧往开口看，U 在画面里正立。
+// 横屏（aspect ≥ 1.2）：
+//   0.00 宽阔、平：整只 U 两条带都在，占画面六成宽
+//   0.28 单条带：贴到左臂，主角落在画面左侧 1/5、中线略下，文字在右侧
+//   0.40 交汇：镜头居中退一步，两臂在画面两侧、杯底在下方——看两条带怎么叠在一起
+//   0.52 右臂 + 外侧楼群：臂在右 7/10 处、楼群在它右边，文字不压带
+//   0.90 纸立起来：抬到 47°、拉远，整只 U 入画，标题落在杯口里
+// p：窄屏（aspect ≤ 0.5，手机竖屏）的 radius / tx / tz。横屏构图装不进竖屏：主角会被 tx 推出画面、
+//   整只 U 要占满宽度、右臂那拍楼群得挪到臂的右侧——所以每拍各给一组，中间比例线性过渡
+type CamKey = { t: number } & CamGoal & { p?: Partial<Pick<CamGoal, 'radius' | 'tx' | 'tz'>> };
+const CAM_KEYS: CamKey[] = [
+  { t: 0.00, phi: 0.14, radius: 130, tx: 0, ty: 0, tz: -2, theta: 0, p: { radius: 330, tx: 0, tz: 0 } },
+  { t: 0.10, phi: 0.16, radius: 95, tx: -12, ty: 0, tz: -19, theta: 0, p: { radius: 113, tx: -28, tz: -18.5 } },
+  { t: 0.28, phi: 0.18, radius: 64, tx: -19, ty: 0, tz: -17.5, theta: 0, p: { radius: 81, tx: -30, tz: -17.5 } },
+  { t: 0.40, phi: 0.22, radius: 122, tx: 0, ty: 0, tz: 9, theta: 0, p: { radius: 330, tx: 0, tz: -10 } },
+  { t: 0.52, phi: 0.28, radius: 115, tx: 11, ty: 0, tz: -7, theta: 0, p: { radius: 140, tx: 42, tz: -20 } },
+  { t: 0.72, phi: 0.34, radius: 115, tx: 11, ty: 0, tz: -7, theta: 0, p: { radius: 140, tx: 42, tz: -20 } },
+  { t: 0.90, phi: 0.82, radius: 170, tx: 0, ty: 0, tz: 0, theta: 0, p: { radius: 380, tx: 7.5, tz: -21 } },
+  { t: 1.00, phi: 0.86, radius: 172, tx: 0, ty: 0, tz: 0, theta: 0, p: { radius: 380, tx: 7.5, tz: -21 } },
 ];
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;
+type Fitted = 'radius' | 'tx' | 'tz';
+// 同一拍、同一字段：横屏值与窄屏值各自插值，再按屏幕比例混合
+const fitted = (k0: CamKey, k1: CamKey, w: number, f: Fitted, narrow: number): number => {
+  const wide = lerp(k0[f], k1[f], w);
+  const tall = lerp(k0.p?.[f] ?? k0[f], k1.p?.[f] ?? k1[f], w);
+  return lerp(wide, tall, narrow);
+};
 
 export const cameraAt = (t: number, aspect: number): CamGoal => {
   const c = clamp01(t);
@@ -156,13 +174,23 @@ export const cameraAt = (t: number, aspect: number): CamGoal => {
   const k1 = CAM_KEYS[i + 1];
   const w = smoothstep(k0.t, k1.t, c);
   const safeAspect = Number.isFinite(aspect) && aspect > 0 ? Math.max(0.25, aspect) : 1;
-  const portraitScale = Math.max(1, 0.9 / safeAspect);
+  // 比例从 1.2 窄到 0.5，横屏构图过渡到窄屏构图
+  const narrow = clamp01((1.2 - safeAspect) / 0.7);
   return {
     phi: lerp(k0.phi, k1.phi, w),
-    radius: lerp(k0.radius, k1.radius, w) * portraitScale,
-    tx: lerp(k0.tx, k1.tx, w),
+    radius: fitted(k0, k1, w, 'radius', narrow),
+    tx: fitted(k0, k1, w, 'tx', narrow),
     ty: lerp(k0.ty, k1.ty, w),
-    tz: lerp(k0.tz, k1.tz, w),
+    tz: fitted(k0, k1, w, 'tz', narrow),
     theta: lerp(k0.theta, k1.theta, w),
   };
 };
+
+// 两种拖拽输入 → t（都只改滚动位置，真值仍只有滚动进度一个）
+// 进度条：指针在轨道上的位置
+export const scrubT = (clientX: number, left: number, width: number): number =>
+  width > 0 ? clamp01((clientX - left) / width) : 0;
+// 画面横向拖拽：拖满一屏走 0.6
+export const DRAG_SPAN = 0.6;
+export const dragT = (startT: number, dx: number, viewportW: number): number =>
+  clamp01(startT + (dx / Math.max(1, viewportW)) * DRAG_SPAN);

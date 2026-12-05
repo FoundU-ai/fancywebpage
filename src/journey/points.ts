@@ -57,7 +57,8 @@ export function buildDots(dots: Dot[]): DotLayers {
     pos[i * 3] = dots[i].x;
     pos[i * 3 + 1] = 0.05;
     pos[i * 3 + 2] = dots[i].z;
-    along[i] = dots[i].along;
+    // 暗点的底色按整条 U 上的进度从橙到黄——左带的点偏橙、右带的点偏黄
+    along[i] = dots[i].u;
     size[i] = 0.8 + dots[i].seed * 0.5;
   }
   const mk = (soft: number, base: number, grow: number, order: number) => {

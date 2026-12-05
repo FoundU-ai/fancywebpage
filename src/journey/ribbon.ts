@@ -1,9 +1,6 @@
 import * as THREE from 'three';
 import { curveNormal, curvePoint, type RibbonSpec } from './layout';
 
-export const RIBBON_C0 = '#f46213';
-export const RIBBON_C1 = '#ffe047';
-
 const stripVert = /* glsl */ `
   varying vec2 vUv;
   void main() {
@@ -31,7 +28,7 @@ const stripFrag = /* glsl */ `
   }
 `;
 
-// 沿曲线的条带：颜色按 along 从 C0 到 C1；uOpacity 默认 0.62（纸底上要透），uFlow 为流动拍的整体提亮
+// 沿曲线的条带：颜色按 along 从 s.c0 到 s.c1；uOpacity 默认 0.62（纸底上要透），uFlow 为流动拍的整体提亮
 export function buildRibbon(s: RibbonSpec, segments = 160): { mesh: THREE.Mesh; mat: THREE.ShaderMaterial } {
   const pos: number[] = [];
   const uv: number[] = [];
@@ -62,8 +59,8 @@ export function buildRibbon(s: RibbonSpec, segments = 160): { mesh: THREE.Mesh; 
       uTime: { value: 0 },
       uOpacity: { value: 0.62 },
       uFlow: { value: 0 },
-      uC0: { value: new THREE.Color(RIBBON_C0) },
-      uC1: { value: new THREE.Color(RIBBON_C1) },
+      uC0: { value: new THREE.Color(s.c0) },
+      uC1: { value: new THREE.Color(s.c1) },
     },
   });
   const mesh = new THREE.Mesh(geo, mat);
