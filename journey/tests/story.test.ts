@@ -62,7 +62,7 @@ test('initialT：?t= 优先；否则 reduced 直接落 1（终态），常规落
   assert.equal(initialT(null, false), 0);
 });
 
-import { BEATS, beatIndex, headAlong, heroOn, waveOn, allOn, buildingWarmth, lineAlpha, doorsAlpha, pointGlow, cameraAt, scrubT, dragT, HERO_ALONG } from '../../src/journey/story.ts';
+import { BEATS, beatIndex, headAlong, heroOn, waveOn, allOn, buildingWarmth, lineAlpha, doorsAlpha, pointGlow, weighGlow, cameraAt, scrubT, dragT, HERO_ALONG, DIM, TRAIL } from '../../src/journey/story.ts';
 import { BAND_COMPANY, BAND_TALENT, curvePoint } from '../../src/journey/layout.ts';
 
 const DEG15 = Math.tan((15 * Math.PI) / 180);
@@ -75,6 +75,11 @@ test('cameraAt：开场宽阔、越走越精准——到 0.28 半径缩到开场
   const wide = cameraAt(0, 1.6).radius;
   assert.ok(wide > cameraAt(0.28, 1.6).radius * 2, `${wide} vs ${cameraAt(0.28, 1.6).radius}`);
   for (let t = 0.02; t <= 0.28; t += 0.02) assert.ok(cameraAt(t, 1.6).radius <= cameraAt(t - 0.02, 1.6).radius + 1e-9, `t=${t} 不应变宽`);
+  // 开场整只 U 入画：两条带散开的开口端到 ±49.8，楼群最右到 x≈58.6（透视下远端更窄，留余量）
+  const c0 = cameraAt(0, 1.6);
+  const hw0 = c0.radius * DEG15 * 1.6;
+  assert.ok(49.8 <= hw0 * 0.85, `开口端 ±49.8 vs ${hw0.toFixed(1)}`);
+  assert.ok(58.6 <= hw0 * 0.95, `楼群右缘 58.6 vs ${hw0.toFixed(1)}`);
 });
 
 test('cameraAt：视角从平到立体——phi 一路不减，四拍里慢慢抬，纸立起来那一下最猛', () => {
@@ -97,11 +102,18 @@ test('cameraAt：U 正立（theta 恒 0）；交汇处镜头居中、画面宽�
   assert.ok(halfWidth >= 30, `halfWidth=${halfWidth.toFixed(1)} 应 ≥ 30（两臂在 ±28）`);
 });
 
+test('cameraAt：右臂那拍（横屏）——楼群完整入画，不被右边缘切掉', () => {
+  const c = cameraAt(0.7, 1.6);
+  const halfWidth = c.radius * DEG15 * 1.6;
+  assert.ok(58.6 - c.tx <= halfWidth * 0.95, `楼群右缘 ${58.6 - c.tx} vs ${halfWidth.toFixed(1)}`);
+  assert.ok(c.tx + halfWidth > 50, '右臂散开的开口端也在画面里');
+});
+
 test('cameraAt：终帧整只 U 入画（含外侧楼群），标题落在杯口', () => {
   const c = cameraAt(1, 1.6);
   const halfWidth = c.radius * DEG15 * 1.6;
-  // 楼群最右到 x≈52；透视下远端更窄，留 15% 余量
-  assert.ok(halfWidth * 0.85 >= 52, `halfWidth=${halfWidth.toFixed(1)}`);
+  // 楼群最右到 x≈58.6；透视下远端更窄，留 15% 余量
+  assert.ok(halfWidth * 0.85 >= 58.6, `halfWidth=${halfWidth.toFixed(1)}`);
   assert.ok(c.phi > 0.7 && c.phi < 1.1, `phi=${c.phi} 立起来但别趴下`);
 });
 
@@ -116,15 +128,16 @@ test('cameraAt：竖屏（手机 390×844）——横屏构图装不进窄屏，
     assert.ok(frac > 0.12 && frac < 0.4, `t=${t} 主角在画面横向 ${frac.toFixed(2)} 处`);
     assert.ok(c.radius <= 130, `t=${t} radius=${c.radius.toFixed(0)}`);
   }
-  // 开场：整只 U（两端到 ±34.5，带子宽 7）占满宽度但不贴边
-  assert.ok(halfWidth(0) >= 38 && halfWidth(0) <= 48, `halfWidth(0)=${halfWidth(0).toFixed(1)}`);
-  // 右臂那拍：臂在画面里，楼群（最右到 x≈53）在臂的右侧、完整入画
+  // 开场：整只 U（两条带散开的开口端到 ±49.8）占满宽度但不贴边
+  assert.ok(halfWidth(0) >= 55 && halfWidth(0) <= 62, `halfWidth(0)=${halfWidth(0).toFixed(1)}`);
+  assert.ok(49.8 <= halfWidth(0) * 0.9, `开口端 ±49.8 vs ${halfWidth(0).toFixed(1)}`);
+  // 右臂那拍：臂（含散开的开口端）在画面里，楼群（最右到 x≈58.6）在臂的右侧、完整入画
   const c7 = cameraAt(0.7, A);
-  assert.ok(c7.tx + halfWidth(0.7) > 34.5 + 3.5, `右臂右缘 ${34.5 + 3.5 - c7.tx} 超出 ${halfWidth(0.7).toFixed(1)}`);
-  assert.ok(53 - c7.tx <= halfWidth(0.7) * 0.95, `楼群右缘 ${53 - c7.tx} vs ${halfWidth(0.7).toFixed(1)}`);
-  // 终帧：U 左端与楼群右缘都入画
+  assert.ok(c7.tx + halfWidth(0.7) > 50, `右臂开口端 ${50 - c7.tx} 超出 ${halfWidth(0.7).toFixed(1)}`);
+  assert.ok(58.6 - c7.tx <= halfWidth(0.7) * 0.95, `楼群右缘 ${58.6 - c7.tx} vs ${halfWidth(0.7).toFixed(1)}`);
+  // 终帧：U 左端的开口与楼群右缘都入画
   const c1 = cameraAt(1, A);
-  assert.ok(38 + c1.tx <= halfWidth(1) && 53 - c1.tx <= halfWidth(1), `halfWidth(1)=${halfWidth(1).toFixed(1)} tx=${c1.tx}`);
+  assert.ok(50 + c1.tx <= halfWidth(1) && 58.6 - c1.tx <= halfWidth(1), `halfWidth(1)=${halfWidth(1).toFixed(1)} tx=${c1.tx}`);
   // 比例越窄不变近；所有取值有限
   for (const t of [0, 0.23, 0.5, 0.77, 1]) {
     assert.ok(cameraAt(t, 0.4).radius >= cameraAt(t, A).radius - 1e-9, `t=${t}`);
@@ -192,10 +205,26 @@ test('doorsAlpha 从 0.90 起淡入，0.96 全显', () => {
   assert.equal(doorsAlpha(0.96), 1);
 });
 
-test('pointGlow：无人点亮时为基础亮度 0.12', () => {
+test('pointGlow：无人点亮时为基础亮度 DIM', () => {
   const g = pointGlow(0.7, { heroOn: 0, head: HERO_ALONG, waveOn: 0, all: 0 });
-  assert.equal(g.core, 0.12);
+  assert.equal(g.core, DIM);
   assert.equal(g.halo, 0);
+});
+
+test('weighGlow：暗的时候按分量淡下去（带形）；点亮时整条带都亮、中线更亮——边缘的尘也能亮到四成以上', () => {
+  const dim = { core: DIM, halo: 0 };
+  assert.deepEqual(weighGlow(dim, 0.3), { core: DIM * 0.3, halo: 0 }, '暗态 = 基础亮度 × 分量');
+  assert.deepEqual(weighGlow({ core: 1, halo: 1 }, 1), { core: 1, halo: 1 }, '中线大星点亮 = 全亮');
+  const dust = weighGlow({ core: 1, halo: 1 }, 0.1);
+  assert.ok(dust.core > 0.4 && dust.core < 0.5, `边缘尘点亮 ${dust.core.toFixed(3)} 应过四成`);
+  assert.ok(dust.halo > 0.6 && dust.halo < 0.7, `halo ${dust.halo.toFixed(3)}`);
+  // 分量越高越亮（单调）
+  let prev = 0;
+  for (const w of [0.1, 0.3, 0.5, 0.7, 0.9, 1]) {
+    const c = weighGlow({ core: 1, halo: 1 }, w).core;
+    assert.ok(c > prev, `w=${w} core=${c}`);
+    prev = c;
+  }
 });
 
 test('pointGlow：主角点亮为 1，邻居随距离衰减', () => {
@@ -203,28 +232,30 @@ test('pointGlow：主角点亮为 1，邻居随距离衰减', () => {
   assert.equal(pointGlow(HERO_ALONG, s, true).core, 1);
   assert.equal(pointGlow(HERO_ALONG, s, true).halo, 1);
   const n = pointGlow(HERO_ALONG + 0.03, s).core;
-  assert.ok(n > 0.12 && n < 1);
-  assert.equal(pointGlow(HERO_ALONG + 0.2, s).core, 0.12);
+  assert.ok(n > DIM && n < 1);
+  assert.equal(pointGlow(HERO_ALONG + 0.2, s).core, DIM);
 });
 
 test('pointGlow：主角按索引认定，窗口里挤着的第二个点只算邻居', () => {
   const s = { heroOn: 1, head: HERO_ALONG, waveOn: 0, all: 0 };
   const mate = pointGlow(HERO_ALONG + 0.002, s);
-  assert.ok(mate.core > 0.12 && mate.core < 0.9);
+  assert.ok(mate.core > DIM && mate.core < 0.9);
   assert.ok(mate.halo > 0 && mate.halo < 0.5);
 });
 
-test('pointGlow：浪头最亮，走过的地方留在 0.55，未到的不亮', () => {
+test('pointGlow：浪头最亮，走过的地方留在 TRAIL（和暗态拉开），未到的不亮', () => {
   const s = { heroOn: 1, head: 0.6, waveOn: 1, all: 0 };
   assert.ok(pointGlow(0.6, s).core > 0.95);
-  assert.equal(pointGlow(0.35, s).core, 0.55);
-  assert.equal(pointGlow(0.8, s).core, 0.12);
+  assert.equal(pointGlow(0.35, s).core, TRAIL);
+  assert.ok(TRAIL > DIM + 0.25, `走过的 ${TRAIL} 要和暗态 ${DIM} 拉得开`);
+  assert.equal(pointGlow(0.8, s).core, DIM);
 });
 
 test('pointGlow：到处一拍全部点亮，可逆回到起点', () => {
   const on = pointGlow(0.9, { heroOn: 1, head: 1, waveOn: 1, all: 1 });
-  assert.ok(on.core >= 0.9);
+  assert.equal(on.core, 1);
+  assert.ok(on.halo >= 0.7, `全亮时整条带都有光晕：${on.halo}`);
   const back = pointGlow(0.9, { heroOn: 0, head: HERO_ALONG, waveOn: 0, all: 0 });
-  assert.equal(back.core, 0.12);
+  assert.equal(back.core, DIM);
   assert.equal(back.halo, 0);
 });

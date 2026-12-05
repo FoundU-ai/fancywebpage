@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { curveNormal, curvePoint, type RibbonSpec } from './layout';
+import { bandHalf, curveNormal, curvePoint, type RibbonSpec } from './layout';
 
 const stripVert = /* glsl */ `
   varying vec2 vUv;
@@ -12,30 +12,37 @@ const stripFrag = /* glsl */ `
   uniform float uTime;
   uniform float uOpacity;
   uniform float uFlow;
+  uniform float uTipAt;
   uniform vec3 uC0;
   uniform vec3 uC1;
   varying vec2 vUv;
   void main() {
     vec3 col = mix(uC0, uC1, vUv.x);
-    // 横向从中心往两侧慢慢透掉，两端收笔——带子像一笔画出来的
-    float edge = smoothstep(0.0, 0.5, vUv.y) * smoothstep(1.0, 0.5, vUv.y);
-    float cap = smoothstep(0.0, 0.03, vUv.x) * smoothstep(1.0, 0.97, vUv.x);
+    // 横向：亮在中线，往两侧慢慢透掉——星云的截面，不是一条实线
+    float e = smoothstep(0.0, 0.5, vUv.y) * smoothstep(1.0, 0.5, vUv.y);
+    float edge = pow(e, 1.6);
+    // 两端收笔
+    float cap = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.92, vUv.x);
+    // 开口那一头整段更淡
+    float tip = mix(vUv.x, 1.0 - vUv.x, uTipAt);
+    float fade = 1.0 - 0.6 * tip;
     // 一道慢慢往前走的高光
     float sheen = pow(max(0.0, sin((vUv.x * 2.0 - uTime * 0.06) * 3.14159)), 8.0) * 0.18;
     col = mix(col, vec3(1.0, 0.98, 0.9), sheen);
     col = mix(col, vec3(1.0, 0.92, 0.6), uFlow * 0.12);
-    gl_FragColor = vec4(col, uOpacity * edge * cap);
+    gl_FragColor = vec4(col, uOpacity * edge * cap * fade);
   }
 `;
 
-// 沿曲线的条带：颜色按 along 从 s.c0 到 s.c1；uOpacity 默认 0.62（纸底上要透），uFlow 为流动拍的整体提亮
+// 星云：点底下的那层薄雾。宽度跟着 bandHalf——杯底收拢、开口端散开；颜色按 along 从 s.c0 到 s.c1；
+// uOpacity 默认 0.17（带子是点组成的，这层只是托底的雾），uFlow 为流动拍的整体提亮
 export function buildRibbon(s: RibbonSpec, segments = 160): { mesh: THREE.Mesh; mat: THREE.ShaderMaterial } {
   const pos: number[] = [];
   const uv: number[] = [];
   const idx: number[] = [];
-  const half = s.width / 2;
   for (let i = 0; i <= segments; i++) {
     const along = i / segments;
+    const half = bandHalf(s, along);
     const p = curvePoint(s, along);
     const n = curveNormal(s, along);
     pos.push(p.x + n.x * half, 0, p.z + n.z * half, p.x - n.x * half, 0, p.z - n.z * half);
@@ -57,8 +64,9 @@ export function buildRibbon(s: RibbonSpec, segments = 160): { mesh: THREE.Mesh; 
     side: THREE.DoubleSide,
     uniforms: {
       uTime: { value: 0 },
-      uOpacity: { value: 0.62 },
+      uOpacity: { value: 0.17 },
       uFlow: { value: 0 },
+      uTipAt: { value: s.tip },
       uC0: { value: new THREE.Color(s.c0) },
       uC1: { value: new THREE.Color(s.c1) },
     },
@@ -93,61 +101,4 @@ export function buildPaperSheet(): { mesh: THREE.Mesh; border: THREE.LineLoop } 
   );
   border.renderOrder = -1;
   return { mesh, border };
-}
-
-const lineVert = /* glsl */ `
-  attribute float aAlong;
-  varying float vAlong;
-  void main() {
-    vAlong = aAlong;
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-  }
-`;
-const lineFrag = /* glsl */ `
-  uniform float uTime;
-  uniform float uFlow;
-  uniform vec3 uColor;
-  varying float vAlong;
-  void main() {
-    // 三个光脉冲沿带走，周期 4s；亮度乘 uFlow
-    float p = cos((vAlong * 3.0 - uTime * 0.25) * 6.28318);
-    float pulse = pow(max(p, 0.0), 12.0);
-    float a = (0.08 + 0.92 * pulse) * uFlow;
-    gl_FragColor = vec4(uColor, a);
-  }
-`;
-
-// 带内 count 条细线，横向各占一个位置；片元里沿 along 跑光脉冲
-export function buildFlowLines(s: RibbonSpec, count = 4): { group: THREE.Group; mats: THREE.ShaderMaterial[] } {
-  const group = new THREE.Group();
-  const mats: THREE.ShaderMaterial[] = [];
-  for (let k = 0; k < count; k++) {
-    const off = ((k + 0.5) / count - 0.5) * s.width * 0.62;
-    const segments = 160;
-    const pos: number[] = [];
-    const along: number[] = [];
-    for (let i = 0; i <= segments; i++) {
-      const a = i / segments;
-      const p = curvePoint(s, a);
-      const n = curveNormal(s, a);
-      pos.push(p.x + n.x * off, 0.02, p.z + n.z * off);
-      along.push(a);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('aAlong', new THREE.Float32BufferAttribute(along, 1));
-    const mat = new THREE.ShaderMaterial({
-      vertexShader: lineVert,
-      fragmentShader: lineFrag,
-      transparent: true,
-      depthWrite: false,
-      uniforms: { uTime: { value: 0 }, uFlow: { value: 0 }, uColor: { value: new THREE.Color('#fff6d6') } },
-    });
-    const line = new THREE.Line(geo, mat);
-    line.frustumCulled = false;
-    line.renderOrder = 1;
-    group.add(line);
-    mats.push(mat);
-  }
-  return { group, mats };
 }

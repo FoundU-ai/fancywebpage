@@ -2,13 +2,13 @@ import * as THREE from 'three';
 import gsap from 'gsap';
 import { Scroll } from './scroll';
 import { Overlay } from './overlay';
-import { buildFlowLines, buildPaperSheet, buildRibbon } from './ribbon';
+import { buildPaperSheet, buildRibbon } from './ribbon';
 import { buildDots, buildLinks, type DotLayers } from './points';
 import { buildBuildings, type BuildingSet } from './buildings';
 import { buildParticles, type Particles } from './particles';
-import { BANDS, BAND_COMPANY, BAND_TALENT, cityAnchor, heroIndex, mulberry32, neighborsOf, placeBuildings, scatter, type Building, type Dot } from './layout';
+import { BANDS, BAND_COMPANY, BAND_TALENT, cityAnchor, mulberry32, neighborsOf, pickHero, placeBuildings, scatter, type Building, type Dot } from './layout';
 import {
-  HERO_ALONG, allOn, buildingWarmth, cameraAt, damp, doorsAlpha, dragT, headAlong, heroOn, lineAlpha, pointGlow, waveOn,
+  HERO_ALONG, allOn, buildingWarmth, cameraAt, damp, doorsAlpha, dragT, headAlong, heroOn, lineAlpha, pointGlow, weighGlow, waveOn,
   type CamGoal, type Glow,
 } from './story';
 import { Scrubber } from './scrubber';
@@ -25,16 +25,16 @@ const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const scroll = new Scroll(document.getElementById('track')!, reduced);
 const overlay = new Overlay(document.body);
 
-// 两条带拼成一只 U（左橙 = 人、右黄 = 企业），杯底一段交叠；每条带 320 个点。
-// 主角取整条 U 上最接近 HERO_ALONG 的那个，细线连到它最近的 4 个邻居
+// 两条银河带拼成一只 U（左橙 = 人、右黄 = 企业），杯底一段交叠；每条带 1400 颗点——密在中线、往两侧和两头散开变淡。
+// 主角取中线附近最接近 HERO_ALONG 的大星，细线连到它附近 4 颗看得见的星
 const sheet = buildPaperSheet();
-const bands = BANDS.map((s) => ({ ribbon: buildRibbon(s), flow: buildFlowLines(s) }));
-const dots = [...scatter(BAND_TALENT, 320, mulberry32(1), 0), ...scatter(BAND_COMPANY, 320, mulberry32(2), 1)];
-const hero = heroIndex(dots, HERO_ALONG);
+const bands = BANDS.map((s) => ({ ribbon: buildRibbon(s) }));
+const dots = [...scatter(BAND_TALENT, 1400, mulberry32(1), 0), ...scatter(BAND_COMPANY, 1400, mulberry32(2), 1)];
+const hero = pickHero(dots, HERO_ALONG);
 const dotLayers = buildDots(dots);
-const links = buildLinks(dots, neighborsOf(dots, hero, 4).map((j): [number, number] => [hero, j]));
+const links = buildLinks(dots, neighborsOf(dots, hero, 4, 2.5, 0.4).map((j): [number, number] => [hero, j]));
 scene.add(sheet.mesh, sheet.border, dotLayers.halo, dotLayers.core, links.lines);
-for (const b of bands) scene.add(b.ribbon.mesh, b.flow.group);
+for (const b of bands) scene.add(b.ribbon.mesh);
 const glows: Glow[] = dots.map(() => ({ core: 0, halo: 0 }));
 
 // 楼群：企业带外侧，光沿右臂路过时变暖、浮起
@@ -103,14 +103,19 @@ const clock = new THREE.Clock();
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(0.1, clock.getDelta());
-  // 降级：时间驱动的动画（光泽、流线脉冲、星图漂移）全部冻结在第一帧
+  // 降级：时间驱动的动画（星云的高光、星图漂移）全部冻结在第一帧
   const time = reduced ? 0 : clock.elapsedTime;
   scroll.update(dt);
   const t = scroll.ts;
 
-  // 哪个点亮、亮多少——按整条 U 上的进度算，光从左臂一路走过杯底到右臂
+  // 哪个点亮、亮多少——按整条 U 上的进度算，光从左臂一路走过杯底到右臂；
+  // 再按每颗粒的分量缩放（weighGlow）：暗态看得出带形，点亮时整条带发光、中线更亮
   const state = { heroOn: heroOn(t), head: headAlong(t), waveOn: waveOn(t), all: allOn(t) };
-  for (let i = 0; i < dots.length; i++) glows[i] = pointGlow(dots[i].u, state, i === hero);
+  for (let i = 0; i < dots.length; i++) {
+    const g = weighGlow(pointGlow(dots[i].u, state, i === hero), i === hero ? 1 : dots[i].weight);
+    glows[i].core = g.core;
+    glows[i].halo = g.halo;
+  }
   dotLayers.setState(glows);
 
   links.mat.opacity = state.heroOn * 0.5 * (1 - state.waveOn);
@@ -119,11 +124,6 @@ function tick() {
   for (const b of bands) {
     b.ribbon.mat.uniforms.uTime.value = time;
     b.ribbon.mat.uniforms.uFlow.value = state.waveOn;
-    b.flow.group.visible = state.waveOn > 0.01;
-    b.flow.mats.forEach((m) => {
-      m.uniforms.uTime.value = time;
-      m.uniforms.uFlow.value = state.waveOn;
-    });
   }
 
   for (let i = 0; i < city.length; i++) buildings.setState(i, buildingWarmth(t, city[i].order, city.length));

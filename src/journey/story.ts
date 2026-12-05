@@ -98,9 +98,14 @@ export interface Glow {
   halo: number;
 }
 
-// 主角按索引认定（isHero）：320 个点的间距比任何 along 窗口都窄，按窗口算会同时点亮两颗
+// 没人点亮时一颗星的基础亮度（分量 1 的那颗）。带子是点组成的，暗态也要看得见是「点」
+export const DIM = 0.4;
+// 浪头走过之后留下的亮度——和暗态拉开，走过的路才看得出亮了
+export const TRAIL = 0.75;
+
+// 主角按索引认定（isHero）：点的间距比任何 along 窗口都窄，按窗口算会同时点亮两颗
 export const pointGlow = (along: number, s: GlowState, isHero = false): Glow => {
-  let core = 0.12;
+  let core = DIM;
   let halo = 0;
   if (s.heroOn > 0 && isHero) {
     core = Math.max(core, s.heroOn);
@@ -110,21 +115,29 @@ export const pointGlow = (along: number, s: GlowState, isHero = false): Glow => 
     const d = Math.abs(along - HERO_ALONG);
     if (d < 0.06) {
       const k = 1 - d / 0.06;
-      core = Math.max(core, s.heroOn * 0.7 * k);
-      halo = Math.max(halo, s.heroOn * 0.35 * k);
+      core = Math.max(core, s.heroOn * 0.9 * k);
+      halo = Math.max(halo, s.heroOn * 0.5 * k);
     }
   }
   if (s.waveOn > 0 && along >= HERO_ALONG && along <= s.head) {
     const trail = s.head - along;
     const near = Math.exp(-18 * trail);
-    core = Math.max(core, Math.max(near, 0.55) * s.waveOn);
+    core = Math.max(core, Math.max(near, TRAIL) * s.waveOn);
     halo = Math.max(halo, near * s.waveOn);
   }
   if (s.all > 0) {
-    core = Math.max(core, 0.9 * s.all);
-    halo = Math.max(halo, 0.5 * s.all);
+    core = Math.max(core, s.all);
+    halo = Math.max(halo, 0.7 * s.all);
   }
   return { core: clamp01(core), halo: clamp01(halo) };
+};
+
+// 一颗粒再乘自己的分量 weight（0–1，见 layout.dotWeight）：暗的时候按分量淡下去——带形（中线密亮、边缘和两头散淡）靠这个；
+// 点亮时整条带都亮，分量只让中线更亮一点——不然光头和浪都会被压成一团土灰
+export const weighGlow = (g: Glow, weight: number): Glow => {
+  const w = clamp01(weight);
+  const lit = 0.6 + 0.4 * w;
+  return { core: DIM * w + Math.max(0, g.core - DIM) * lit, halo: g.halo * lit };
 };
 
 export interface CamGoal {
@@ -138,23 +151,23 @@ export interface CamGoal {
 
 // 镜头。theta 恒 0：相机在 U 的杯底一侧往开口看，U 在画面里正立。
 // 横屏（aspect ≥ 1.2）：
-//   0.00 宽阔、平：整只 U 两条带都在，占画面六成宽
+//   0.00 宽阔、平：整只 U 两条带（含散开的开口端）都在，占画面六成宽
 //   0.28 单条带：贴到左臂，主角落在画面左侧 1/5、中线略下，文字在右侧
 //   0.40 交汇：镜头居中退一步，两臂在画面两侧、杯底在下方——看两条带怎么叠在一起
-//   0.52 右臂 + 外侧楼群：臂在右 7/10 处、楼群在它右边，文字不压带
+//   0.52 右臂 + 外侧楼群：臂在右 7/10 处、楼群在它右边完整入画，文字不压带
 //   0.90 纸立起来：抬到 47°、拉远，整只 U 入画，标题落在杯口里
 // p：窄屏（aspect ≤ 0.5，手机竖屏）的 radius / tx / tz。横屏构图装不进竖屏：主角会被 tx 推出画面、
 //   整只 U 要占满宽度、右臂那拍楼群得挪到臂的右侧——所以每拍各给一组，中间比例线性过渡
 type CamKey = { t: number } & CamGoal & { p?: Partial<Pick<CamGoal, 'radius' | 'tx' | 'tz'>> };
 const CAM_KEYS: CamKey[] = [
-  { t: 0.00, phi: 0.14, radius: 130, tx: 0, ty: 0, tz: -2, theta: 0, p: { radius: 330, tx: 0, tz: 0 } },
+  { t: 0.00, phi: 0.14, radius: 150, tx: 0, ty: 0, tz: -1, theta: 0, p: { radius: 470, tx: 3, tz: -1 } },
   { t: 0.10, phi: 0.16, radius: 95, tx: -12, ty: 0, tz: -19, theta: 0, p: { radius: 113, tx: -28, tz: -18.5 } },
   { t: 0.28, phi: 0.18, radius: 64, tx: -19, ty: 0, tz: -17.5, theta: 0, p: { radius: 81, tx: -30, tz: -17.5 } },
   { t: 0.40, phi: 0.22, radius: 122, tx: 0, ty: 0, tz: 9, theta: 0, p: { radius: 330, tx: 0, tz: -10 } },
-  { t: 0.52, phi: 0.28, radius: 115, tx: 11, ty: 0, tz: -7, theta: 0, p: { radius: 140, tx: 42, tz: -20 } },
-  { t: 0.72, phi: 0.34, radius: 115, tx: 11, ty: 0, tz: -7, theta: 0, p: { radius: 140, tx: 42, tz: -20 } },
-  { t: 0.90, phi: 0.82, radius: 170, tx: 0, ty: 0, tz: 0, theta: 0, p: { radius: 380, tx: 7.5, tz: -21 } },
-  { t: 1.00, phi: 0.86, radius: 172, tx: 0, ty: 0, tz: 0, theta: 0, p: { radius: 380, tx: 7.5, tz: -21 } },
+  { t: 0.52, phi: 0.3, radius: 122, tx: 14, ty: 0, tz: -8, theta: 0, p: { radius: 165, tx: 45, tz: -22 } },
+  { t: 0.72, phi: 0.3, radius: 122, tx: 14, ty: 0, tz: -8, theta: 0, p: { radius: 165, tx: 45, tz: -22 } },
+  { t: 0.90, phi: 0.82, radius: 170, tx: 0, ty: 0, tz: 0, theta: 0, p: { radius: 470, tx: 5, tz: -21 } },
+  { t: 1.00, phi: 0.86, radius: 172, tx: 0, ty: 0, tz: 0, theta: 0, p: { radius: 470, tx: 5, tz: -21 } },
 ];
 
 const lerp = (a: number, b: number, k: number): number => a + (b - a) * k;

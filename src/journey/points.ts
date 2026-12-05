@@ -9,15 +9,17 @@ const vert = /* glsl */ `
   uniform float uScale;
   uniform float uBase;
   uniform float uGrow;
+  uniform float uMin;
   varying float vGlow;
   varying float vAlong;
   void main() {
     vGlow = aGlow;
     vAlong = aAlong;
     vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    // 世界尺寸换算成像素；没亮的点直接画成 0 大小
+    // 世界尺寸换算成像素，但不小于 uMin——拉远（宽景、竖屏）时带子还得看得出是点；没亮的点直接画成 0 大小
     float on = step(0.002, aGlow);
-    gl_PointSize = aSize * (uBase + uGrow * aGlow) * uScale / -mv.z * on;
+    float px = aSize * (uBase + uGrow * aGlow) * uScale / -mv.z;
+    gl_PointSize = max(uMin, px) * on;
     gl_Position = projectionMatrix * mv;
   }
 `;
@@ -26,16 +28,19 @@ const frag = /* glsl */ `
   uniform vec3 uC1;
   uniform vec3 uHot;
   uniform float uSoft;
+  uniform float uAmp;
   varying float vGlow;
   varying float vAlong;
   void main() {
     float d = length(gl_PointCoord - 0.5) * 2.0;
     if (d > 1.0) discard;
     float fall = 1.0 - smoothstep(0.0, 1.0, d);
-    float a = vGlow * mix(fall, fall * fall, uSoft);
-    // 淡点是带子的暗影，点亮后泛白黄——橙上画橙是看不见的
-    vec3 dim = mix(uC0, uC1, vAlong) * 0.5;
-    vec3 col = mix(dim, uHot, smoothstep(0.08, 0.6, vGlow));
+    float a = vGlow * mix(fall, fall * fall, uSoft) * uAmp;
+    // 暗的星用饱和的带色（淡透明度叠在米色纸上会发灰，色要足）。点亮后像炭火：芯的中心泛暖白、边缘留带色——
+    // 只混 72%，左带亮了偏橙、右带亮了偏黄，两条带还是两条带；光晕整颗泛暖色
+    vec3 dim = mix(uC0, uC1, vAlong) * 0.85;
+    float lit = 0.72 * smoothstep(0.08, 0.6, vGlow);
+    vec3 col = mix(dim, uHot, lit * mix(fall * fall, 1.0, uSoft));
     gl_FragColor = vec4(col, a);
   }
 `;
@@ -59,9 +64,12 @@ export function buildDots(dots: Dot[]): DotLayers {
     pos[i * 3 + 2] = dots[i].z;
     // 暗点的底色按整条 U 上的进度从橙到黄——左带的点偏橙、右带的点偏黄
     along[i] = dots[i].u;
-    size[i] = 0.8 + dots[i].seed * 0.5;
+    // 个头由 layout 定：多数是细尘，少数是大星
+    size[i] = dots[i].size;
   }
-  const mk = (soft: number, base: number, grow: number, order: number) => {
+  // hot：点亮后的颜色；amp：这层的透明度上限。米色纸上近白看不出在发光——光晕用浅金、芯用淡黄；
+  // 光晕密集处会叠成团，所以压低上限，让芯（星）成为主角
+  const mk = (soft: number, base: number, grow: number, order: number, hot: string, amp: number) => {
     const geo = new THREE.BufferGeometry();
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     geo.setAttribute('aAlong', new THREE.BufferAttribute(along, 1));
@@ -79,10 +87,12 @@ export function buildDots(dots: Dot[]): DotLayers {
         uScale: { value: 1000 },
         uBase: { value: base },
         uGrow: { value: grow },
+        uMin: { value: 1.5 },
         uSoft: { value: soft },
         uC0: { value: new THREE.Color('#f46213') },
         uC1: { value: new THREE.Color('#ffe047') },
-        uHot: { value: new THREE.Color('#fff8e0') },
+        uHot: { value: new THREE.Color(hot) },
+        uAmp: { value: amp },
       },
     });
     const pts = new THREE.Points(geo, mat);
@@ -90,8 +100,8 @@ export function buildDots(dots: Dot[]): DotLayers {
     pts.renderOrder = order;
     return pts;
   };
-  const halo = mk(1, 0.9, 2.0, 2);
-  const core = mk(0, 0.22, 0.34, 3);
+  const halo = mk(1, 1.3, 1.6, 2, '#ffcd6e', 0.55);
+  const core = mk(0, 0.36, 0.5, 3, '#fff6d0', 1);
   const haloAttr = halo.geometry.getAttribute('aGlow') as THREE.BufferAttribute;
   const coreAttr = core.geometry.getAttribute('aGlow') as THREE.BufferAttribute;
   return {

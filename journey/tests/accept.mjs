@@ -1,12 +1,13 @@
 // 验收机检：BASE=http://localhost:5173 node journey/tests/accept.mjs [--portrait] [--reduced]
 // 三种模式各跑一遍：
-//   默认       1440×900 —— ?t=abc / ?t=7、滚到底再回顶的可逆性、门与星图的可见性、相机无 NaN、
+//   默认       1440×900 —— ?t=abc / ?t=7、起点/终点/右臂三拍整只 U 与楼群入画、滚到底再回顶的可逆性、门与星图的可见性、相机无 NaN、
 //              进度条拖拽 / 键盘、画面横向拖拽（真实鼠标事件走 Input 域，和手一样）
 //   --portrait 390×844  —— t=0 整只 U 入画，t=0.7 与 t=1 时楼群都在画面内（规格 §7.2 竖屏拉远）
 //   --reduced  强制 prefers-reduced-motion —— 落在 t=1、滚动无阻尼跟随、时间驱动的动画冻结（规格 §7.3）
 import { spawn } from 'node:child_process';
 import { rmSync } from 'node:fs';
 import http from 'node:http';
+import { DIM } from '../../src/journey/story.ts';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BASE = process.env.BASE || 'http://localhost:5173';
@@ -137,6 +138,11 @@ async function desktopChecks() {
     return { lines: d.particles.lineFades.map((f) => f.mat.opacity), points: d.particles.pointFades.map((f) => f.mat.opacity) };
   })()`);
   check('终点：星图连线已浮现（> 0.1）', end.lines.every((v) => v > 0.1) && end.points.every((v) => v > 0.1), JSON.stringify(end));
+  const fit1 = await evalJS(`(() => { ${BUILDING_FIT} return { city: worst(d.city), dots }; })()`);
+  check('终点（横屏）：整只 U 的光点（含散开的开口端）与楼群都完整在画面内', fit1.dots <= 1 && fit1.city.every((m) => m <= 1), `dots=${fit1.dots.toFixed(3)} city=${Math.max(...fit1.city).toFixed(3)}`);
+  await open('?t=0.7');
+  const fit7 = await evalJS(`(() => { ${BUILDING_FIT} return { city: worst(d.city) }; })()`);
+  check('t=0.7（横屏）：楼群完整在画面内、不被右边缘切掉', fit7.city.every((m) => m <= 1), `city=${Math.max(...fit7.city).toFixed(3)}`);
 
   // 2. 两条带拼成 U：左橙右黄、都在场景里且可见；进度条在页面上、是滑块、此刻读数 0
   await open('?t=0');
@@ -161,6 +167,8 @@ async function desktopChecks() {
     JSON.stringify({ role: bands.role, tabindex: bands.tabindex, now: bands.now, cs: bands.cs, rect: bands.rect }),
   );
   check('触摸：进度条自己接住（touch-action none）、画面仍允许竖向滚动（pan-y）', bands.cs.touch === 'none' && bands.sceneTouch === 'pan-y', `${bands.cs.touch}/${bands.sceneTouch}`);
+  const fit0 = await evalJS(`(() => { ${BUILDING_FIT} return { city: worst(d.city), dots }; })()`);
+  check('起点（横屏）：整只 U 的光点（含散开的开口端）与楼群都完整在画面内', fit0.dots <= 1 && fit0.city.every((m) => m <= 1), `dots=${fit0.dots.toFixed(3)} city=${Math.max(...fit0.city).toFixed(3)}`);
 
   // 3. 起点：星图的点已淡入、连线还不出现；门不可见也不可聚焦（Tab 跳过）
   const start = await evalJS(`(() => {
@@ -228,7 +236,7 @@ async function desktopChecks() {
     link.focus();
     const cs = getComputedStyle(doors);
     return {
-      coresMin: Math.min(...cores), halosMin: Math.min(...halos),
+      coresMin: Math.min(...cores), halosMin: Math.min(...halos), coresMax: Math.max(...cores),
       edge: '#' + e.color.getHexString(),
       doors: cs.opacity, doorsPE: cs.pointerEvents, doorsVis: cs.visibility, focusTaken: document.activeElement === link,
       now: ${SCRUB}.getAttribute('aria-valuenow'),
@@ -236,7 +244,8 @@ async function desktopChecks() {
     };
   })()`);
   check('滚到底：ts 收敛到 1', reachedBottom, `ts=${await evalJS('window.__dbg.scroll.ts')}`);
-  check('滚到底：所有点 ≥ 0.9（halo ≥ 0.5）', bottom.coresMin >= 0.9 - 1e-6 && bottom.halosMin >= 0.5 - 1e-6, JSON.stringify({ coresMin: bottom.coresMin, halosMin: bottom.halosMin }));
+  // 点亮后按每颗粒的分量加权（story.weighGlow）：全亮时芯 = 0.36 + 0.64·w ≥ 0.42，光晕 = 0.42 + 0.28·w ≥ 0.44；主角（分量 1）到 1
+  check('滚到底：整条带都亮——所有点的芯 ≥ 0.4、光晕 ≥ 0.4，主角到 1', bottom.coresMin >= 0.4 - 1e-6 && bottom.halosMin >= 0.4 - 1e-6 && bottom.coresMax >= 0.99, JSON.stringify({ coresMin: bottom.coresMin, halosMin: bottom.halosMin, coresMax: bottom.coresMax }));
   check('滚到底：楼全暖（线色 #ff9a2e）', bottom.edge === '#ff9a2e', bottom.edge);
   check('滚到底：两扇门可见、可点、可聚焦', Number(bottom.doors) > 0.99 && bottom.doorsPE === 'auto' && bottom.doorsVis === 'visible' && bottom.focusTaken, `${bottom.doors}/${bottom.doorsPE}/${bottom.doorsVis}/focus=${bottom.focusTaken}`);
   check('滚到底：进度条读数 100', bottom.now === '100', `now=${bottom.now}`);
@@ -261,7 +270,8 @@ async function desktopChecks() {
     };
   })()`);
   check('回顶：ts 收敛到 0', reachedTop, `ts=${await evalJS('window.__dbg.scroll.ts')}`);
-  check('回顶：点全淡（≤ 0.12、halo 0）、细线隐藏', top.coresMax <= 0.12 + 1e-6 && top.halosMax === 0 && !top.links, JSON.stringify({ coresMax: top.coresMax, halosMax: top.halosMax }));
+  // 暗态：带子是点组成的，要看得见是「点」——最亮的就是主角那颗 = DIM，没有光晕
+  check(`回顶：点全淡（芯 ≤ ${DIM} 且主角 = ${DIM}、halo 0）、细线隐藏`, top.coresMax <= DIM + 1e-6 && top.coresMax >= DIM - 1e-6 && top.halosMax === 0 && !top.links, JSON.stringify({ coresMax: top.coresMax, halosMax: top.halosMax }));
   check('回顶：楼回冷蓝（#4c7be8）、落回地面', top.edge === '#4c7be8' && top.lift === 0, `${top.edge}/${top.lift}`);
   check('回顶：门消失、不可点、不可聚焦', Number(top.doors) === 0 && top.doorsPE === 'none' && top.doorsVis === 'hidden', `${top.doors}/${top.doorsPE}/${top.doorsVis}`);
   check('回顶：两条带可见、五句文字全透明、进度条读数 0', top.bandsVisible && top.lines.every((v) => Number(v) === 0) && top.now === '0', JSON.stringify({ bandsVisible: top.bandsVisible, now: top.now }));
@@ -321,7 +331,7 @@ async function reducedChecks() {
     ${BUILDING_STATE}
     return { ts: d.scroll.ts, coresMax: Math.max(...cores), edge: '#' + e.color.getHexString() };
   })()`);
-  check('降级：回到顶部 ts=0、点全淡、楼冷蓝', homeOk && home.ts === 0 && home.coresMax <= 0.12 + 1e-6 && home.edge === '#4c7be8', JSON.stringify(home));
+  check('降级：回到顶部 ts=0、点全淡、楼冷蓝', homeOk && home.ts === 0 && home.coresMax <= DIM + 1e-6 && home.edge === '#4c7be8', JSON.stringify(home));
 }
 
 try {
