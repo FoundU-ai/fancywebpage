@@ -7,7 +7,9 @@ export interface FadeMat {
 
 export interface Particles {
   group: THREE.Group;
-  fades: FadeMat[];
+  /** 点与线分开淡入：点从开场就在，连线到「到处」一拍才浮现 */
+  pointFades: FadeMat[];
+  lineFades: FadeMat[];
   update(time: number): void;
 }
 
@@ -28,7 +30,8 @@ interface Layer {
 // 悬在纸面上方的星图：n 个 3px 点分三色，每点连到 50 单位内最近的两个同色点；整组极慢漂移，线跟着端点走
 export function buildParticles(n: number, rng: () => number): Particles {
   const group = new THREE.Group();
-  const fades: FadeMat[] = [];
+  const pointFades: FadeMat[] = [];
+  const lineFades: FadeMat[] = [];
   const layers: Layer[] = [];
 
   for (let c = 0; c < COLORS.length; c++) {
@@ -49,7 +52,7 @@ export function buildParticles(n: number, rng: () => number): Particles {
     pts.frustumCulled = false;
     pts.renderOrder = 5;
     group.add(pts);
-    fades.push({ mat: dotMat, to: POINT_TO });
+    pointFades.push({ mat: dotMat, to: POINT_TO });
 
     const pairs: [number, number][] = [];
     const seen = new Set<number>();
@@ -78,14 +81,15 @@ export function buildParticles(n: number, rng: () => number): Particles {
       lines.frustumCulled = false;
       lines.renderOrder = 5;
       group.add(lines);
-      fades.push({ mat: lineMat, to: LINE_TO });
+      lineFades.push({ mat: lineMat, to: LINE_TO });
     }
     layers.push({ pos, linePos, base: baseArr, seed: seedArr, count, pairs });
   }
 
   return {
     group,
-    fades,
+    pointFades,
+    lineFades,
     update(time) {
       for (const L of layers) {
         const arr = L.pos.array as Float32Array;

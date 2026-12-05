@@ -73,7 +73,7 @@ const farGroups: FarGroup[] = FAR_RIBBONS.map((r, k) => {
   return g;
 });
 
-// 星图：悬在纸面上方的 80 个点与连线。开场 5s 淡入，但只在「到处」一拍随 allOn 浮现——近景时连线会横穿画面
+// 星图：悬在纸面上方的 80 个点与连线。点从开场 5s 淡入；连线只在「到处」一拍随 allOn 浮现——近景时连线会横穿画面
 const particles = buildParticles(80, mulberry32(21));
 particles.group.visible = false;
 scene.add(particles.group);
@@ -105,9 +105,11 @@ function resize() {
   renderer.setSize(innerWidth, innerHeight, false);
   camera.aspect = innerWidth / innerHeight;
   camera.updateProjectionMatrix();
-  // 点的大小按世界单位给，换算成像素要在 resize 时重算
+  // 点的大小按世界单位给，换算成像素要在 resize 时重算——远组的点也要，否则停在默认值
   const h = renderer.getDrawingBufferSize(new THREE.Vector2()).y;
-  dotLayers.setScale(h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2)));
+  const px = h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2));
+  dotLayers.setScale(px);
+  for (const g of farGroups) g.dots.setScale(px);
 }
 addEventListener('resize', resize);
 resize();
@@ -116,7 +118,8 @@ const clock = new THREE.Clock();
 function tick() {
   requestAnimationFrame(tick);
   const dt = Math.min(0.1, clock.getDelta());
-  const time = clock.elapsedTime;
+  // 降级：时间驱动的动画（光泽、流线脉冲、星图漂移）全部冻结在第一帧
+  const time = reduced ? 0 : clock.elapsedTime;
   scroll.update(dt);
   const t = scroll.ts;
 
@@ -166,10 +169,12 @@ function tick() {
     });
     g.buildings.setAlpha(on);
   }
-  const star = starK.v * on;
-  particles.group.visible = star > 0.005;
+  const points = starK.v;
+  const lines = points * on;
+  particles.group.visible = points > 0.005;
   if (particles.group.visible) {
-    for (const f of particles.fades) f.mat.opacity = f.to * star;
+    for (const f of particles.pointFades) f.mat.opacity = f.to * points;
+    for (const f of particles.lineFades) f.mat.opacity = f.to * lines;
     particles.update(time);
   }
 
@@ -195,7 +200,7 @@ tick();
 // 调试钩子：开发模式或带 ?debug 时暴露，供自动化截图/验收脚本读取状态
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) {
   (globalThis as unknown as { __dbg: unknown }).__dbg = {
-    THREE, scene, camera, renderer, scroll, dots: dotLayers, hero, city, buildings, farGroups, links, ribbon,
+    THREE, scene, camera, renderer, scroll, dots: dotLayers, hero, city, buildings, farGroups, links, ribbon, particles,
     setT: (v: number) => scroll.setT(v),
   };
 }

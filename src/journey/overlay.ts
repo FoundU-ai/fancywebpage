@@ -38,6 +38,8 @@ export class Overlay {
   setDoors(a: number): void {
     this.doors.style.opacity = a.toFixed(3);
     this.doors.style.pointerEvents = a > 0.5 ? 'auto' : 'none';
+    // 透明时还要 visibility:hidden，否则两扇门的链接仍会被 Tab 聚焦到
+    this.doors.style.visibility = a > 0.01 ? 'visible' : 'hidden';
     this.doors.style.transform = `translate(-50%, ${((1 - a) * 18).toFixed(2)}px)`;
   }
 }
