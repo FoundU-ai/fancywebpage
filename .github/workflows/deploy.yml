@@ -1,0 +1,42 @@
+name: deploy-pages
+
+# 部署合成一页站（one/）到 GitHub Pages：master 一推就重建。
+#   构建用 one/vite.config.ts（root 在 one/，构建出来就是地址根），base 指到项目站子路径 /fancywebpage/
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npx vite build --config one/vite.config.ts --outDir "${{ github.workspace }}/one-dist" --emptyOutDir --base /fancywebpage/
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: one-dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
