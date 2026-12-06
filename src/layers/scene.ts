@@ -12,6 +12,8 @@ const PAPER = '#faf6ef';
 export const FIELD_COUNT = 4200;
 // 背景里零星的散点：银河是带，散点让整张纸都是星——个头比带上的星小，多数很弱、少数亮一点
 const SCATTER_COUNT = 560;
+// 品牌环的入场聚拢走这么久：出现那一刻更大更宽更散（见 logos.ts 的 GATHER_*），到品牌段后边公转边收成带
+const GATHER_DUR = 2.8;
 
 // 一页里三种画法：
 //   独立打开：自己的渲染器，清屏色就是纸
@@ -275,7 +277,8 @@ export class Scene {
     this.plan.setState(planAt(t));
     this.tower.setState(towerAt(t, h.y));
 
-    // 客户 logo：升起来那一下环转得快、然后慢下来
+    // 客户 logo：到品牌段那一刻环更大更宽更散，之后约 2.8 秒里边公转边聚拢成带（时间驱动——滚到位后
+    // 也继续走完，这正是参考站录屏里的过渡态）；升起来那一下环转得快、然后慢下来
     const ls = logosAt(t, this.holeK);
     if (ls.mode > 0.001) {
       if (!this.lifting) {
@@ -288,8 +291,11 @@ export class Scene {
       this.lifting = false;
       this.liftAge = 0;
     }
+    // 聚拢缓动 easeOutCubic：开头收得快（散态一眼就是「还没成形」），尾巴慢慢对齐；reduced 直接落终态
+    const gk = Math.min(1, this.liftAge / GATHER_DUR);
+    const gather = reduced ? 1 : 1 - Math.pow(1 - gk, 3);
     // 洞按环里那颗地球此刻的半径留（独立打开时洞里是替身图；合成一页不留洞，这个数不生效）
-    this.logos.setState(ls, this.spin, this.fade, ballAt(t, this.viewW, this.viewH).r);
+    this.logos.setState(ls, this.spin, this.fade, ballAt(t, this.viewW, this.viewH).r, gather);
     this.logos.setCamera(this.camera);
 
     if (this.paper) {

@@ -251,7 +251,7 @@ check('回到开场', (await S()).pos < 1);
 
 // ---------- 1c 翻页：滚轮一格 = 一页，落在停靠点上；连着的一串只翻一页（触控板的惯性尾巴不算新的一下）----------
 const STOPS = await evalJS('window.__dbg.stops()');
-check('停靠点共 9 页（旅程 4 + 三层 4 + 地图）、从小到大、两头是 0 与总长', STOPS.length === 9 && STOPS.every((p, i) => i === 0 || p > STOPS[i - 1]) && STOPS[0] === 0 && STOPS[8] === span, JSON.stringify(STOPS));
+check('停靠点共 8 页（旅程 4 + 三层两页：个人/组织 + 合作品牌 + 地图）、从小到大、两头是 0 与总长', STOPS.length === 8 && STOPS.every((p, i) => i === 0 || p > STOPS[i - 1]) && STOPS[0] === 0 && STOPS[7] === span, JSON.stringify(STOPS));
 const CROSS = await evalJS("Math.round(0.4 * window.__dbg.posAt('journey', 1))"); // 「交汇」在旅程段的位置
 await sleep(700); // 开场锁（0.6s）过了才滚
 await wheel(120);
@@ -269,6 +269,48 @@ await sleep(700);
 await wheel(120);
 pagePos = await settle();
 check('隔开的一格再翻一页', near(pagePos, STOPS[3], 2), `pos=${pagePos} 停靠点=${STOPS[3]}`);
+await evalJS('window.__dbg.scroll.goTo(0)');
+await settle();
+
+// ---------- 1d 三层：个人 → 组织是一翻长镜头（业务在途中放慢一拍、不停靠），组织播完停住等翻页 ----------
+await evalJS(`window.__dbg.scroll.goTo(${STOPS[4]})`);
+await settle();
+await sleep(700); // 上一步的补间与开场锁都要过去，这一格才算新的一串
+await wheel(120);
+const riding = await evalJS('window.__dbg.scroll.riding');
+const rideTarget = await evalJS('window.__dbg.scroll.target');
+check('三层页往下一翻：奔组织那页（中途没有停靠点）、是长镜头', riding && rideTarget === STOPS[5], `riding=${riding} target=${rideTarget} 组织=${STOPS[5]}`);
+const rideT0 = Date.now();
+const ridePos = await settle();
+const rideDur = (Date.now() - rideT0) / 1000;
+check('长镜头走满了时长（业务一处放慢）', rideDur >= 6.2, `${rideDur.toFixed(1)}s`);
+check('长镜头落在组织那页', near(ridePos, STOPS[5], 2), `pos=${ridePos} 停靠点=${STOPS[5]}`);
+check('组织播完停住：03 亮着（不自动进合作品牌）', (await S()).navOn === '2', `on=${(await S()).navOn}`);
+// 减速坑附近真的慢下来了：对 warp 曲线本身做确定性断言（软渲染帧太稀，按帧采样归时间不准）。
+// 补间的「页面时间」在 e 上是均匀的，x(e) 落进坑 ±0.3 屏的 e 份量就是坑里的时间占比，要明显高于路程占比
+const pits = await evalJS('window.__dbg.layerPits()');
+const pitZone = 0.3 * H;
+const rideLo = STOPS[4], rideHi = STOPS[5];
+const pitRoad = (2 * pitZone) / (rideHi - rideLo); // 坑 ±0.3 屏的路程占比
+const pitShare = await evalJS(`(() => {
+  const w = window.__dbg.rideWarp(${rideLo}, ${rideHi}, [${pits[0]}]);
+  const lo = ${rideLo}, hi = ${rideHi}, zone = ${pitZone}, pit = ${pits[0]};
+  let n = 0; const K = 2000;
+  for (let i = 0; i < K; i++) { const p = lo + w(i / K) * (hi - lo); if (Math.abs(p - pit) < zone) n++; }
+  return n / K;
+})()`);
+check(
+  '减速坑附近明显放慢（坑里的时间占比要远高于路程占比）',
+  pitShare > pitRoad * 1.8,
+  `时间占比=${((pitShare ?? 0) * 100).toFixed(0)}%　路程占比=${(pitRoad * 100).toFixed(0)}%`,
+);
+// 组织是停靠页：再翻一页才进合作品牌（这一翻不搭长镜头的车，是普通翻页）
+await sleep(700);
+await wheel(120);
+const orgRiding = await evalJS('window.__dbg.scroll.riding');
+const orgTarget = await evalJS('window.__dbg.scroll.target');
+check('组织再翻一页：奔合作品牌、不再是长镜头', !orgRiding && orgTarget === STOPS[6], `riding=${orgRiding} target=${orgTarget} 品牌=${STOPS[6]}`);
+await settle();
 await evalJS('window.__dbg.scroll.goTo(0)');
 await settle();
 
@@ -353,8 +395,14 @@ check('回到那一页：整幅纸的画面（不裁、没有投影）', s.clip 
 check('回到那一页：相机停在球里', near(s.radius, ballR, 0.5), `radius=${s.radius} ballR=${ballR}`);
 await sleep(700);
 await wheel(-120);
+const backRiding1 = await evalJS('window.__dbg.scroll.riding');
 const backPos1 = await settle();
-check('再往上翻一页：落在「组织」那页', near(backPos1, STOPS[6], 2), `pos=${backPos1} 停靠点=${STOPS[6]}`);
+check('再往上翻一页：落回组织那页、不是长镜头', !backRiding1 && near(backPos1, STOPS[5], 2), `riding=${backRiding1} pos=${backPos1} 停靠点=${STOPS[5]}`);
+await sleep(700);
+await wheel(-120);
+const backRiding2 = await evalJS('window.__dbg.scroll.riding');
+const backToPerson = await settle();
+check('再往上翻一页：落回三层那页（长镜头倒放一遍）', backRiding2 && near(backToPerson, STOPS[4], 2), `riding=${backRiding2} pos=${backToPerson} 停靠点=${STOPS[4]}`);
 
 // ---------- 4 聚焦着某座城时，往上滚先退回全景 ----------
 await evalJS(`window.__dbg.scroll.goTo(window.__dbg.totalSpan())`);
@@ -441,7 +489,15 @@ check('章节 05：到地图', (await S()).live);
 await evalJS("document.querySelector('#nav a[data-i=\"0\"]').click()");
 await settle();
 s = await S();
-check('章节 01：落在「个人」那页、高亮 01', !s.live && near(s.pos, STOPS[4], 2) && s.navOn === '0', `pos=${s.pos} 停靠点=${STOPS[4]} on=${s.navOn}`);
+check('章节 01：落在三层那页（清单第一行在的那页）、高亮 01', !s.live && near(s.pos, STOPS[4], 2) && s.navOn === '0', `pos=${s.pos} 停靠点=${STOPS[4]} on=${s.navOn}`);
+await evalJS("document.querySelector('#nav a[data-i=\"1\"]').click()");
+await settle();
+s = await S();
+check('章节 02：落在长镜头里「业务」的展示点、高亮 02', !s.live && near(s.pos, (await evalJS('window.__dbg.layerPits()'))[0], 2) && s.navOn === '1', `pos=${s.pos} on=${s.navOn}`);
+await evalJS("document.querySelector('#nav a[data-i=\"2\"]').click()");
+await settle();
+s = await S();
+check('章节 03：落到组织那页、高亮 03', !s.live && near(s.pos, STOPS[5], 2) && s.navOn === '2', `pos=${s.pos} 停靠点=${STOPS[5]} on=${s.navOn}`);
 await evalJS("document.querySelector('#nav a[data-i=\"3\"]').click()");
 await settle();
 check('章节 04：落在合作品牌那页（展开段起点）', near((await S()).pos, brandsPos, 2));

@@ -241,9 +241,9 @@ export const logosAt = (t: number, holeK = 1): LogoState => ({
   hole: smoothstep(0.955, 0.975, t) * holeK,
 });
 
-// 环的转速：升起来那一下甩一下（总共约 20°），然后慢下来匀速漂（ExplorNeo：1 + 32·e^(−1.8t)）
+// 环的转速：升起来那一下甩一下（总共约 20°、拖满整个入场聚拢的 2.8s），然后慢下来匀速漂（ExplorNeo：1 + 32·e^(−1.8t)）
 export const spinSpeed = (age: number, reduced: boolean): number =>
-  reduced ? 0.015 : 0.05 + 0.9 * Math.exp(-Math.max(0, age) * 2.4);
+  reduced ? 0.015 : 0.05 + 0.5 * Math.exp(-Math.max(0, age) * 1.5);
 
 // ---------- 环中心的地球（地图页的小纸球）----------
 export interface BallState {

@@ -90,8 +90,23 @@ body.map-live #nav { display: none; }
   transform: translate(0, var(--y, 0px));
 }
 #copy .num { font-size: 15px; color: var(--orange); letter-spacing: .02em; }
-#copy .kicker { margin-top: 8px; font-size: 14px; color: var(--ink-2); letter-spacing: .12em; }
-#copy h2 { margin: 10px 0 16px; font-size: clamp(64px, 8vw, 128px); line-height: 1; font-weight: 600; letter-spacing: .04em; }
+/* 三层合成一页：三块文案常驻成一个章节清单——01/02/03 三行、细线分隔；
+   长镜头播到哪一章，哪一行全墨（数字变橙）、其余淡成浅墨，清单本身就是进度（学 ExplorNeo 的 About）。
+   行是三态：没播到 = 藏（文字都没出）、正在播 = 全墨、播过 = 浅墨——清单跟着右边一起「长出来」。
+   排版也照他们 About 的比例：章节名是宽字距小标签、金句才是主角大字，次级说明靠颜色退后——
+   字阶拉开（25 : 14 : 13 ≈ 主角 : 标签 : 说明），大字行高紧（1.42）小字行高疏（1.7） */
+#copy .chapter { padding: 20px 0; opacity: 0; visibility: hidden; transition: opacity .5s; }
+#copy .chapter + .chapter { border-top: 1px solid var(--line); }
+#copy .chapter.past { opacity: .34; visibility: visible; }
+#copy .chapter.on { opacity: 1; visibility: visible; }
+/* 打字机的字（JS 拆 span、按进度点亮）：短过渡让每个字柔和浮现，节奏由 JS 控制 */
+#copy .chapter .ch { opacity: 0; transition: opacity .15s ease-out; }
+#copy .chapter .head { display: flex; align-items: baseline; gap: 10px; }
+#copy .chapter .num { font-size: 11px; color: var(--ink-2); letter-spacing: .18em; transition: color .5s; }
+#copy .chapter.on .num { color: var(--orange); }
+#copy .chapter .t { font-size: 14px; line-height: 1; font-weight: 700; letter-spacing: .24em; }
+#copy .chapter .kicker { margin-top: 10px; font-size: clamp(19px, 1.75vw, 25px); line-height: 1.42; font-weight: 700; letter-spacing: .02em; color: var(--ink); }
+#copy .chapter .body { margin-top: 6px; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
 #copy .body { font-size: 18px; line-height: 1.6; color: var(--ink); max-width: 20em; }
 #copy .big {
   margin-top: 6px;
@@ -192,7 +207,12 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
     max-width: none;
     text-align: center;
   }
-  #copy h2 { font-size: 56px; }
+  /* 章节清单在竖屏里收窄行距：三行都放在画面上段（镜头拉远后上段是空的）；层级同横屏（金句大字、标签小字） */
+  #copy .chapter { padding: 13px 0; }
+  #copy .chapter .num { font-size: 10px; }
+  #copy .chapter .t { font-size: 12px; }
+  #copy .chapter .kicker { margin-top: 7px; font-size: clamp(17px, 4.8vw, 20px); }
+  #copy .chapter .body { margin-top: 4px; font-size: 12px; }
   #copy .body { font-size: 16px; }
   #copy .kicker { font-size: 13px; }
 }
@@ -233,11 +253,16 @@ body.no-webgl #copy section {
 }
 body.no-webgl #copy section.brands { text-align: left; }
 body.no-webgl #copy section { margin-top: 40px; }
-body.no-webgl #copy h2 { font-size: 48px; }
+body.no-webgl #copy .chapter { opacity: 1; visibility: visible; }
+body.no-webgl #copy .chapter .ch { opacity: 1 !important; transition: none; }
+body.no-webgl #copy .chapter .kicker { font-size: 22px; }
 body.no-webgl #copy .big { font-size: 96px; }
 body.no-webgl #copy .big-sub { font-size: 28px; }
 
 @media (prefers-reduced-motion: reduce) {
   #ambient .glow { animation: none; }
   #nav a, #nav a .num, .brand-text .cn i { transition: none; }
+  #copy .chapter, #copy .chapter .num { transition: none; }
+  /* 不打字：全文直接在场 */
+  #copy .chapter .ch { opacity: 1 !important; transition: none; }
 }

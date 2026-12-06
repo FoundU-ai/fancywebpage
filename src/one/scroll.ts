@@ -3,6 +3,7 @@ import { clamp01, parseT, sectionRest } from '../layers/story';
 // 一页的滚动：按页翻。body 不滚；滚轮一格 = 翻一页，按固定时长补间到下一个停靠点（距离越长越慢、有上限）——
 // 页与页之间的衔接动画不跟着手的速度走，每次都按同一个速度完整播完。真值只有 window.scrollY；
 // 三段（旅程 → 接力 → 三层）加一个停顿段、一段展开，全部从这一个位置派生。
+// 三层合成一页：中间三拍（个人/业务/组织）只有一页停靠，到合作品牌的一翻是带减速坑的长镜头（见 layerPits）。
 // 停在地图上时滚轮与触摸交给地图（缩放、旋转）；往上滚就回到上一页（聚焦着某座城时先退回全景）。
 
 // 触控板一小步只有几到几十像素：凑够这么多才算一步（鼠标一格 100+，一下就够）
@@ -70,7 +71,8 @@ export function posAt(name: SegName, t: number, h = vh()): number {
 
 // 页（滚轮、键盘、导航都停在它们上面）在各段里的进度：
 //   旅程 4 页：开场 / 看见一个人 / 从一个一个被找到到组织因此年轻（中间在交汇停一停，见 CROSS_T）/ 22 年·500+·10,000+ 的全貌
-//   三层 4 页：个人（主角还在地面上，再往后它就升起来、俯冲进平面图了）/ 业务 / 组织 / 合作品牌
+//   三层两页：个人（主角还在地面上，接力光点的落点）→ 一翻长镜头（在业务的展示点放慢一拍，见 layerPits）→
+//   组织（sectionRest(2)：组织的动作播完、03 亮起，在这里停住等手动翻页）→ 合作品牌、地图各自一页
 const JOURNEY_PAGES = [0, 0.18, 0.62, 0.95];
 // 旅程第 3 页是一口气翻过去的：正好在中点的「交汇」放慢这么久——两条带怎么叠在一起要看清，但不再单独算一页。
 // 放慢不是停住：过交汇的那一小步（占这一翻路程的 CROSS_DRIFT）以恒定慢速挪过去，前后两段再把速度接上——一个平滑的减速坑
@@ -80,18 +82,33 @@ const CROSS_DRIFT = 0.05;
 // 旅程末尾 → 个人那一翻至少走这么久：接力里镜头要纵深进银河、停一停、再拉远（见 main.ts 的接力段）
 const RELAY_DUR = 4.6;
 const PERSON_PAGE = 0.06;
+// 三层：个人 → 组织的一翻是长镜头，至少走这么久——俯冲、平面、长楼、业务的顿拍、组织落定都要看得清
+const LAYERS_DUR = 6.8;
+// 组织 → 合作品牌这一翻（升轴、进环）至少走这么久：它不再搭长镜头的车，自己也要从容
+const LAYERS_STEP_DUR = 2.6;
+// 长镜头的减速坑（业务的展示点）：坑附近的时间密度倍数与宽度（占这一翻的比例）。
+// 放慢不是停住：位置对时间的导数在坑附近变小，前后用一条平滑的密度曲线接起来（见 rideWarp）
+const PIT_A = 4.6;
+const PIT_SIGMA = 0.085;
 
-/** 全部停靠点（px），从小到大。合作品牌那页停在展开段的起点（停顿段里画面不变，不必单独停）；最后一页是地图 */
+/** 全部停靠点（px），从小到大。三层两页：个人（PERSON_PAGE）、组织（sectionRest(2)，播完停住等翻页）；
+ *  合作品牌停在展开段的起点（停顿段里画面不变，不必单独停）；最后一页是地图 */
 export function stops(): number[] {
   const J = segStart.relay(), L0 = segStart.layers(), L = segStart.hold() - L0;
   return [
     ...JOURNEY_PAGES.map((t) => Math.round(t * J)),
     Math.round(L0 + PERSON_PAGE * L),
-    Math.round(L0 + sectionRest(1) * L),
     Math.round(L0 + sectionRest(2) * L),
     segStart.morph(),
     totalSpan(),
   ];
+}
+
+/** 三层各章的展示点（px）：「业务」是长镜头的减速坑（见 rideWarp），「组织」同时是停靠页（stops()[5]）。
+ *  导航 02/03 也落在它们上面 */
+export function layerPits(): number[] {
+  const L0 = segStart.layers(), L = segStart.hold() - L0;
+  return [Math.round(L0 + sectionRest(1) * L), Math.round(L0 + sectionRest(2) * L)];
 }
 
 /** p 落在哪一页（最后一个不大于 p 的停靠点的序号；在两页之间算前一页） */
@@ -112,13 +129,49 @@ const easeInto = (k: number, s: number): number => {
 /** 收尾缓动：以归一化斜率 s 起步（慢行段交过来的速度），减速到终点停住 */
 const easeOutOf = (k: number, s: number): number => 1 - easeInto(1 - clamp01(k), s);
 
-/** 进行中的补间：从 from 到 to、走 dur 毫秒；via = 中途过 at 那一小步放慢 hold 毫秒（enter/exit 是慢行段的进出口，前后两段各走 first / second 毫秒，s1/s2 是两段起收的接速斜率） */
+/**
+ * 长镜头的时间密度（减速坑）：在坑附近「每走一寸画面花更多时间」，位置对时间的导数变小、但不停。
+ * 返回 已缓动的时间 e∈0..1 → 位置比例 x∈0..1 的单调映射，两头仍是 0 与 1。
+ * 做法：在位置轴上铺一条密度（1 + 每个坑一朵高斯），积出「时间随位置」的累积，再反过来查表。
+ * 正着翻、倒着翻都用同一条曲线（坑的位置按区间归一化算），所以倒放的节奏一样。导出供验收直接验曲线
+ */
+export function rideWarp(from: number, to: number, pits: number[]): (e: number) => number {
+  const dist = to - from;
+  const N = 256;
+  const xs: number[] = [];
+  const w: number[] = [];
+  for (let i = 0; i <= N; i++) {
+    const x = i / N;
+    let density = 1;
+    for (const p of pits) {
+      const u = dist === 0 ? 0 : (p - from) / dist;
+      const d = (x - u) / PIT_SIGMA;
+      density += PIT_A * Math.exp(-d * d);
+    }
+    xs.push(x);
+    w.push(density);
+  }
+  const acc: number[] = [0];
+  for (let i = 1; i <= N; i++) acc.push(acc[i - 1] + ((w[i] + w[i - 1]) / 2) * (xs[i] - xs[i - 1]));
+  const total = acc[N];
+  return (e: number): number => {
+    const t = clamp01(e) * total;
+    let i = 1;
+    while (i < N && acc[i] < t) i++;
+    const span = acc[i] - acc[i - 1];
+    return xs[i - 1] + (span > 0 ? ((t - acc[i - 1]) / span) * (xs[i] - xs[i - 1]) : 0);
+  };
+}
+
+/** 进行中的补间：从 from 到 to、走 dur 毫秒；via = 中途过 at 那一小步放慢 hold 毫秒（enter/exit 是慢行段的进出口，前后两段各走 first / second 毫秒，s1/s2 是两段起收的接速斜率）；
+ *  warp = 长镜头的时间密度（三层页 ↔ 合作品牌的一翻，在业务/组织的展示点附近放慢，见 rideWarp） */
 interface Anim {
   from: number;
   to: number;
   t0: number;
   dur: number;
   via?: { at: number; hold: number; first: number; second: number; enter: number; exit: number; s1: number; s2: number };
+  warp?: (e: number) => number;
 }
 
 export class Scroll {
@@ -380,6 +433,17 @@ export class Scroll {
     let dur = Math.min(2.6, Math.max(minDur, 1.0 + 0.5 * (dist / vh())));
     if (hi > segStart.relay() && lo < segStart.layers()) dur = Math.max(dur, RELAY_DUR);
     else if (hi > segStart.morph() && lo < totalSpan()) dur = Math.max(dur, 2.4);
+    // 三层合成一页：个人页 ↔ 组织页这一翻是长镜头，在业务的展示点附近放慢一拍但不停（倒着翻同样成立）；
+    // 组织页是停靠点，播完停住——组织 ↔ 品牌、以及三层段里其余的短跳（导航 02 等）不搭车，但自己也走从容些。
+    // 起点不在三层段里的（键盘跨段跳）不吃这套，照旧走最快的路
+    let warp: Anim['warp'];
+    const pits = layerPits();
+    if (lo >= segStart.layers() - 1 && hi <= segStart.morph() + 1 && lo < pits[0] - 1 && hi > pits[0] + 1) {
+      dur = LAYERS_DUR;
+      warp = rideWarp(lo, hi, [pits[0]]);
+    } else if (lo >= segStart.layers() - 1 && hi <= segStart.morph() + 1) {
+      dur = Math.max(dur, LAYERS_STEP_DUR);
+    }
     this.target = dest;
     // 旅程里跨过「交汇」的那一翻（看见一个人 → 组织因此年轻，连着的一页）：前后两段按路程分时长，
     // 中间过交汇的那一小步放慢但不停住（减速 → 慢行 → 再加速；慢行窗以交汇为中心、越不出这一翻的两头）。
@@ -398,12 +462,17 @@ export class Scroll {
       const s2 = Math.min(1, (slowV * secondMs) / Math.max(1, Math.abs(dest - exit)));
       via = { at: cross, hold: CROSS_HOLD, first: firstMs, second: secondMs, enter, exit, s1, s2 };
     }
-    this.anim = { from: this.cur, to: dest, t0: performance.now(), dur: dur * 1000, via };
+    this.anim = { from: this.cur, to: dest, t0: performance.now(), dur: dur * 1000, via, warp };
   }
 
   /** 这一翻中途放慢的锚点（交汇处，px）；不放慢就是 null——验收看 */
   get pauseAt(): number | null {
     return this.anim?.via?.at ?? null;
+  }
+
+  /** 这一翻是不是三层长镜头（带减速坑的那翻，个人页 ↔ 组织页）——验收看 */
+  get riding(): boolean {
+    return !!this.anim?.warp;
   }
 
   update(_dt: number): void {
@@ -423,7 +492,8 @@ export class Scroll {
         else if (el < v.first + v.hold) this.cur = v.enter + (v.exit - v.enter) * ((el - v.first) / v.hold);
         else this.cur = v.exit + (a.to - v.exit) * easeOutOf((el - v.first - v.hold) / v.second, v.s2);
       } else {
-        this.cur = a.from + (a.to - a.from) * ease(el / a.dur);
+        const e = ease(el / a.dur);
+        this.cur = a.from + (a.to - a.from) * (a.warp ? a.warp(e) : e);
       }
       if (el >= a.dur + (v?.hold ?? 0)) {
         this.cur = a.to;

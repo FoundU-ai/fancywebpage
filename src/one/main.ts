@@ -1,9 +1,9 @@
 import * as THREE from 'three';
-import { Scroll, SEGS, posAt, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
+import { Scroll, SEGS, layerPits, posAt, rideWarp, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
 import { BACK, DIVE, JourneyAct, PULL } from './journey';
 import { MapAct } from './map';
 import { Scene as LayersScene } from '../layers/scene';
-import { HERO_START_Y, ORBIT_Y, ballAt, clamp01, copyAt, hintFade, sectionIndex, smoothstep } from '../layers/story';
+import { HERO_START_Y, ORBIT_Y, SECTIONS, ballAt, clamp01, copyAt, hintFade, sectionIndex, sectionRest, smoothstep } from '../layers/story';
 import { lineAlpha, dragT } from '../journey/story';
 import { Overlay } from '../journey/overlay';
 import { easeInOut, fullRect, mixRect, radiusOf, type Rect } from '../handoff/geom';
@@ -21,6 +21,26 @@ const canvas = $('scene') as HTMLCanvasElement;
 const card = $('card');
 const globeHit = $('globeHit');
 const copyEls = [...document.querySelectorAll<HTMLElement>('#copy section')];
+const chapterEls = [...document.querySelectorAll<HTMLElement>('#copy .chapter')];
+// 打字机：金句/说明逐字跟着右边动效出——章 0 用墙钟（进场淡入完成后起打，停在个人页也打得完），
+// 章 1/2 用长镜头的位置轴（tl）：窗口跨过业务的减速坑（坑里字也慢）、章 2 的终点 = 组织停靠点，到站正好打完。
+// 字按 span 拆开（折行也安全），每帧只把亮灭数量变了的那几行重写一遍
+const typeSpans = chapterEls.map((ch) => {
+  const parts = { k: ch.querySelector('.kicker'), b: ch.querySelector('.body') };
+  const split = (el: Element | null) => {
+    const text = el?.textContent ?? '';
+    if (el) el.textContent = '';
+    const spans = [...text].map((c) => {
+      const s = document.createElement('span');
+      s.className = 'ch';
+      s.textContent = c;
+      el?.append(s);
+      return s;
+    });
+    return spans;
+  };
+  return { k: split(parts.k), b: split(parts.b), acc: 0, started: false, kOn: -1, bOn: -1 };
+});
 const navEls = [...document.querySelectorAll<HTMLElement>('#nav a')];
 const hintEl = $('hint');
 const hint2El = $('hint2');
@@ -169,12 +189,17 @@ const endGlobe = () => { globeDrag = null; globeHit.classList.remove('drag'); };
 globeHit.addEventListener('pointerup', endGlobe);
 globeHit.addEventListener('pointercancel', endGlobe);
 
-// 导航：01–04 落到三层故事的四页上（停靠点 0–3 是旅程的 4 页），05 是地图
+// 导航：01 落到三层那页（章节清单的第一行在的那页）；02 落到长镜头里业务的展示点、03 落到组织那页
+// （goTo 可落在任意位置，画面全由滚动位置派生，从那里滚轮照常去往下一个停靠点）；04 合作品牌、05 地图
 navEls.forEach((a) => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
-    if (a.hasAttribute('data-map')) scroll.goTo(totalSpan());
-    else scroll.goTo(stops()[4 + Number(a.dataset.i)]);
+    if (a.hasAttribute('data-map')) return scroll.goTo(totalSpan());
+    const i = Number(a.dataset.i);
+    if (i === 0) return scroll.goTo(stops()[4]);
+    if (i === 2) return scroll.goTo(stops()[5]);
+    if (i === 3) return scroll.goTo(segStart.morph());
+    scroll.goTo(layerPits()[0]);
   });
 });
 
@@ -231,6 +256,7 @@ const clock = new THREE.Clock();
 const tmp = new THREE.Vector3();
 let layersExtra = 0;
 let shownLines = '';
+let shownChapter = -2;
 let shownNav = -2;
 let shownHint = '';
 let shownAmb = -1;
@@ -381,13 +407,48 @@ function frame() {
     copyHidden = false;
     // 文案跟着光点落地才出来
     const gate = smoothstep(FLY_END, 1, r) * (1 - smoothstep(0, 0.25, m));
-    copyAt(tl, layersTime, reduced).forEach((c, i) => {
-      const el = copyEls[i];
-      const o = c.o * gate;
-      el.style.setProperty('--o', o.toFixed(3));
-      el.style.setProperty('--y', `${c.y.toFixed(1)}px`);
-      el.style.visibility = o > 0.002 ? 'visible' : 'hidden';
+    // 章节清单：开场由时间淡入（与原个人段同一支），跟着光点落地进来；到合作品牌前淡出。
+    // 长镜头播到哪一章，哪一行全墨、其余淡——清单本身就是进度
+    const intro = reduced ? 1 : smoothstep(0.25, 0.9, layersTime);
+    const listO = intro * gate * (1 - smoothstep(0.7, 0.79, tl));
+    const listEl = copyEls[0];
+    listEl.style.setProperty('--o', listO.toFixed(3));
+    listEl.style.setProperty('--y', `${((1 - intro) * 36).toFixed(1)}px`);
+    listEl.style.visibility = listO > 0.002 ? 'visible' : 'hidden';
+    const chapter = tl < 0.78 ? sectionIndex(tl) : -1;
+    if (chapter !== shownChapter) {
+      shownChapter = chapter;
+      chapterEls.forEach((c, i) => {
+        c.classList.toggle('on', i === chapter);
+        c.classList.toggle('past', i !== chapter && tl >= SECTIONS[i].a);
+      });
+    }
+    // 打字进度：章 0 在清单淡入完成后起打（墙钟，停在个人页也打得完）；章 1/2 按长镜头的位置轴——
+    // 业务窗口跨过减速坑（字跟着「顿一拍」），组织窗口到停靠点收尾（播完停住时全文正好打完）
+    typeSpans.forEach((ts, i) => {
+      let beat: number;
+      if (i === 0) {
+        if (!ts.started && intro > 0.95 && tl < SECTIONS[1].a) { ts.started = true; ts.acc = 0; }
+        if (!ts.started) return;
+        ts.acc += dt;
+        beat = ts.acc / 1.5;
+      } else {
+        const a = i === 1 ? 0.3 : 0.555;
+        const b = i === 1 ? 0.42 : sectionRest(2);
+        beat = clamp01((tl - a) / (b - a));
+      }
+      const kOn = Math.round(ts.k.length * clamp01(beat / 0.55));
+      const bOn = Math.round(ts.b.length * clamp01((beat - 0.45) / 0.55));
+      if (kOn !== ts.kOn) { ts.kOn = kOn; for (let j = 0; j < ts.k.length; j++) ts.k[j].style.opacity = j < kOn ? '1' : '0'; }
+      if (bOn !== ts.bOn) { ts.bOn = bOn; for (let j = 0; j < ts.b.length; j++) ts.b[j].style.opacity = j < bOn ? '1' : '0'; }
     });
+    // 合作品牌的大字（照旧：环绕成形后才出）
+    const brand = copyAt(tl, layersTime, reduced)[3];
+    const brandO = brand.o * gate;
+    const brandEl = copyEls[1];
+    brandEl.style.setProperty('--o', brandO.toFixed(3));
+    brandEl.style.setProperty('--y', `${brand.y.toFixed(1)}px`);
+    brandEl.style.visibility = brandO > 0.002 ? 'visible' : 'hidden';
   } else if (!copyHidden) {
     copyHidden = true;
     copyEls.forEach((el) => { el.style.setProperty('--o', '0'); el.style.visibility = 'hidden'; });
@@ -428,6 +489,6 @@ if (debug) {
   (globalThis as unknown as { __dbg: unknown }).__dbg = {
     THREE, renderer, journey, layers, map, scroll, clock, bootMap,
     get pos() { return scroll.pos; }, get live() { return live; }, get mapReady() { return mapReady; },
-    ballAt, segmentsAt, posAt, stops, totalSpan,
+    ballAt, segmentsAt, posAt, stops, layerPits, rideWarp, totalSpan,
   };
 }
