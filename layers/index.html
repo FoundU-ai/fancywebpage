@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>FoundU.ai — 组织年轻化</title>
+    <meta name="description" content="组织年轻化分三层：个人、业务、组织。FoundU 为企业提供高潜年轻人，梳理他们如何融入业务，并建立吸引、培养、晋升年轻人的机制。" />
+    <link rel="stylesheet" href="/src/layers/style.css" />
+  </head>
+  <body>
+    <canvas id="scene" aria-hidden="true"></canvas>
+
+    <header id="top">
+      <a class="brand" href="/">
+        <img src="/logo.png" alt="FoundU.ai" />
+        <span class="en it">FoundU.ai</span>
+      </a>
+      <nav id="nav" aria-label="章节">
+        <a href="#person" data-i="0"><span class="num en it">01</span>个人</a>
+        <a href="#business" data-i="1"><span class="num en it">02</span>业务</a>
+        <a href="#org" data-i="2"><span class="num en it">03</span>组织</a>
+        <a href="#brands" data-i="3"><span class="num en it">04</span>合作品牌</a>
+        <a href="/" data-i="4" data-map><span class="num en it">05</span>地图</a>
+      </nav>
+    </header>
+
+    <main id="copy">
+      <section data-i="0" aria-label="个人">
+        <p class="num en it">01</p>
+        <p class="kicker">组织年轻化，从一个人开始</p>
+        <h2>个人</h2>
+        <p class="body">FoundU 为企业提供高潜年轻人</p>
+      </section>
+      <section data-i="1" aria-label="业务">
+        <p class="num en it">02</p>
+        <p class="kicker">从一个人，到一门生意</p>
+        <h2>业务</h2>
+        <p class="body">梳理年轻人如何融入业务、实现业务目标</p>
+      </section>
+      <section data-i="2" aria-label="组织">
+        <p class="num en it">03</p>
+        <p class="kicker">从一门生意，到一个组织</p>
+        <h2>组织</h2>
+        <p class="body">建立吸引、培养、晋升年轻人的机制</p>
+      </section>
+      <section data-i="3" class="corner" aria-label="合作品牌">
+        <p class="num en it">04 · 合作品牌</p>
+        <p class="note"><span class="en it">500+</span> 家成长型企业</p>
+      </section>
+    </main>
+
+    <p id="hint">往下滚</p>
+    <div id="bar" aria-hidden="true"><i></i></div>
+    <div id="track" aria-hidden="true"></div>
+
+    <noscript>
+      <style>
+        #track, #hint, #bar { display: none; }
+      </style>
+    </noscript>
+    <script type="module" src="/src/layers/main.ts"></script>
+  </body>
+</html>

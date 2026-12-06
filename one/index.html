@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FoundU.ai — 找到你 · 这一代在中国</title>
+  <meta name="description" content="组织年轻化分三层：个人、业务、组织。FoundU 为企业提供高潜年轻人，梳理他们如何融入业务，并建立吸引、培养、晋升年轻人的机制。10,000+ 候选人，500+ 企业。" />
+  <link rel="icon" href="/logo.png" />
+  <link rel="stylesheet" href="../src/one/style.css" />
+</head>
+<body>
+  <div id="ambient" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
+
+  <!-- 一块画布画三幕：旅程 → 三层 → 地图；展开途中画幅被裁成一个越来越大的圆角纸片 -->
+  <div id="stage">
+    <canvas id="scene"></canvas>
+    <div id="labels"></div>
+  </div>
+  <!-- 展开途中的那张「纸片」：只负责投影 -->
+  <div id="card" aria-hidden="true"></div>
+  <!-- 环里那颗地球的把手：盖在地球上面接住拖拽 -->
+  <div id="globeHit" aria-hidden="true"></div>
+
+  <div id="overlay" aria-live="polite">
+    <p class="line" data-beat="1">先看见一个人。</p>
+    <p class="line" data-beat="2">一个一个，被找到。</p>
+    <p class="line" data-beat="3">组织，因此年轻。</p>
+    <p class="line line-num" data-beat="4"><span class="en it">22</span> 年 · <span class="en it">500+</span> 企业 · <span class="en it">10,000+</span> 年轻人</p>
+  </div>
+
+  <header id="top">
+    <a class="brand" href="/" id="brand" title="回到故事">
+      <img src="/logo.png" alt="FoundU.ai" />
+      <div class="brand-text">
+        <span class="en">FoundU.ai</span>
+        <span class="cn"><i>找到你</i><i>这一代在中国</i></span>
+      </div>
+    </a>
+    <nav id="nav" aria-label="章节">
+      <a href="#person" data-i="0"><span class="num en it">01</span>个人</a>
+      <a href="#business" data-i="1"><span class="num en it">02</span>业务</a>
+      <a href="#org" data-i="2"><span class="num en it">03</span>组织</a>
+      <a href="#brands" data-i="3"><span class="num en it">04</span>合作品牌</a>
+      <a href="#map" data-i="4" data-map><span class="num en it">05</span>候选人地图</a>
+    </nav>
+    <div class="controls map-only">
+      <div class="pill" id="viewPill">
+        <span class="ind"></span>
+        <button data-view="top">高空</button>
+        <button data-view="persp" class="on">纵深</button>
+      </div>
+      <div class="pill seg" id="modePill">
+        <span class="ind"></span>
+        <button data-mode="all" class="on">全部</button>
+        <button data-mode="cand">候选人</button>
+        <button data-mode="ent">企业</button>
+      </div>
+      <button class="round" id="resetBtn" title="回到全景" aria-label="回到全景">
+        <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="copy">
+    <section data-i="0" aria-label="个人">
+      <p class="num en it">01</p>
+      <p class="kicker">组织年轻化，从一个人开始</p>
+      <h2>个人</h2>
+      <p class="body">FoundU 为企业提供高潜年轻人</p>
+    </section>
+    <section data-i="1" aria-label="业务">
+      <p class="num en it">02</p>
+      <p class="kicker">从一个人，到一门生意</p>
+      <h2>业务</h2>
+      <p class="body">梳理年轻人如何融入业务、实现业务目标</p>
+    </section>
+    <section data-i="2" aria-label="组织">
+      <p class="num en it">03</p>
+      <p class="kicker">从一门生意，到一个组织</p>
+      <h2>组织</h2>
+      <p class="body">建立吸引、培养、晋升年轻人的机制</p>
+    </section>
+    <!-- 合作品牌：数字是第一版那种大标题，放在地球的左上方（不压着球，球照常能拖） -->
+    <section data-i="3" class="brands" aria-label="合作品牌">
+      <p class="num en it">04 · 合作品牌</p>
+      <p class="big en it">500+</p>
+      <p class="big-sub">家成长型企业</p>
+    </section>
+  </main>
+
+  <p id="hint">往下滚</p>
+  <p id="hint2">拖一下地球 · 往下滚展开地图</p>
+
+  <footer id="bottom" class="map-only">
+    <div class="legend">
+      <span class="key"><i class="dot"></i>候选人 <b>10,000+</b></span>
+      <span class="key"><i class="blk"></i>企业 <b>500+</b></span>
+      <small>示意数据 · 基于 1,000+ 份档案的真实比例放大</small>
+    </div>
+    <div class="hint en"><span>拖拽旋转</span><span>滚轮缩放 · 往上滚回到故事</span><span>点击城市深入</span></div>
+  </footer>
+
+  <aside id="panel" aria-hidden="true">
+    <button class="close" id="panelClose" aria-label="关闭">×</button>
+    <div class="panel-head">
+      <h2 class="cn"></h2>
+      <span class="en it"></span>
+    </div>
+    <div class="stats">
+      <div class="stat cand"><b class="en it"></b><span>候选人</span></div>
+      <div class="stat ent"><b class="en it"></b><span>企业</span></div>
+    </div>
+    <div class="chips"><label>主要方向</label><div class="row"></div></div>
+    <div class="chips"><label>重点行业</label><div class="row"></div></div>
+    <p class="note"></p>
+  </aside>
+
+  <!-- 轨道：撑出可滚动的长度；滚动位置是整页唯一的真值 -->
+  <div id="track" aria-hidden="true"></div>
+
+  <noscript>
+    <style>
+      #track, #hint, #hint2, #stage, #ambient, #card, #globeHit, .controls, #bottom, #panel { display: none; }
+      #overlay, #copy section { position: static; visibility: visible; opacity: 1; transform: none; width: auto; max-width: 720px; margin: 18vh auto 0; padding: 0 24px; text-align: left; }
+    </style>
+  </noscript>
+  <script type="module" src="../src/one/main.ts"></script>
+</body>
+</html>

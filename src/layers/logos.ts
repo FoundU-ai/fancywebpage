@@ -1,0 +1,255 @@
+import * as THREE from 'three';
+import { ATLAS_H, ATLAS_ITEMS, ATLAS_W, type AtlasItem } from './brands';
+import { TILE_H, TILE_W, logoCells, mulberry32 } from './layout';
+import { ORBIT_Y, narrowOf, type LogoState } from './story';
+
+// 客户 logo 墙：一块图集、一个 InstancedBufferGeometry，92 个四边形两次 draw call。
+// 两个状态之间插值：
+//   地面态——贴地平放，像地砖；按离楼脚的距离先后浮现（涟漪）
+//   环绕态——沿一条略前倾的椭圆轨道公转，永远正对镜头；前面的低、后面的高，右边再抬高一点（ExplorNeo 的做法），
+//            近大远小交给透视、后排再缩小一截；背面的淡一些；标题落在环中心的洞里
+// 混合用正片叠底（源 × 目标）：图集是白底，白 = 不改底色，省掉透明通道
+
+// 环绕态的轨道（对照 ExplorNeo 的合作伙伴环）：所有 logo 共用同一条大而扁的椭圆，横向半径 22——
+// 1440 宽下侧面离画面边缘约 20px，带子横跨整个画面（半径再大，窗口一压窄 logo 就整块被吞）。
+// 镜头停在环中心正前方 50 处（见 story.ts 的 cameraAt），
+// 横屏 1440×900 时环心的 1 个单位 ≈ 34px，前排（离镜头最近处）≈ 38px。
+// 不分圈：92 家按位次轮排上三股（STRANDS），三股共用这条轨道、只整体上下错开（STRAND_PITCH），
+// 每股再在轨道上转开一点（STRAND_PHASE）——参考站四股的做法；混着排，带子才读成一片而不是几个圈。
+// 股距 2.3 ≈ 77px（横屏前排），比最高的 logo（MAX_H 1.6 ≈ 62px）高一点，同一方位的两股不叠。
+// 前倾 TILT、右边抬高 ROLL：前排落在地球下沿到提示行之间，后排低的躲在球后、高的从球顶上露头
+// （ROLL 再大左前角会压到「拖一下地球」那行字）；后排缩到 0.7、淡一些。
+// 入场（GATHER）：整条轨道先放大到 1+GATHER 倍，随每块 logo 升起收拢到 1 倍——ExplorNeo 的「收缩展开再环绕」
+const ORBIT_RX = 22; // 轨道的横向半径：1440 宽下侧面离画面边缘约 20px、logo 少被裁（窗口压窄时也不至于整块吞掉）
+const ORBIT_RZ = 6.42; // 轨道的纵深半径（透视由此来：前排大、后排小），与横向半径同比例（6.42/22 = 7/24）
+const ORBIT_TILT = 6.8; // 前排比环心低、后排比环心高多少
+const ORBIT_ROLL = 0.16; // 右边抬高：抬高量 = 横向坐标 × 这个系数
+const STRANDS = 3; // 共用这条轨道的股数
+const STRAND_PITCH = 2.3; // 每股整体上下错开多少（横屏前排 ≈ 77px）
+const STRAND_PHASE = 0.24; // 每股在轨道上转开多少弧度，不对齐成一根柱子
+const GATHER = 1.6; // 入场散开的倍数：轨道从 (1+GATHER) 倍收拢到 1 倍
+const LOGO_MAX_W = 4.0; // 环上每块 logo 最多多宽（≈ 134px）
+const LOGO_MAX_H = 1.6; // 最多多高（前排 ≈ 62px，ExplorNeo 是 60px）：按原始比例塞进这个框
+const LOGO_VAR = 0.12; // 每块再按 seed 缩一点点，免得一排方块一样大
+const BACK_SCALE = 0.7; // 后排缩到多少（前排 1）
+const RING_OFF = [-STRAND_PITCH, 0, STRAND_PITCH]; // 每股整体上下错开（横屏）：三行前排在 y≈633/719/805，最底一行离提示行还有 16px
+const RING_OFF_NARROW = [-4.4, -2.6, -0.8]; // 竖屏：球下方有余、球上方只有一点地方，前排三行落在球下方
+
+const vert = /* glsl */ `
+  attribute vec3 aFloor;
+  attribute vec2 aSizeF;
+  attribute vec4 aRect;
+  attribute vec4 aMeta;
+  attribute vec2 aOff;    // 这块所在的那股整体上下错开多少：x 横屏、y 竖屏
+  uniform vec3 uCamRight;
+  uniform vec3 uCamUp;
+  uniform float uMode;
+  uniform float uSpin;
+  uniform float uAppear;
+  uniform float uHole;
+  uniform float uHoleR;  // 洞的半径（CSS px）：环里那颗地球的半径
+  uniform vec2 uView;    // 画面尺寸（CSS px）
+  uniform float uFade;
+  uniform float uNarrow; // 竖屏的程度：0 横屏 – 1 竖屏
+  uniform vec3 uOrbit;   // 竖屏下轨道的倍数：横向半径、纵深、前倾
+  varying vec2 vUv;
+  varying float vFade;
+  void main() {
+    float seed = aMeta.x;
+    float th = aMeta.y + uSpin * aMeta.z;
+    float ring = aMeta.w;
+    vec2 c = position.xy;
+    // 涟漪：离楼脚越远越晚浮现
+    float dist = length(aFloor.xz) / 60.0;
+    float ap = smoothstep(dist * 0.62, dist * 0.62 + 0.3, uAppear);
+    // 升起：接着涟漪从里往外一波一波带走（离楼脚近的先起飞），每块再按 seed 错开一点；
+    // 同一时刻只有一小段在路上，不会半空挤成一团
+    float m = smoothstep(0.0, 1.0, clamp(uMode * 5.0 - dist * 3.0 - seed * 0.75, 0.0, 1.0));
+    // 地面帧：贴地平放，字头朝 −z（镜头从 +z 俯视时是正的）
+    vec3 fPos = aFloor + vec3(c.x * aSizeF.x, 0.0, -c.y * aSizeF.y) + vec3(0.0, 0.1, 0.0);
+    // 环绕帧：所有股共用同一条大而扁的椭圆（不分圈），每股只整体上下错开；
+    // 竖屏下镜头退远、画面窄：横向、纵深、前倾按 uOrbit 换一套。
+    // 入场：整条轨道（半径、深度、前倾、错开）按 gather 放大，随这块 logo 升起（m→1）收拢到定稿大小
+    float gather = 1.0 + ${GATHER.toFixed(2)} * (1.0 - m) * (1.0 - m);
+    float rx = ${ORBIT_RX.toFixed(2)} * uOrbit.x * gather;
+    float rz = rx * ${(ORBIT_RZ / ORBIT_RX).toFixed(3)} * uOrbit.y;
+    float off = mix(aOff.x, aOff.y, uNarrow) * gather;
+    vec3 rPos = vec3(sin(th) * rx, ${ORBIT_Y.toFixed(2)} - cos(th) * ${ORBIT_TILT.toFixed(2)} * uOrbit.z * gather + sin(th) * rx * ${ORBIT_ROLL.toFixed(2)} + off, cos(th) * rz);
+    // 环上的个头：按原始比例塞进 MAX_W × MAX_H 的框（方块前排最高 ≈ 62px、扁字标 134px 宽），每块按 seed 缩一点点；
+    // 后排缩到 BACK_SCALE（ExplorNeo 0.66–1）；竖屏画面窄，整体再缩到 0.9，三股前排才不挤
+    float front = 0.5 + 0.5 * cos(th);
+    float asp = aSizeF.x / aSizeF.y;
+    float ow = min(${LOGO_MAX_W.toFixed(2)}, ${LOGO_MAX_H.toFixed(2)} * asp) * (1.0 - ${LOGO_VAR.toFixed(2)} * fract(seed * 13.73)) * mix(${BACK_SCALE.toFixed(2)}, 1.0, front) * mix(1.0, 0.9, uNarrow);
+    vec3 oPos = rPos + uCamRight * (c.x * ow) + uCamUp * (c.y * ow / asp);
+    // 飞行中沿弧线抬高，越过还留在地上的
+    vec3 pos = mix(fPos, oPos, m);
+    pos.y += sin(m * 3.14159) * 6.0;
+    vec4 mv = modelViewMatrix * vec4(pos, 1.0);
+    gl_Position = projectionMatrix * mv;
+    vUv = mix(aRect.xy, aRect.zw, uv);
+    // 背面的淡；地面态远处的淡入纸里；中心洞里淡出
+    float back = mix(1.0, 0.35, m * (1.0 - front));
+    float distFade = mix(smoothstep(170.0, 80.0, -mv.z), 1.0, m);
+    vec2 ndc = gl_Position.xy / max(gl_Position.w, 1e-4);
+    // 中心洞里淡出：洞是球心（屏幕中心）周围、球半径那么大的一个圆——不按写死的 NDC 椭圆算，
+    // 不然环一收拢、地球一放大，两侧的 logo 会跟着掉进洞里
+    float holeFade = uHole <= 0.0 ? 1.0 : smoothstep(1.0, 1.2, length(ndc * 0.5 * uView) / max(uHoleR, 1.0));
+    vFade = ap * back * distFade * holeFade * uFade;
+  }
+`;
+
+const frag = /* glsl */ `
+  uniform sampler2D uTex;
+  varying vec2 vUv;
+  varying float vFade;
+  void main() {
+    vec3 tex = texture2D(uTex, vUv).rgb;
+    // 淡入淡出 = 往白混（白在正片叠底里等于透明）
+    gl_FragColor = vec4(mix(vec3(1.0), tex, vFade), 1.0);
+    #include <colorspace_fragment>
+  }
+`;
+
+export interface LogoSet {
+  mesh: THREE.Mesh;
+  count: number;
+  /** fade：整圈再乘一个淡出（合成一页时环给地球让位），0 = 全白 = 看不见；holeR：环里那颗地球此刻的半径（洞按它留） */
+  setState(s: LogoState, spin: number, fade?: number, holeR?: number): void;
+  setCamera(camera: THREE.Camera): void;
+  /** 画幅变了（CSS px）：logo 个头与轨道按竖屏的程度调，中心洞按屏幕像素算 */
+  setSize(w: number, h: number): void;
+}
+
+export function buildLogos(url: string, items: AtlasItem[], maxAniso: number, seed = 7): LogoSet {
+  const cells = logoCells(items.length);
+  const rnd = mulberry32(seed);
+  // 哪个 logo 放哪格：可复现的洗牌，大小混着放
+  const order = items.map((_, i) => i);
+  for (let i = order.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [order[i], order[j]] = [order[j], order[i]];
+  }
+  const n = cells.length;
+  // 环上的位置按地面上的方位角排：每块 logo 从哪儿起飞，就落在环上离它最近的位置，飞行中不互相穿越
+  const byAz = cells.map((c, i) => ({ i, th: Math.atan2(c.x / ORBIT_RX, c.z / ORBIT_RZ) }));
+  byAz.sort((a, b) => a.th - b.th);
+  const slot = new Array<number>(n);
+  byAz.forEach((a, rank) => {
+    slot[a.i] = rank;
+  });
+  // 上哪股按位次轮排（slot % STRANDS，大小混着排，带子才读成一片而不是几个圈）；股里的方位角按
+  // 地面方位的次序均分，每股再转开 STRAND_PHASE，同一方位的三股不在一根柱子上。先定股号和方位角，再写进属性
+  const ringOf = new Array<number>(n);
+  const azOf = new Array<number>(n);
+  for (let k = 0; k < n; k++) {
+    const r = slot[k] % STRANDS;
+    const j = Math.floor(slot[k] / STRANDS);
+    const cnt = Math.ceil((n - r) / STRANDS);
+    ringOf[k] = r;
+    azOf[k] = -Math.PI + ((j + 0.5) / cnt) * Math.PI * 2 + r * STRAND_PHASE;
+  }
+  const aFloor = new Float32Array(n * 3);
+  const aSizeF = new Float32Array(n * 2);
+  const aRect = new Float32Array(n * 4);
+  const aMeta = new Float32Array(n * 4);
+  const aOff = new Float32Array(n * 2);
+  for (let k = 0; k < n; k++) {
+    const it = items[order[k]];
+    const cell = cells[k];
+    aFloor[k * 3] = cell.x;
+    aFloor[k * 3 + 1] = 0;
+    aFloor[k * 3 + 2] = cell.z;
+    // 按原始比例塞进格子
+    const s = Math.min(TILE_W / it.w, TILE_H / it.h);
+    aSizeF[k * 2] = it.w * s;
+    aSizeF[k * 2 + 1] = it.h * s;
+    // 图集像素 → uv（贴图默认 flipY，v 从下往上数）
+    aRect[k * 4] = it.x / ATLAS_W;
+    aRect[k * 4 + 1] = 1 - (it.y + it.h) / ATLAS_H;
+    aRect[k * 4 + 2] = (it.x + it.w) / ATLAS_W;
+    aRect[k * 4 + 3] = 1 - it.y / ATLAS_H;
+    aMeta[k * 4] = rnd();
+    aMeta[k * 4 + 1] = azOf[k];
+    // 转速几乎一致：各块转速差一点的话会越转越散，同股相邻的转着转着就叠到一起了
+    aMeta[k * 4 + 2] = 0.998 + 0.004 * rnd();
+    aMeta[k * 4 + 3] = ringOf[k];
+    aOff[k * 2] = RING_OFF[ringOf[k]];
+    aOff[k * 2 + 1] = RING_OFF_NARROW[ringOf[k]];
+  }
+  const base = new THREE.PlaneGeometry(1, 1);
+  const geo = new THREE.InstancedBufferGeometry();
+  geo.index = base.index;
+  geo.setAttribute('position', base.getAttribute('position'));
+  geo.setAttribute('uv', base.getAttribute('uv'));
+  geo.setAttribute('aFloor', new THREE.InstancedBufferAttribute(aFloor, 3));
+  geo.setAttribute('aSizeF', new THREE.InstancedBufferAttribute(aSizeF, 2));
+  geo.setAttribute('aRect', new THREE.InstancedBufferAttribute(aRect, 4));
+  geo.setAttribute('aMeta', new THREE.InstancedBufferAttribute(aMeta, 4));
+  geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(aOff, 2));
+  geo.instanceCount = n;
+
+  const tex = new THREE.TextureLoader().load(url);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = maxAniso;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  tex.magFilter = THREE.LinearFilter;
+
+  const mat = new THREE.ShaderMaterial({
+    vertexShader: vert,
+    fragmentShader: frag,
+    uniforms: {
+      uTex: { value: tex },
+      uCamRight: { value: new THREE.Vector3(1, 0, 0) },
+      uCamUp: { value: new THREE.Vector3(0, 1, 0) },
+      uMode: { value: 0 },
+      uSpin: { value: 0 },
+      uAppear: { value: 0 },
+      uHole: { value: 0 },
+      uHoleR: { value: 0 },
+      uView: { value: new THREE.Vector2(1, 1) },
+      uFade: { value: 1 },
+      uNarrow: { value: 0 },
+      uOrbit: { value: new THREE.Vector3(1, 1, 1) },
+    },
+    transparent: true,
+    depthWrite: true,
+    depthTest: true,
+    // 正片叠底：源 × 目标，不加回目标
+    blending: THREE.CustomBlending,
+    blendSrc: THREE.DstColorFactor,
+    blendDst: THREE.ZeroFactor,
+    blendEquation: THREE.AddEquation,
+  });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 0;
+  const right = new THREE.Vector3();
+  const up = new THREE.Vector3();
+  return {
+    mesh,
+    count: n,
+    setState(s, spin, fade = 1, holeR = 0) {
+      mat.uniforms.uMode.value = s.mode;
+      mat.uniforms.uSpin.value = spin;
+      mat.uniforms.uAppear.value = s.appear;
+      mat.uniforms.uHole.value = s.hole;
+      mat.uniforms.uHoleR.value = holeR;
+      mat.uniforms.uFade.value = fade;
+      mesh.visible = s.appear > 0.001 && fade > 0.001;
+    },
+    setCamera(camera) {
+      right.set(1, 0, 0).applyQuaternion(camera.quaternion);
+      up.set(0, 1, 0).applyQuaternion(camera.quaternion);
+      (mat.uniforms.uCamRight.value as THREE.Vector3).copy(right);
+      (mat.uniforms.uCamUp.value as THREE.Vector3).copy(up);
+    },
+    // 竖屏：镜头已经退远（见 cameraAt 的 pull），画面又窄——横向半径收到八成（环 ±171px 左右、两侧出画）；
+    // 纵深加码、前倾略加——前排几行落在球下方，后排从球顶上露头
+    setSize(w, h) {
+      const k = narrowOf(w / Math.max(1, h));
+      (mat.uniforms.uView.value as THREE.Vector2).set(w, h);
+      mat.uniforms.uNarrow.value = k;
+      (mat.uniforms.uOrbit.value as THREE.Vector3).set(1 - 0.2 * k, 1 + 0.6 * k, 1 + 0.15 * k);
+    },
+  };
+}

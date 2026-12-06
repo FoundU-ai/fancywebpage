@@ -190,59 +190,94 @@ body::after {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 14px;
+  gap: 16px;
 }
+/* 门 = 纸上的两枚印章：墨色字、纸色底、不投影、不抬起，层级只靠描边分 */
 .door {
+  position: relative;
+  isolation: isolate;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 15px 30px;
+  padding: 14px 30px;
   border-radius: 100px;
-  border: 1px solid var(--line);
-  font: 500 16px/1 var(--cn);
-  letter-spacing: .02em;
+  border: 1px solid transparent;
+  font: 500 17px/1 var(--cn);
+  letter-spacing: .08em;
   text-decoration: none;
   cursor: pointer;
-  transition: transform .25s ease, background .25s ease, color .25s ease, border-color .25s ease, box-shadow .25s ease;
-}
-.door-talent {
-  background: linear-gradient(135deg, var(--orange), #ff9a2e);
-  border-color: transparent;
-  color: var(--paper);
-  box-shadow: 0 12px 30px rgba(244, 98, 19, .24);
-}
-.door-talent:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 16px 36px rgba(244, 98, 19, .34);
-}
-.door-company {
-  background: rgba(250, 246, 239, .88);
-  backdrop-filter: blur(10px);
   color: var(--ink);
+  transition: color .25s ease, background-color .25s ease;
+}
+/* 「加入这一代」：品牌渐变只做一圈描边——hover 时纸色内底淡出，光涌满整颗按钮（= 被点亮） */
+.door-talent {
+  background: linear-gradient(120deg, var(--yellow), var(--orange));
+}
+.door-talent::before {
+  content: "";
+  position: absolute;
+  inset: 1.5px;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--paper);
+  transition: opacity .25s ease;
+}
+/* 「从一个真实需求开始」：墨色发丝描边，hover 墨色填满 */
+.door-company {
+  background: var(--paper);
   border-color: var(--ink);
 }
-.door-company:hover {
-  background: var(--ink);
-  color: var(--paper);
-  transform: translateY(-2px);
-}
+/* 「进入地图」：不是第三扇门，是往下走的路——纯文字，hover 下划线从左长出 */
 .door-map {
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 8px 18px;
-  border-radius: 100px;
-  border: 1px solid var(--line);
-  background: rgba(250, 246, 239, .8);
-  backdrop-filter: blur(8px);
-  color: var(--ink-2);
+  gap: 5px;
+  padding: 8px 4px;
   font: 500 13px/1 var(--cn);
+  letter-spacing: .08em;
+  color: var(--ink-2);
   text-decoration: none;
-  transition: background .25s ease, color .25s ease, border-color .25s ease;
+  transition: color .25s ease;
 }
-.door-map:hover {
-  background: var(--ink);
-  border-color: var(--ink);
-  color: var(--paper);
+.door-map::before {
+  content: "";
+  position: absolute;
+  left: 4px;
+  right: 17px;
+  bottom: 3px;
+  height: 1px;
+  background: currentColor;
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform .4s ease;
+}
+.door-map::after {
+  content: "→";
+  font-family: var(--en);
+  font-style: italic;
+  font-size: 15px;
+  letter-spacing: 0;
+  transition: transform .25s ease;
+}
+/* hover 效果只给有鼠标的设备（触屏上点了不粘住） */
+@media (hover: hover) {
+  .door-talent:hover::before {
+    opacity: 0;
+  }
+  .door-company:hover {
+    background: var(--ink);
+    color: var(--paper);
+  }
+  .door-map:hover {
+    color: var(--ink);
+  }
+  .door-map:hover::before {
+    transform: scaleX(1);
+  }
+  .door-map:hover::after {
+    transform: translateX(3px);
+  }
 }
 
 /* 进度条：底部居中。按住拖、点一下、键盘 ← → 都能把故事拉到任意处；--p 由 scrubber.ts 每帧写入 */
@@ -327,5 +362,5 @@ body::after {
   .line-q { top: 50vh; }
   #doors { bottom: calc(10vh + env(safe-area-inset-bottom)); gap: 12px; }
   .door-row { flex-direction: column; width: 100%; max-width: 280px; }
-  .door { width: 100%; padding: 14px 22px; font-size: 15px; }
+  .door { width: 100%; padding: 13px 22px; font-size: 15px; letter-spacing: .06em; }
 }

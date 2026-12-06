@@ -1,0 +1,19 @@
+/* 故事页上的小纸球——地图页交棒的另一端。由 vite.config.ts 注入 journey/index.html，不改那里的文件 */
+/* 投影随进度浮起（--shadow 由 guest.ts 写入）：球带着一半的投影浮在纸上，一摊开就长到整张纸的投影 */
+:root { --ball-shadow: 0 18px 44px rgba(31, 27, 22, calc(.16 * var(--shadow, 0))), 0 0 0 1px rgba(255, 255, 255, calc(.7 * var(--shadow, 0))); }
+#ball {
+  position: fixed; z-index: 60; display: block; padding: 0; border: 0;
+  background: var(--paper); box-shadow: var(--ball-shadow); overflow: hidden;
+  cursor: grab; touch-action: none; -webkit-tap-highlight-color: transparent;
+}
+#ball:active, #ball.drag { cursor: grabbing; }
+#ball:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+/* 纸球是一张球面渲染图（与地图页实时画的同一副样子、同一朝向）。不去转它：平面图一转轮廓就变椭圆，像一张卡片；
+   真正的转动留给地图页的实时渲染 */
+#ball img {
+  position: absolute; left: 50%; top: 0; height: 100%; aspect-ratio: 1;
+  transform: translateX(-50%); pointer-events: none;
+}
+@media (max-width: 720px) { :root { --ball-shadow: 0 12px 30px rgba(31, 27, 22, calc(.16 * var(--shadow, 0))), 0 0 0 1px rgba(255, 255, 255, calc(.7 * var(--shadow, 0))); } }
+/* 嵌在地图页里时，纸张纹理由外层统一铺一层就够 */
+html.embedded body::after { display: none; }

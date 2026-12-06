@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoundU.ai · 风格预览 v1（待拍板）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:ital,wght@0,400;0,500;0,600;1,400;1,500;1,600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#FAF6EF; --paper-2:#F2EBDD; --ink:#1F1B16; --ink-2:#6F665A; --line:#E9E1D0;
+    --orange:#F46213; --amber:#FDA615; --yellow:#FFD928; --lemon:#FFF08A;
+    --blue-a:#4C7BE8; --blue-b:#8CC4F5;
+    --coral-a:#F0455A; --coral-b:#FF8E6E;
+    --en:"Instrument Sans","PingFang SC","MiSans","Noto Sans SC",sans-serif;
+    --cn:"MiSans","PingFang SC","HarmonyOS Sans SC","Noto Sans SC",sans-serif;
+  }
+  *{box-sizing:border-box;margin:0}
+  html,body{background:var(--paper);color:var(--ink);font-family:var(--cn);font-size:16px;line-height:1.3;-webkit-font-smoothing:antialiased}
+  body{position:relative;min-height:100vh;overflow-x:hidden}
+  #particles{position:fixed;inset:0;z-index:0;pointer-events:none}
+  main{position:relative;z-index:1;max-width:1200px;margin:0 auto;padding:48px 40px 120px}
+  .en{font-family:var(--en)}
+  .it{font-family:var(--en);font-style:italic}
+  h1{font-family:var(--en);font-style:italic;font-weight:600;font-size:40px;letter-spacing:-.01em;margin-bottom:6px}
+  .sub{color:var(--ink-2);margin-bottom:40px}
+  h2{font-family:var(--en);font-style:italic;font-weight:600;font-size:24px;margin:56px 0 6px;display:flex;align-items:baseline;gap:14px}
+  h2 small{font-family:var(--cn);font-style:normal;font-weight:400;font-size:14px;color:var(--ink-2)}
+  .hint{color:var(--ink-2);font-size:14px;margin-bottom:16px}
+  .panel{background:rgba(255,255,255,.35);border:1px solid var(--line);border-radius:28px;padding:28px}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:24px}
+  .tag{display:inline-block;font-family:var(--en);font-style:italic;font-size:13px;padding:5px 12px;border:1px solid var(--line);border-radius:100px;background:#fff;margin-right:6px}
+  .tag.rec{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+  svg.ribbons{width:100%;height:auto;display:block}
+  svg.ribbons path{fill:none;stroke-linecap:round;mix-blend-mode:multiply}
+  svg.ribbons .bg-lane{fill:#EDE4D3;stroke:none}
+  .lane-label{font-family:var(--en);font-style:italic;font-size:12px;fill:var(--ink)}
+  .clus{fill:#fff}.clus-n{font-family:var(--en);font-style:italic;font-size:11px;fill:var(--ink);text-anchor:middle}
+  .dot{fill:#fff}
+  .legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:14px;font-size:14px}
+  .legend span{display:inline-flex;align-items:center;gap:8px}
+  .sw{width:18px;height:18px;border-radius:9px;display:inline-block;border:1px solid rgba(0,0,0,.06)}
+  .sw.line{width:64px;height:14px;border-radius:7px}
+  /* tokens */
+  .tokens{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}
+  .tok{border:1px solid var(--line);border-radius:20px;padding:14px;background:#fff}
+  .tok .sw{width:100%;height:56px;border-radius:14px;margin-bottom:10px}
+  .tok code{font-family:var(--en);font-size:13px;color:var(--ink-2)}
+  .tok b{display:block;font-weight:500;font-size:14px}
+  /* logo treatment */
+  .logos{display:grid;grid-template-columns:1fr 1fr 1fr;gap:24px;align-items:center}
+  .logo-box{text-align:center}
+  .logo-box img{width:180px;height:180px;display:block;margin:0 auto 12px}
+  .logo-box .light img{opacity:.85;animation:breathe 8s ease-in-out infinite}
+  .logo-box .flow img{opacity:.9;animation:flow 8s ease-in-out infinite;filter:drop-shadow(0 10px 30px rgba(244,98,19,.18))}
+  @keyframes breathe{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+  @keyframes flow{0%,100%{filter:hue-rotate(-6deg) drop-shadow(0 10px 30px rgba(244,98,19,.18))}50%{filter:hue-rotate(6deg) drop-shadow(0 18px 40px rgba(255,217,40,.28))}}
+  .logo-box p{font-size:13px;color:var(--ink-2)}
+  /* type */
+  .type .big{font-family:var(--en);font-style:italic;font-weight:600;font-size:72px;line-height:1;letter-spacing:-.02em;display:flex;justify-content:space-between}
+  .type .h{font-weight:500;font-size:32px;line-height:1.15;margin:26px 0 10px}
+  .type .h em{font-family:var(--en);font-style:italic;font-weight:600}
+  .type p{max-width:640px;color:var(--ink-2)}
+  /* controls */
+  .controls{display:flex;gap:14px;align-items:center;flex-wrap:wrap;margin-top:8px}
+  .btn{width:42px;height:42px;border-radius:100px;border:1px solid var(--line);background:var(--paper);display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;cursor:pointer}
+  .btn::before{content:"";position:absolute;inset:0;border-radius:100px;background:var(--ink);transform:scale(0);transition:transform .25s}
+  .btn:hover::before{transform:scale(1)}
+  .btn svg{position:relative;z-index:1;width:18px;height:18px;stroke:var(--ink);fill:none;stroke-width:1.6;transition:stroke .25s}
+  .btn:hover svg{stroke:var(--paper)}
+  .pill{display:inline-flex;border:1px solid var(--line);border-radius:20px;background:var(--paper);position:relative;direction:rtl}
+  .pill a{display:flex;align-items:center;justify-content:center;padding:7.5px 13px;font-family:var(--en);font-style:italic;font-size:13px;position:relative;z-index:1;color:var(--ink);text-decoration:none;min-width:60px}
+  .pill .ind{position:absolute;top:0;bottom:0;right:0;width:50%;background:var(--ink);border-radius:20px;transition:transform .25s}
+  .pill.b .ind{transform:translateX(-100%)}
+  .pill.b a:first-child{color:var(--paper)}
+  .pill:not(.b) a:last-child{color:var(--paper)}
+  .slider{margin-top:10px;height:48px;border-top:1px solid #D8D2C4;background:var(--paper);border-radius:0 0 24px 24px;position:relative;display:flex;align-items:center}
+  .slider .bar{position:absolute;left:14%;right:14%;height:24px;border-radius:48px;background:linear-gradient(90deg,#4C7BE880,#F4621380,#FFD92880)}
+  .slider .grip{position:absolute;top:12px;width:12px;height:24px;border-radius:12px;background:var(--ink)}
+  .card{width:100%;max-width:1000px;height:300px;border-radius:800px;background:rgba(250,246,239,.9);display:flex;align-items:center;gap:28px;padding:20px 60px 20px 20px;margin:0 auto;position:relative;overflow:hidden}
+  .card .circle{width:260px;height:260px;border-radius:50%;flex:none;background:linear-gradient(135deg,var(--blue-a),var(--blue-b));display:flex;align-items:center;justify-content:center;color:#fff;font-family:var(--en);font-style:italic;font-size:22px}
+  .card h3{font-weight:500;font-size:24px;line-height:1.2;margin-bottom:6px}
+  .card .it-sub{font-family:var(--en);font-style:italic;color:var(--ink-2);font-size:18px;margin-bottom:12px}
+  .card p{color:var(--ink-2);font-size:15px}
+  .card .cbtn{position:absolute;width:36px;height:36px;border-radius:100px;background:#fff;border:1px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px}
+  .card .cbtn.bm{right:40px;top:36px}.card .cbtn.info{right:40px;bottom:36px}
+  .band{background:linear-gradient(90deg,var(--blue-a),var(--blue-b));padding:40px 0;margin:24px -40px}
+  footer{margin-top:80px;color:var(--ink-2);font-size:13px}
+</style>
+</head>
+<body>
+<canvas id="particles"></canvas>
+<main>
+  <h1>FoundU.ai <span style="font-weight:400">· 风格预览 v1</span></h1>
+  <p class="sub">待拍板。纸底 <code class="en">#FAF6EF</code> · 墨 <code class="en">#1F1B16</code> · 英文 Instrument Sans Italic · 中文 MiSans（本机回退苹方）</p>
+
+  <h2>1. 两种泳道配色 <small>同一条彩带几何，源头 = logo 的 "U"</small></h2>
+  <p class="hint">三条彩带从左侧一点涌出、在 20% 宽度内扇形展开，重叠处用正片叠底自然混色。悬停彩带可看标签。</p>
+  <div class="row">
+    <div class="panel">
+      <span class="tag">方案 A</span><span class="tag">单色阶</span>
+      <svg class="ribbons" viewBox="0 0 800 300" id="ribA"></svg>
+      <div class="legend">
+        <span><i class="sw line" style="background:linear-gradient(90deg,#F46213,#FB8A2E)"></i>项目管理型</span>
+        <span><i class="sw line" style="background:linear-gradient(90deg,#FB9E1C,#FFC93C)"></i>产品探索型</span>
+        <span><i class="sw line" style="background:linear-gradient(90deg,#FFC93C,#FFE98A)"></i>增长经营型</span>
+      </div>
+    </div>
+    <div class="panel">
+      <span class="tag rec">方案 B 推荐</span><span class="tag">两暖一冷</span>
+      <svg class="ribbons" viewBox="0 0 800 300" id="ribB"></svg>
+      <div class="legend">
+        <span><i class="sw line" style="background:linear-gradient(90deg,#F46213,#FF9A2E)"></i>项目管理型</span>
+        <span><i class="sw line" style="background:linear-gradient(90deg,#FFC93C,#FFE98A)"></i>增长经营型</span>
+        <span><i class="sw line" style="background:linear-gradient(90deg,#4C7BE8,#8CC4F5)"></i>产品探索型</span>
+      </div>
+    </div>
+  </div>
+  <p class="hint" style="margin-top:14px">全暖变体：把蓝换成珊瑚红 <i class="sw line" style="background:linear-gradient(90deg,#F0455A,#FF8E6E);vertical-align:middle"></i>（见下方 token）。</p>
+
+  <h2>2. Logo 的「轻盈」处理 <small>左：原图 · 中：85% 透明 + 呼吸 · 右：色相随光流动</small></h2>
+  <div class="panel logos">
+    <div class="logo-box"><img src="../图标透明_512.png" alt="logo 原图"><p>原图 100%</p></div>
+    <div class="logo-box light"><img src="../图标透明_512.png" alt="logo 轻盈"><p>85% 透明 · 8s 呼吸</p></div>
+    <div class="logo-box flow"><img src="../图标透明_512.png" alt="logo 流动"><p>色相 ±6° 流动 · 暖色投影</p></div>
+  </div>
+
+  <h2>3. 字体与数字 <small>斜体大数字是 DOROT 的「声音」</small></h2>
+  <div class="panel type">
+    <div class="big"><span>应届</span><span>8 年+</span></div>
+    <div class="h">让真正优秀的人才<br><em>被发现。被识别。被匹配。</em></div>
+    <p>正文用 MiSans 16px，次级墨 <code class="en">#6F655A</code>。大数字与英文一律 Instrument Sans Italic。不引入第二套中文字体。</p>
+    <div class="type-row" style="display:flex;gap:28px;margin-top:18px;align-items:baseline">
+      <span class="it" style="font-size:56px;font-weight:600">1,023</span>
+      <span class="it" style="font-size:40px;font-weight:600">≤ 32</span>
+      <span class="it" style="font-size:28px;font-weight:500">70 · 80 · 90</span>
+      <span class="it" style="font-size:18px">北京 227 · 上海 180 · 深圳 178</span>
+    </div>
+  </div>
+
+  <h2>4. 控件手感 <small>悬停看黑圆填充、切换 pill；底部滑块三色指示条</small></h2>
+  <div class="panel">
+    <div class="controls">
+      <span class="pill" id="pill"><span class="ind"></span><a href="#" onclick="return false">时间轴</a><a href="#" onclick="return false">地球</a></span>
+      <button class="btn" title="书签"><svg viewBox="0 0 24 24"><path d="M6 3h12v18l-6-4-6 4z"/></svg></button>
+      <button class="btn" title="搜索"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg></button>
+      <button class="btn" title="菜单"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      <span class="tag">项目管理型</span><span class="tag">产品探索型</span><span class="tag">增长经营型</span><span class="tag">标准 70</span><span class="tag">80</span><span class="tag rec">90</span>
+    </div>
+    <div class="slider"><div class="bar"></div><div class="grip" style="left:14%"></div><div class="grip" style="right:14%"></div></div>
+  </div>
+
+  <h2>5. 事件胶囊 <small>点开一个桶：所在彩带展开成全屏色带，中间浮出胶囊</small></h2>
+  <div class="band">
+    <div class="card">
+      <div class="circle">37 人</div>
+      <div>
+        <h3>北京 · 3–5 年 · 产品探索型</h3>
+        <div class="it-sub">Product Explorer · Score 86–89</div>
+        <p>这是一个聚合桶，不是一个人。桶内 ≥ 5 人才显示。悬停只显示计数与桶标签；不出现姓名、照片、公司。</p>
+      </div>
+      <div class="cbtn bm">🔖</div><div class="cbtn info">i</div>
+    </div>
+  </div>
+
+  <h2>6. Token 速查</h2>
+  <div class="tokens">
+    <div class="tok"><div class="sw" style="background:#FAF6EF"></div><b>纸底</b><code>--paper #FAF6EF</code></div>
+    <div class="tok"><div class="sw" style="background:#F2EBDD"></div><b>深纸</b><code>--paper-2 #F2EBDD</code></div>
+    <div class="tok"><div class="sw" style="background:#1F1B16"></div><b>墨</b><code>--ink #1F1B16</code></div>
+    <div class="tok"><div class="sw" style="background:#E9E1D0"></div><b>发丝线</b><code>--line #E9E1D0</code></div>
+    <div class="tok"><div class="sw" style="background:linear-gradient(90deg,#F46213,#FDA615,#FFD928)"></div><b>品牌渐变</b><code>#F46213 → #FDA615 → #FFD928</code></div>
+    <div class="tok"><div class="sw" style="background:linear-gradient(90deg,#4C7BE8,#8CC4F5)"></div><b>冷对比（方案 B）</b><code>#4C7BE8 → #8CC4F5</code></div>
+    <div class="tok"><div class="sw" style="background:linear-gradient(90deg,#F0455A,#FF8E6E)"></div><b>珊瑚（全暖变体）</b><code>#F0455A → #FF8E6E</code></div>
+    <div class="tok"><div class="sw" style="background:#EDE4D3"></div><b>企业泳道</b><code>#EDE4D3 + 墨点</code></div>
+  </div>
+
+  <footer>FoundU.ai · 内部设计参考 · 2026-12-04 · 粒子层参数照 DOROT（80 点 / 3 色 / 连线 50px）</footer>
+</main>
+
+<script>
+// ---- 彩带：与 DOROT 相同的几何，SVG 实现（原型里会换成 paper.js）----
+function ribbons(id, lanes, withBg){
+  const svg=document.getElementById(id); const NS='http://www.w3.org/2000/svg';
+  const W=800,H=300, oy=150;
+  let defs=`<defs>`;
+  lanes.forEach((l,i)=>{defs+=`<linearGradient id="${id}-g${i}" gradientUnits="userSpaceOnUse" x1="0" y1="${oy}" x2="${W}" y2="${oy}"><stop offset="0" stop-color="${l.c1}"/><stop offset="1" stop-color="${l.c2}"/></linearGradient>`;});
+  defs+=`</defs>`; svg.innerHTML=defs;
+  if(withBg){const bg=document.createElementNS(NS,'rect');bg.setAttribute('x',120);bg.setAttribute('y',248);bg.setAttribute('width',W-120);bg.setAttribute('height',44);bg.setAttribute('rx',22);bg.setAttribute('class','bg-lane');svg.appendChild(bg);
+    const t=document.createElementNS(NS,'text');t.setAttribute('x',W-12);t.setAttribute('y',274);t.setAttribute('text-anchor','end');t.setAttribute('class','lane-label');t.textContent='企业所在行业';svg.appendChild(t);}
+  lanes.forEach((l,i)=>{
+    const y=l.y; const p=document.createElementNS(NS,'path');
+    p.setAttribute('d',`M -60 ${oy} C 60 ${oy}, 90 ${y}, 200 ${y} L ${W+60} ${y}`);
+    p.setAttribute('stroke',`url(#${id}-g${i})`); p.setAttribute('stroke-width',58);
+    // 悬停微亮，模拟「标记尺吸附」的反馈
+    p.style.transition='opacity .25s'; p.addEventListener('mouseenter',()=>p.style.opacity=.82); p.addEventListener('mouseleave',()=>p.style.opacity=1);
+    svg.appendChild(p);
+    const white=document.createElementNS(NS,'path'); white.setAttribute('d',`M 60 ${oy} C 120 ${oy}, 120 ${y}, 200 ${y} L ${W-40} ${y}`); white.setAttribute('stroke','rgba(255,255,255,.85)'); white.setAttribute('stroke-width',1); white.setAttribute('fill','none'); white.setAttribute('style','mix-blend-mode:normal'); svg.appendChild(white);
+    // 节点：几个聚合簇 + 单点，密度左密右稀（模拟经验轴）
+    const pts=[[230,12,'41'],[300,8,'28'],[360,4,''],[420,10,'33'],[470,4,''],[520,8,'19'],[590,4,''],[640,8,'12'],[700,4,''],[740,8,'7']];
+    pts.forEach(([x,r,n])=>{const c=document.createElementNS(NS,'circle');c.setAttribute('cx',x);c.setAttribute('cy',y);c.setAttribute('r',r);c.setAttribute('class',r>6?'clus':'dot');svg.appendChild(c);
+      if(n){const t=document.createElementNS(NS,'text');t.setAttribute('x',x);t.setAttribute('y',y+4);t.setAttribute('class','clus-n');t.textContent=n;svg.appendChild(t);}});
+    const t=document.createElementNS(NS,'text');t.setAttribute('x',W+58);t.setAttribute('y',y+4);t.setAttribute('text-anchor','end');t.setAttribute('class','lane-label');t.textContent=l.name;svg.appendChild(t);
+  });
+  // 源头放 logo
+  const img=document.createElementNS(NS,'image');img.setAttribute('href','../图标透明_512.png');img.setAttribute('x',-22);img.setAttribute('y',oy-22);img.setAttribute('width',44);img.setAttribute('height',44);img.setAttribute('opacity',.95);svg.appendChild(img);
+}
+ribbons('ribA',[{y:70,c1:'#F46213',c2:'#FB8A2E',name:'项目管理型'},{y:150,c1:'#FB9E1C',c2:'#FFC93C',name:'产品探索型'},{y:230,c1:'#FFC93C',c2:'#FFE98A',name:'增长经营型'}],false);
+ribbons('ribB',[{y:70,c1:'#F46213',c2:'#FF9A2E',name:'项目管理型'},{y:150,c1:'#FFC93C',c2:'#FFE98A',name:'增长经营型'},{y:230,c1:'#4C7BE8',c2:'#8CC4F5',name:'产品探索型'}],false);
+
+// ---- 切换 pill ----
+document.getElementById('pill').addEventListener('click',function(e){e.preventDefault();this.classList.toggle('b');});
+
+// ---- 粒子：DOROT 参数，品牌三色 ----
+(function(){
+  const c=document.getElementById('particles'),x=c.getContext('2d');let w,h;const rs=()=>{w=c.width=innerWidth;h=c.height=innerHeight};rs();addEventListener('resize',rs);
+  const cols=['#F46213','#FFC93C','#4C7BE8'];const N=Math.min(80,Math.round(w*h/14000));const P=[];
+  for(let i=0;i<N;i++)P.push({x:Math.random()*w,y:Math.random()*h,vx:(Math.random()-.5)*.6,vy:(Math.random()-.5)*.6,c:cols[i%3],r:1+Math.random()*2});
+  let t0=performance.now();
+  (function loop(t){x.clearRect(0,0,w,h);const a=Math.min(1,(t-t0)/5000);x.globalAlpha=a*.9;
+    for(const p of P){p.x+=p.vx;p.y+=p.vy;if(p.x<0||p.x>w)p.vx*=-1;if(p.y<0||p.y>h)p.vy*=-1;
+      for(const q of P){if(q===p)continue;const dx=q.x-p.x,dy=q.y-p.y,d=dx*dx+dy*dy;if(d<2500){x.strokeStyle=p.c;x.globalAlpha=a*.25*(1-d/2500);x.lineWidth=1;x.beginPath();x.moveTo(p.x,p.y);x.lineTo(q.x,q.y);x.stroke();}}
+      x.globalAlpha=a*.9;x.fillStyle=p.c;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill();}
+    requestAnimationFrame(loop);})(t0);
+})();
+</script>
+</body>
+</html>
