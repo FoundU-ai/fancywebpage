@@ -4,8 +4,6 @@
 
 :root {
   --blue: #4c7be8;
-  /* 环里那颗球的半径（与 layers/story.ts 的 ballAt 一致：横屏短边的 25%，竖屏 33%）：文案靠它贴着球摆 */
-  --ball-r: calc(min(100vw, 100vh) * 0.25);
 }
 
 /* ---------- 旅程：几行字（落在 17vh 高处） ---------- */
@@ -73,22 +71,26 @@ body.map-live #nav { display: none; }
   transform: translate(0, calc(-50% + var(--y, 0px)));
   will-change: opacity, transform;
 }
-/* 合作品牌：数字是第一版那种大标题（斜体大数字 + 一行说明），放在地球左上方——
-   右边贴着球的外接框左侧、底边停在球顶之上，不压着球；文案本来就不接事件，球照常能拖。
-   字号跟着「页头到球顶」那段空白的高度走：整块（小标 + 数字 + 副标）正好填满，再大就顶到页头
-   （第一版居中时的 13vw 在这里放不下：数字本身就比页头到球顶高）。数字与副标的比例同第一版（约 4 : 1） */
+/* 合作品牌（学 ExplorNeo 伙伴页的一版）：地球当背景，文字居中盖在球上——一行小字、两行大字、一行英文小字。
+   整块照旧不接事件（球心点下去还是把手）；滚向地图时随 --o 整块淡出（main.ts） */
 #copy section.brands {
-  --big: clamp(64px, min(13vw, calc((50vh - var(--ball-r) - 109px) / 1.245)), 200px);
-  --big-sub: calc(var(--big) * .246);
-  left: auto;
-  right: calc(50vw + var(--ball-r) + 22px);
-  top: max(72px, calc(50vh - var(--ball-r) - 37px - 1.245 * var(--big)));
-  bottom: auto;
-  width: auto;
-  max-width: calc(50vw - var(--ball-r) - 84px);
-  text-align: right;
-  transform: translate(0, var(--y, 0px));
+  left: 50%;
+  top: 50%;
+  width: min(78vw, 780px);
+  text-align: center;
+  transform: translate(-50%, calc(-50% + var(--y, 0px)));
 }
+/* 纸色蒙版：一层椭圆柔光垫在文字后面、压住球中部的地图细节，跟整块一起淡入淡出——
+   字读得清，球也还是画面的主角（与旅程那几行字的纸色 text-shadow 同一个语言，不是玻璃拟态那套）。
+   不用负 z-index（画不到画布上面）；蒙版是段内第一个定位元素，三行字也提成 relative——
+   都是 z:auto 的定位元素按树序画，字永远在蒙版上面 */
+#copy section.brands::before {
+  content: '';
+  position: absolute;
+  inset: -7vh -5vw;
+  background: radial-gradient(50% 50% at 50% 50%, rgba(250, 246, 239, .82), rgba(250, 246, 239, 0) 72%);
+}
+#copy section.brands > p { position: relative; }
 #copy .num { font-size: 15px; color: var(--orange); letter-spacing: .02em; }
 /* 三层合成一页：三块文案常驻成一个章节清单——01/02/03 三行、细线分隔；
    长镜头播到哪一章，哪一行全墨（数字变橙）、其余淡成浅墨，清单本身就是进度（学 ExplorNeo 的 About）。
@@ -108,20 +110,23 @@ body.map-live #nav { display: none; }
 #copy .chapter .kicker { margin-top: 10px; font-size: clamp(19px, 1.75vw, 25px); line-height: 1.42; font-weight: 700; letter-spacing: .02em; color: var(--ink); }
 #copy .chapter .body { margin-top: 6px; font-size: 13px; line-height: 1.7; color: var(--ink-2); }
 #copy .body { font-size: 18px; line-height: 1.6; color: var(--ink); max-width: 20em; }
-#copy .big {
-  margin-top: 6px;
-  font-size: var(--big);
-  line-height: .95;
-  font-weight: 600;
-  letter-spacing: -.03em;
+/* 品牌段三行的字阶：小字与英文小字退后（ink-2），两行大字是主角（学 ExplorNeo：大字行高紧、字距微收）；
+   「500+」照站里的数字语言——衬线斜体、品牌橙 */
+#copy section.brands .kicker { font-size: 13px; letter-spacing: .14em; color: var(--ink-2); }
+#copy section.brands .headline {
+  margin-top: 14px;
+  font-size: clamp(34px, 4.1vw, 58px);
+  line-height: 1.32;
+  font-weight: 700;
+  letter-spacing: .015em;
+  color: var(--ink);
+  text-shadow: 0 2px 18px rgba(250, 246, 239, .8);
 }
-#copy .big-sub {
-  margin-top: 2px;
-  font-size: var(--big-sub);
-  line-height: 1.2;
-  font-weight: 600;
-  letter-spacing: .06em;
-}
+#copy section.brands .hl { display: block; }
+#copy section.brands .headline .en { color: var(--orange); font-weight: 600; }
+#copy section.brands .caps { margin-top: 14px; font-size: 11px; letter-spacing: .38em; color: var(--ink-2); opacity: 0; }
+/* 大字的打字机（JS 拆 span、按进度点亮）：短过渡让每个字柔和浮现，节奏由 JS 控制 */
+#copy section.brands .ch { opacity: 0; transition: opacity .16s ease-out; }
 
 #hint,
 #hint2 {
@@ -189,7 +194,6 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
 
 /* 竖屏：文案挪到上方，画面在下半部分；品牌只留图标 */
 @media (max-aspect-ratio: 1/1) {
-  :root { --ball-r: calc(min(100vw, 100vh) * 0.33); }
   #copy section {
     left: 7vw;
     right: 7vw;
@@ -197,16 +201,18 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
     width: auto;
     transform: translate(0, var(--y, 0px));
   }
-  /* 竖屏里 04 与前三段一样放上方（居中）：前排 logo 占满了画面下沿，球的左边也放不下 */
+  /* 竖屏里 04 与前三段一样放上方（居中）：前排 logo 占满了画面下沿，文字盖在球上放不下；
+     蒙版跟着收小（底下还是纸，不需要盖住多少地图细节） */
   #copy section.brands {
-    --big: clamp(64px, 24vw, 104px);
-    --big-sub: clamp(20px, 7vw, 30px);
     left: 7vw;
     right: 7vw;
-    top: 11vh;
-    max-width: none;
-    text-align: center;
+    top: 10vh;
+    width: auto;
+    transform: translate(0, var(--y, 0px));
   }
+  #copy section.brands::before { inset: -4vh -2vw; }
+  #copy section.brands .headline { margin-top: 10px; font-size: clamp(24px, 6.6vw, 34px); }
+  #copy section.brands .caps { margin-top: 10px; letter-spacing: .3em; }
   /* 章节清单在竖屏里收窄行距：三行都放在画面上段（镜头拉远后上段是空的）；层级同横屏（金句大字、标签小字） */
   #copy .chapter { padding: 13px 0; }
   #copy .chapter .num { font-size: 10px; }
@@ -251,13 +257,14 @@ body.no-webgl #copy section {
   text-align: left;
   font-size: clamp(22px, 4vw, 40px);
 }
-body.no-webgl #copy section.brands { text-align: left; }
+body.no-webgl #copy section.brands { text-align: center; }
 body.no-webgl #copy section { margin-top: 40px; }
 body.no-webgl #copy .chapter { opacity: 1; visibility: visible; }
 body.no-webgl #copy .chapter .ch { opacity: 1 !important; transition: none; }
 body.no-webgl #copy .chapter .kicker { font-size: 22px; }
-body.no-webgl #copy .big { font-size: 96px; }
-body.no-webgl #copy .big-sub { font-size: 28px; }
+body.no-webgl #copy section.brands .headline { font-size: 44px; }
+body.no-webgl #copy section.brands .ch { opacity: 1 !important; transition: none; }
+body.no-webgl #copy section.brands .caps { opacity: 1 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   #ambient .glow { animation: none; }
@@ -265,4 +272,6 @@ body.no-webgl #copy .big-sub { font-size: 28px; }
   #copy .chapter, #copy .chapter .num { transition: none; }
   /* 不打字：全文直接在场 */
   #copy .chapter .ch { opacity: 1 !important; transition: none; }
+  #copy section.brands .ch { opacity: 1 !important; transition: none; }
+  #copy section.brands .caps { opacity: 1 !important; }
 }

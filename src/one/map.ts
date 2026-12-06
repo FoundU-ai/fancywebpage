@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { loadChina, buildChina, MAP_W, type ChinaMap } from '../geo';
+import { loadChina, buildChinaSoftly, MAP_W, type ChinaMap } from '../geo';
 import { buildCity, layoutCities, ENT_PALETTE, type CityView } from '../cities';
 import { CITIES } from '../data';
 import { Orbit } from '../controls';
@@ -43,6 +43,18 @@ const VIEW = {
 const FOV = 30;
 
 const k = (dt: number, rate: number) => 1 - Math.exp(-dt * rate);
+
+// 让主线程喘口气：把续跑排到下一个 task。正在播的动画（帧循环）先走完它这一帧，
+// 后台构建的每一块都不再与帧挤在一起——没有几百毫秒的长任务，翻页途中不再突然冻住
+const breathe = (): Promise<void> =>
+  new Promise((r) => {
+    const ch = new MessageChannel();
+    ch.port1.onmessage = () => {
+      ch.port1.close();
+      r();
+    };
+    ch.port2.postMessage(null);
+  });
 
 export class MapAct {
   readonly scene = new THREE.Scene();
@@ -122,16 +134,21 @@ export class MapAct {
     return t * t * (3 - 2 * t);
   };
 
-  /** 建地图：在故事播到一半时后台做，不打断滚动 */
+  /** 建地图：在故事播到一半时后台做，不打断滚动——整段构建逐块让出主线程（buildChinaSoftly + 每城一块），动画照常播 */
   async boot(): Promise<void> {
-    const fc = await loadChina('/data/china.json');
-    this.map = buildChina(fc);
+    // 数据用 BASE_URL 拼（部署在 GitHub Pages 项目站的 /fancywebpage/ 子路径下，写死 / 会 404；本地 dev 下 BASE_URL 就是 /）
+    const fc = await loadChina(`${import.meta.env.BASE_URL}data/china.json`);
+    this.map = await buildChinaSoftly(fc, breathe);
     this.scene.add(this.map.group);
     // 周边的陆地只在球里出现：到了再淡进去
-    void buildNeighbors('/data/neighbors.json', this.map).then((m) => { if (m) { this.neighbors = m; this.scene.add(m); } });
+    void buildNeighbors(`${import.meta.env.BASE_URL}data/neighbors.json`, this.map).then((m) => { if (m) { this.neighbors = m; this.scene.add(m); } });
 
     const spots = layoutCities(CITIES, this.map.project);
-    this.views = CITIES.map((c, i) => buildCity(c, i, spots[i]));
+    // 一座城一块：挤楼、合并、勾边各几毫秒
+    for (let i = 0; i < CITIES.length; i++) {
+      this.views.push(buildCity(CITIES[i], i, spots[i]));
+      await breathe();
+    }
     this.views.forEach((v) => this.scene.add(v.root));
     this.views.forEach((v) => (v.ptsMat.uniforms.uPR.value = this.renderer.getPixelRatio()));
     this.map.slab.receiveShadow = true;
@@ -162,6 +179,7 @@ export class MapAct {
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* 不支持并行编译的老浏览器：首次渲染时再编 */ }
     this.restRect = rect;
     this.globe.reserve(rect); // 离屏纹理一次分到最大：展开途中不再重新分配
+    await breathe(); // RT 分配（几十 MB）与离屏首渲染（含阴影一遍）在 prepare 里，是一块几十毫秒的同步活——与编译之间也喘口气
     this.globe.prepare(this.scene, this.camera, rect, () => this.applyViewport(null));
     this.applyViewport(null);
   }

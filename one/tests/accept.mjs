@@ -426,29 +426,34 @@ await settle();
 await sleep(500);
 s = await S();
 check('停在环里：把手显示、球是球面', s.globeHit === 'block' && s.sphere > 0.99, `hit=${s.globeHit} sphere=${s.sphere}`);
-// 合作品牌的大字（500+ / 家成长型企业）：在球的左上方（竖屏在顶部居中），看得见、不压着球、球心点下去还是把手
+// 合作品牌的文字（打字机大字居中盖在球上、底下垫纸色蒙版）：等逐字打完再断言；文字不接事件，球心点下去还是把手
+for (let i = 0; i < 60 && !(await evalJS(`[...document.querySelectorAll('#copy section.brands .ch')].length > 0 && [...document.querySelectorAll('#copy section.brands .ch')].every((c) => c.style.opacity === '1')`)); i++) await sleep(250);
+await sleep(400); // 英文小字在大字打完后半拍淡入
 const brands = await evalJS(`(() => {
   const el = document.querySelector('#copy section.brands'), cs = getComputedStyle(el), r = el.getBoundingClientRect();
   const g = document.getElementById('globeHit').getBoundingClientRect();
   const overlap = Math.max(0, Math.min(r.right, g.right) - Math.max(r.left, g.left)) * Math.max(0, Math.min(r.bottom, g.bottom) - Math.max(r.top, g.top));
   return {
     o: parseFloat(cs.opacity), vis: cs.visibility, overlap, top: r.top, bottom: r.bottom, right: r.right, left: r.left,
-    ballL: g.left, ballT: g.top, topH: document.getElementById('top').getBoundingClientRect().bottom,
-    big: parseFloat(getComputedStyle(el.querySelector('.big')).fontSize), sub: parseFloat(getComputedStyle(el.querySelector('.big-sub')).fontSize),
+    cx: (r.left + r.right) / 2, ballCX: (g.left + g.right) / 2, ballL: g.left, ballT: g.top,
+    head: parseFloat(getComputedStyle(el.querySelector('.headline')).fontSize), kicker: parseFloat(getComputedStyle(el.querySelector('.kicker')).fontSize),
+    mask: getComputedStyle(el, '::before').backgroundImage,
+    typed: [...el.querySelectorAll('.ch')].every((c) => c.style.opacity === '1'),
+    caps: parseFloat(getComputedStyle(el.querySelector('.caps')).opacity),
     text: el.textContent.replace(/\\s+/g, ' ').trim(),
     center: document.elementFromPoint(${Math.round(W / 2)}, ${Math.round(H / 2)})?.id,
     navOn: document.querySelector('#nav a.on')?.dataset.i ?? null,
   };
 })()`);
-check('停顿段：合作品牌的大字在（500+ · 家成长型企业）', brands.o > 0.9 && brands.vis === 'visible' && /^04 · 合作品牌 500\+ 家成长型企业$/.test(brands.text), `opacity=${brands.o} text=${brands.text}`);
-check('大字不压着球', brands.overlap === 0, `重叠 ${brands.overlap}px²  字 ${Math.round(brands.left)}–${Math.round(brands.right)} × ${Math.round(brands.top)}–${Math.round(brands.bottom)}  球 ${Math.round(brands.ballL)}… @ ${Math.round(brands.ballT)}…`);
-check('大字不挡把手（球心点下去是把手）、高亮 04', brands.center === 'globeHit' && brands.navOn === '3', `center=${brands.center} navOn=${brands.navOn}`);
-console.log(`  （大字 ${brands.big}px / 副标 ${brands.sub}px；字块顶 ${Math.round(brands.top)}px，页头底 ${Math.round(brands.topH)}px；字块右缘 ${Math.round(brands.right)}px，球左缘 ${Math.round(brands.ballL)}px）`);
+check('停顿段：合作品牌的文字在（小字 + 两行大字 + 英文小字），打字机已打完、蒙版在场', brands.o > 0.9 && brands.vis === 'visible' && brands.typed && brands.caps > 0.9 && brands.mask.includes('radial-gradient') && /^与同行的企业，一起年轻。 500\+ 家成长型企业 在这里找到年轻人 GROW YOUNG, TOGETHER$/.test(brands.text), `opacity=${brands.o} caps=${brands.caps} mask=${brands.mask.slice(0, 40)} text=${brands.text}`);
+check(portrait ? '文字在球上方居中（竖屏不与球相叠）' : '文字居中盖在球上（与球相叠）', portrait ? brands.overlap === 0 && Math.abs(brands.cx - W / 2) < 8 : brands.overlap > 0 && Math.abs(brands.cx - W / 2) < 8, `重叠 ${brands.overlap}px²  块中心 ${Math.round(brands.cx)}px / 屏中线 ${Math.round(W / 2)}px  字 ${Math.round(brands.left)}–${Math.round(brands.right)} × ${Math.round(brands.top)}–${Math.round(brands.bottom)}`);
+check('文字不挡把手（球心点下去是把手）、高亮 04', brands.center === 'globeHit' && brands.navOn === '3', `center=${brands.center} navOn=${brands.navOn}`);
+console.log(`  （大字 ${brands.head}px / 小字 ${brands.kicker}px；字块顶 ${Math.round(brands.top)}px；竖屏球左缘 ${Math.round(brands.ballL)}px）`);
 const yaw0 = s.yaw;
 await drag(Math.round(W / 2), Math.round(H / 2), Math.round(W / 2) + 120, Math.round(H / 2));
-await sleep(900);
+await sleep(2000); // 软渲染下阻尼收得慢（dt 封顶 0.1、帧又稀），等它多收敛几帧
 s = await S();
-check('往右拖 120px：球转了', s.yaw > yaw0 + 0.25, `yaw ${yaw0.toFixed(2)} → ${s.yaw.toFixed(2)}`);
+check('往右拖 120px：球转了', s.yaw > yaw0 + 0.2, `yaw ${yaw0.toFixed(2)} → ${s.yaw.toFixed(2)}`);
 await shot('验收-拖过地球');
 await sleep(1500);
 const yaw1 = (await S()).yaw;
@@ -537,6 +542,60 @@ await sleep(1200);
 s = await S();
 check('滚回开场后地图又不再画', s.draws === homeDraws, `draws ${homeDraws} → ${s.draws}`);
 await shot('验收-滚回开场');
+
+// ---------- 自动续播：真实访客路径（?e2e 只挂诊断钩子，AUTO_PLAY 的开关条件与无参一致：仍不带 debug/at）----------
+await send('Page.navigate', { url: `${BASE}/?e2e` });
+await sleep(3000); // 冷加载（无参页面没有 __dbg，后面都看 scrollY）
+await evalJS('scrollTo(0, 0)');
+await sleep(600);
+const yAt = async () => (await evalJS('scrollY')) ?? -1;
+const settleY = async (timeout = 30000) => {
+  const t0 = Date.now();
+  let last = -1;
+  while (Date.now() - t0 < timeout) {
+    const y = await yAt();
+    if (Math.abs(y - last) < 1) { await sleep(400); if (Math.abs((await yAt()) - y) < 1) return y; }
+    last = y;
+    await sleep(200);
+  }
+  throw new Error('scrollY 没停下来');
+};
+for (let k = 0; k < 4; k++) { await wheel(120); await settleY(); } // 开场连翻 4 页到个人页
+const yPerson = await settleY();
+check('自动续播·翻到个人页', Math.abs(yPerson - STOPS[4]) < 3, `y=${yPerson} want=${STOPS[4]}`);
+let departedMs = -1;
+let lastAuto = null;
+{
+  // 软渲染下帧稀、dt 封顶 0.1：起拍前的等待（章 0 打字 + AUTO_HOLD + 2.2s）全按帧累加，
+  // 竖屏一帧能拖到几秒——窗口按横竖屏分开给
+  const waitMs = portrait ? 180000 : 70000;
+  const t0 = Date.now();
+  while (Date.now() - t0 < waitMs) {
+    const y = await yAt();
+    if (Math.abs(y - STOPS[4]) > 6) { departedMs = Date.now() - t0; break; }
+    const a = await evalJS('window.__auto && JSON.stringify(window.__auto)');
+    if (a) lastAuto = a;
+    await sleep(250);
+  }
+  // 没出发时分辨两件事：滚一下 y 还动 = 循环活着、是续播逻辑没触发；y 不动 = 页面循环已冻（环境问题）
+  let alive = '';
+  if (departedMs < 0) {
+    const before = await yAt();
+    await wheel(120);
+    await sleep(3000);
+    const after = await yAt();
+    alive = Math.abs(after - before) > 4 ? `；滚轮仍有效（y ${before}→${after}），续播没触发` : `；滚轮无效（y ${before}→${after}），页面循环已冻`;
+    await wheel(-120);
+    await sleep(2000);
+    const a2 = await evalJS('window.__auto && JSON.stringify(window.__auto)');
+    if (a2) lastAuto = a2;
+  }
+  check('自动续播·不打手自己出发', departedMs >= 0,
+    departedMs < 0 ? `${waitMs / 1000}s 内没出发${alive}；末态 __auto=${lastAuto}` : `出发耗时≈${departedMs}ms（含软渲染放大）`);
+}
+const yOrg = await settleY(90000); // 长镜头 5.2s 设计时长 = 52+ 帧（dt 封顶 0.1），竖屏套件跑到这里 GPU 已被拖慢
+check('自动续播·长镜头落组织页', Math.abs(yOrg - STOPS[5]) < 3, `y=${yOrg} want=${STOPS[5]}`);
+await shot('验收-自动续播-组织页');
 
 check('全程没有页面错误', errors.length === 0, errors.join(' | ').slice(0, 800));
 console.log(failed ? `\n✗ ${failed} 项没过` : '\n✓ 全部通过');

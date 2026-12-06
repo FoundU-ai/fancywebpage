@@ -26,7 +26,11 @@ export async function loadChina(url: string): Promise<FC> {
   return (await res.json()) as FC;
 }
 
-export function buildChina(fc: FC): ChinaMap {
+/**
+ * 建中国纸雕的全部步骤。每步之间 yield 一次——同步的 buildChina 一口气跑完（旧地图页照旧），
+ * one 页用 buildChinaSoftly 逐块跑、块间把主线程还给正在播的动画：整段构建不再把页面冻住近一秒
+ */
+function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
   // 直接以 2D 投影后的顶点包围盒定标，不受 GeoJSON 环绕方向（顺/逆时针）影响
   const raw = geoConicEqualArea().parallels([25, 47]).rotate([-105, 0]).scale(1).translate([0, 0]);
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
@@ -43,8 +47,10 @@ export function buildChina(fc: FC): ChinaMap {
       for (const item of coords) scan(item);
     }
   };
+  // 第 1 遍：逐省扫投影包围盒
   for (const f of fc.features) {
     if (f.geometry) scan(f.geometry.coordinates);
+    yield;
   }
 
   const w = maxX - minX;
@@ -60,6 +66,7 @@ export function buildChina(fc: FC): ChinaMap {
 
   const parts: THREE.BufferGeometry[] = [];
   const dashPts: number[] = [];
+  // 第 2 遍：逐省挤出纸雕（earcut 三角化是整段构建里最重的一步，一省一块）
   for (const f of fc.features) {
     if (!f.geometry) continue;
     const polys: number[][][][] =
@@ -97,10 +104,29 @@ export function buildChina(fc: FC): ChinaMap {
       if (depth !== SLAB_DEPTH) g.translate(0, SLAB_DEPTH - depth, 0);
       parts.push(g);
     }
+    yield;
   }
 
-  const merged = smoothSlab(mergeGeometries(parts, false)!);
+  let merged = mergeGeometries(parts, false)!;
   parts.forEach((p) => p.dispose());
+  yield;
+
+  // 让挤出的侧面沿轮廓线获得平滑法线（避免近景时侧面出现明暗条纹），
+  // 同时保持顶面与侧面之间的 90° 硬边：先按「顶面 / 侧面」打标签再合并顶点。
+  // 合并顶点与算法线各自是一块重活，拆开让（原 smoothSlab 内联于此）
+  const slabRaw = merged;
+  slabRaw.deleteAttribute('uv');
+  const slabN = slabRaw.attributes.normal;
+  const part = new Float32Array(slabN.count);
+  for (let i = 0; i < slabN.count; i++) part[i] = Math.abs(slabN.getY(i)) > 0.5 ? 1 : 0;
+  slabRaw.setAttribute('aPart', new THREE.BufferAttribute(part, 1));
+  slabRaw.deleteAttribute('normal');
+  merged = mergeVertices(slabRaw, 1e-4);
+  merged.deleteAttribute('aPart');
+  yield;
+  merged.computeVertexNormals();
+  slabRaw.dispose();
+  yield;
 
   // 按法线区分顶面（奶油纸白）与侧面（温润纸卡阴影）
   const norm = merged.attributes.normal;
@@ -156,22 +182,29 @@ export function buildChina(fc: FC): ChinaMap {
   };
 }
 
-/**
- * 让挤出的侧面沿轮廓线获得平滑法线（避免近景时侧面出现明暗条纹），
- * 同时保持顶面与侧面之间的 90° 硬边：先按「顶面 / 侧面」打标签再合并顶点。
- */
-function smoothSlab(geo: THREE.BufferGeometry) {
-  geo.deleteAttribute('uv');
-  const n = geo.attributes.normal;
-  const part = new Float32Array(n.count);
-  for (let i = 0; i < n.count; i++) part[i] = Math.abs(n.getY(i)) > 0.5 ? 1 : 0;
-  geo.setAttribute('aPart', new THREE.BufferAttribute(part, 1));
-  geo.deleteAttribute('normal');
-  const out = mergeVertices(geo, 1e-4);
-  out.deleteAttribute('aPart');
-  out.computeVertexNormals();
-  geo.dispose();
-  return out;
+/** 旧地图页同款：同步一口气建完（签名与产物分毫不变） */
+export function buildChina(fc: FC): ChinaMap {
+  const it = chinaBuild(fc);
+  let r = it.next();
+  while (!r.done) r = it.next();
+  return r.value;
+}
+
+/** one 页用：逐块建，块间 breathe 让出主线程。碎块攒到 ~6ms 才让一次：太碎的块不值得每个都交还一帧 */
+export async function buildChinaSoftly(fc: FC, breathe: () => Promise<void>): Promise<ChinaMap> {
+  const it = chinaBuild(fc);
+  let r = it.next();
+  let acc = 0;
+  while (!r.done) {
+    const t0 = performance.now();
+    r = it.next();
+    acc += performance.now() - t0;
+    if (acc > 6) {
+      await breathe();
+      acc = 0;
+    }
+  }
+  return r.value;
 }
 
 function toShape(ring: number[][], project: (lng: number, lat: number) => { x: number; z: number }) {

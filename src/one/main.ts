@@ -24,23 +24,46 @@ const copyEls = [...document.querySelectorAll<HTMLElement>('#copy section')];
 const chapterEls = [...document.querySelectorAll<HTMLElement>('#copy .chapter')];
 // 打字机：金句/说明逐字跟着右边动效出——章 0 用墙钟（进场淡入完成后起打，停在个人页也打得完），
 // 章 1/2 用长镜头的位置轴（tl）：窗口跨过业务的减速坑（坑里字也慢）、章 2 的终点 = 组织停靠点，到站正好打完。
-// 字按 span 拆开（折行也安全），每帧只把亮灭数量变了的那几行重写一遍
+// 字按 span 拆开（折行也安全），每帧只把亮灭数量变了的那几行重写一遍。
+// 拆的时候按子节点走（纯文本就地拆、元素递归进去拆）：文案里嵌的 <span class="en it"> 才不会把样式拆丢
+const splitChars = (root: Element | null): HTMLSpanElement[] => {
+  const spans: HTMLSpanElement[] = [];
+  const walk = (el: Element) => {
+    [...el.childNodes].forEach((n) => {
+      if (n.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        for (const c of n.textContent ?? '') {
+          const s = document.createElement('span');
+          s.className = 'ch';
+          s.textContent = c;
+          frag.append(s);
+          spans.push(s);
+        }
+        n.replaceWith(frag);
+      } else if (n.nodeType === Node.ELEMENT_NODE) walk(n as Element);
+    });
+  };
+  if (root) walk(root);
+  return spans;
+};
 const typeSpans = chapterEls.map((ch) => {
   const parts = { k: ch.querySelector('.kicker'), b: ch.querySelector('.body') };
-  const split = (el: Element | null) => {
-    const text = el?.textContent ?? '';
-    if (el) el.textContent = '';
-    const spans = [...text].map((c) => {
-      const s = document.createElement('span');
-      s.className = 'ch';
-      s.textContent = c;
-      el?.append(s);
-      return s;
-    });
-    return spans;
-  };
-  return { k: split(parts.k), b: split(parts.b), acc: 0, started: false, kOn: -1, bOn: -1 };
+  return { k: splitChars(parts.k), b: splitChars(parts.b), acc: 0, started: false, kOn: -1, bOn: -1 };
 });
+// 品牌段的两行大字：球凝出来、文案块淡入到位后起打（墙钟，1.7s 打完），往回滚再回来不重打（与章 0 一致）
+const brandEl = copyEls[1];
+const brandCapsEl = brandEl.querySelector<HTMLElement>('.caps')!;
+const brandType = { chars: splitChars(brandEl.querySelector('.headline')), acc: 0, started: false, on: -1, capsOn: -1 };
+// 自动续播：进到个人页、章 0 打完、顿一下（AUTO_HOLD），自己进长镜头——01→02 也像 02→03 那样自动播；
+// 组织页仍停住等手动翻。只对真实访客的第一次正向进场生效：带 ?debug/?at（截图、验收）不自动，
+// reduced-motion 不自动，导航点 01 是显式点名、也不自动（见 nav 的 handler）
+const TYPE_DUR = 1.5;
+const AUTO_HOLD = 0.7;
+const AUTO_PLAY = !debug && !q.has('at') && !reduced;
+let autoArmed = false;
+let autoFired = false;
+let autoElapsed = 0;
+let autoPrevPos = -1;
 const navEls = [...document.querySelectorAll<HTMLElement>('#nav a')];
 const hintEl = $('hint');
 const hint2El = $('hint2');
@@ -73,6 +96,7 @@ const layers = new LayersScene(canvas, { renderer });
 layers.setHole(0); // 环中心不留洞：真的地球画在那里，自己会挡住后面的 logo
 layers.orbitPull = 0.85; // 竖屏：环绕段再退远一点，前排 logo 不压到底下的提示
 const map = new MapAct(renderer, canvas);
+map.globe.shade = 0.62; // 环里的球当背景用：哑光明暗收轻——边缘不再压得那么黑，与纸、与环融在一起
 const overlay = new Overlay(document.body);
 
 let mapReady = false;
@@ -121,10 +145,11 @@ $('brand').addEventListener('click', (e) => {
 });
 if (scroll.pos > posAt('layers', 0.9)) bootMap();
 else if (!(debug && q.has('deferMap'))) {
-  // 地图在后台建（打开 2.5s 后、空闲时）。?debug&deferMap 时不自动建，等 __dbg.bootMap()——
-  // 验收要先截一张「建好之前」的开场（软渲染下等开场走稳就要四五秒，地图早建好了）
-  const idle = (window as unknown as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => number }).requestIdleCallback;
-  setTimeout(() => (idle ? idle(() => bootMap(), { timeout: 2000 }) : bootMap()), 2500);
+  // 地图在后台建。构建已逐块让出主线程（buildChinaSoftly + breathe），放早点开始：
+  // 落在开场第 1 页的淡入里（这时只有开场动画在播，最不容易察觉），用户开始翻页之前基本就建完了。
+  // ?debug&deferMap 时不自动建，等 __dbg.bootMap()——验收要先截一张「建好之前」的开场
+  //（软渲染下等开场走稳就要四五秒，地图早建好了）
+  setTimeout(() => bootMap(), 300);
 }
 
 // ---------- 尺寸 ----------
@@ -196,7 +221,7 @@ navEls.forEach((a) => {
     e.preventDefault();
     if (a.hasAttribute('data-map')) return scroll.goTo(totalSpan());
     const i = Number(a.dataset.i);
-    if (i === 0) return scroll.goTo(stops()[4]);
+    if (i === 0) { autoFired = true; return scroll.goTo(stops()[4]); } // 显式点名个人页：不自动续播
     if (i === 2) return scroll.goTo(stops()[5]);
     if (i === 3) return scroll.goTo(segStart.morph());
     scroll.goTo(layerPits()[0]);
@@ -282,6 +307,29 @@ function frame() {
   if (r >= 0.999) layersExtra += dt;
   const layersTime = 1.2 * smoothstep(0.94, 1, r) + layersExtra;
 
+  // ---------- 自动续播（见 AUTO_PLAY 注释）：正向翻进个人页才武装、被用户带走就撤；计时从章 0 起打那一刻对齐 ----------
+  if (AUTO_PLAY) {
+    const personStop = stops()[4];
+    const arrived = Math.abs(pos - personStop) < 2;
+    // 正向跨越判定：上一帧还在下方、这一帧已到位 = 向上翻页到达（补间一步能跳几百 px，不能用「某帧落在窗口内」检测）
+    if (!autoArmed && !autoFired && autoPrevPos >= 0 && autoPrevPos < personStop - 2 && pos >= personStop - 2) autoArmed = true;
+    if (autoArmed && !arrived) autoArmed = false;
+    if (autoArmed && smoothstep(0.25, 0.9, layersTime) > 0.95) {
+      autoElapsed += dt;
+      if (autoElapsed >= TYPE_DUR + AUTO_HOLD) {
+        autoArmed = false;
+        autoFired = true;
+        scroll.goTo(stops()[5]);
+      }
+    }
+    autoPrevPos = pos;
+  }
+  // ?e2e：验收诊断钩子（不影响 AUTO_PLAY 的判断条件——?debug/?at 才关续播）
+  if (q.has('e2e')) (globalThis as unknown as { __auto: unknown }).__auto = {
+    on: AUTO_PLAY, armed: autoArmed, fired: autoFired, elapsed: autoElapsed, prev: autoPrevPos,
+    pos, personStop: stops()[4], arrived: Math.abs(pos - stops()[4]) < 2, r, layersTime, y: scrollY,
+  };
+
   // ---------- 旅程 ----------
   // 接力（2 屏，至少 4.6s）的次序——从一片银河里抽出一颗（镜头的三段见 journey.relayCam）：
   //   0–0.1    旅程最后一屏停一停（全貌、大字退场）
@@ -359,7 +407,8 @@ function frame() {
   const ballAlpha = smoothstep(0.94, 0.985, tl);
   const rest: Rect = { left: ball.x - ball.r, top: ball.y - ball.r, width: 2 * ball.r, height: 2 * ball.r };
   const rect: Rect | null = m <= 0 ? rest : m >= 1 ? null : mixRect(rest, fullRect(), easeInOut(m));
-  const s = 1 - smoothstep(0.1, 0.5, m);
+  // 球面量按住晚一点才放（0.22–0.55）：进入地图先是一颗球慢慢长大盖过环、文字随之淡出，然后才摊平成纸
+  const s = 1 - smoothstep(0.22, 0.55, m);
   setLive(isLive);
   if (mapReady) {
     if (!isLive) map.poseBetween(easeInOut(m));
@@ -431,7 +480,7 @@ function frame() {
         if (!ts.started && intro > 0.95 && tl < SECTIONS[1].a) { ts.started = true; ts.acc = 0; }
         if (!ts.started) return;
         ts.acc += dt;
-        beat = ts.acc / 1.5;
+        beat = ts.acc / TYPE_DUR;
       } else {
         const a = i === 1 ? 0.3 : 0.555;
         const b = i === 1 ? 0.42 : sectionRest(2);
@@ -442,13 +491,24 @@ function frame() {
       if (kOn !== ts.kOn) { ts.kOn = kOn; for (let j = 0; j < ts.k.length; j++) ts.k[j].style.opacity = j < kOn ? '1' : '0'; }
       if (bOn !== ts.bOn) { ts.bOn = bOn; for (let j = 0; j < ts.b.length; j++) ts.b[j].style.opacity = j < bOn ? '1' : '0'; }
     });
-    // 合作品牌的大字（照旧：环绕成形后才出）
+    // 合作品牌：整块（小字/大字/英文小字 + 纸色蒙版）等环绕成形后才淡入；两行大字逐字打出来——
+    // 文案淡入到位（brandO 满）才起打（墙钟 1.7s，停在合作品牌那页打得完），滚向地图时随 gate 整块淡出、地球放大接管。
+    // 打过就不重打（与章 0 一致）；不接事件，球心点下去还是把手
     const brand = copyAt(tl, layersTime, reduced)[3];
     const brandO = brand.o * gate;
-    const brandEl = copyEls[1];
     brandEl.style.setProperty('--o', brandO.toFixed(3));
     brandEl.style.setProperty('--y', `${brand.y.toFixed(1)}px`);
     brandEl.style.visibility = brandO > 0.002 ? 'visible' : 'hidden';
+    if (!brandType.started && brandO > 0.9 && m < 0.02) { brandType.started = true; brandType.acc = 0; }
+    if (brandType.started) brandType.acc += dt;
+    const brandBeat = brandType.started ? clamp01(brandType.acc / 1.7) : 0;
+    const brandOn = Math.round(brandType.chars.length * brandBeat);
+    if (brandOn !== brandType.on) {
+      brandType.on = brandOn;
+      for (let j = 0; j < brandType.chars.length; j++) brandType.chars[j].style.opacity = j < brandOn ? '1' : '0';
+    }
+    const brandCaps = Math.round(clamp01((brandBeat - 0.8) / 0.2) * 100) / 100;
+    if (brandCaps !== brandType.capsOn) { brandType.capsOn = brandCaps; brandCapsEl.style.opacity = String(brandCaps); }
   } else if (!copyHidden) {
     copyHidden = true;
     copyEls.forEach((el) => { el.style.setProperty('--o', '0'); el.style.visibility = 'hidden'; });
