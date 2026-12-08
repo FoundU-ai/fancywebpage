@@ -40,25 +40,9 @@
       <a href="#person" data-i="0"><span class="num en it">01</span>个人</a>
       <a href="#business" data-i="1"><span class="num en it">02</span>业务</a>
       <a href="#org" data-i="2"><span class="num en it">03</span>组织</a>
-      <a href="#brands" data-i="3"><span class="num en it">04</span>合作品牌</a>
-      <a href="#map" data-i="4" data-map><span class="num en it">05</span>候选人地图</a>
+      <a href="#map" data-i="3" data-map><span class="num en it">04</span>候选人地图</a>
+      <a href="#brands" data-i="4"><span class="num en it">05</span>合作品牌</a>
     </nav>
-    <div class="controls map-only">
-      <div class="pill" id="viewPill">
-        <span class="ind"></span>
-        <button data-view="top">高空</button>
-        <button data-view="persp" class="on">纵深</button>
-      </div>
-      <div class="pill seg" id="modePill">
-        <span class="ind"></span>
-        <button data-mode="all" class="on">全部</button>
-        <button data-mode="cand">候选人</button>
-        <button data-mode="ent">企业</button>
-      </div>
-      <button class="round" id="resetBtn" title="回到全景" aria-label="回到全景">
-        <svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 2.3-5.7"/><path d="M4 4v5h5"/></svg>
-      </button>
-    </div>
   </header>
 
   <main id="copy">
@@ -80,9 +64,9 @@
         <p class="body">建立吸引、培养、晋升年轻人的机制</p>
       </div>
     </section>
-    <!-- 合作品牌（学 ExplorNeo 伙伴页的一版）：一行小字、两行大字、一行英文小字，居中盖在地球上——
-         球当背景、文字底下垫一层纸色柔光当蒙版；大字用打字机逐字出（main.ts），滚向地图时整块淡出、地球放大接管 -->
-    <section data-i="3" class="brands" aria-label="合作品牌">
+    <!-- 合作品牌（最后一页）：环聚拢散开上墙之后，一行小字、两行大字、一行英文小字落在满墙慢转的 logo 中央——
+         这一页不呈现地球；大字用打字机逐字出（main.ts），往回滚整块淡出、球先回来 -->
+    <section data-i="4" class="brands" aria-label="合作品牌">
       <p class="kicker">与同行的企业，一起年轻。</p>
       <p class="headline">
         <span class="hl"><span class="en it">500+</span> 家成长型企业</span>
@@ -94,6 +78,8 @@
 
   <p id="hint">往下滚</p>
   <p id="hint2">拖一下地球 · 往下滚展开地图</p>
+  <!-- 地图页的「往下滚」：停稳后往下一格就是翻去品牌墙（与整站的滚轮语言同一套） -->
+  <p id="hint3">往下滚 · 看合作品牌</p>
 
   <footer id="bottom" class="map-only">
     <div class="legend">
@@ -101,7 +87,8 @@
       <span class="key"><i class="blk"></i>企业 <b>500+</b></span>
       <small>示意数据 · 基于 1,000+ 份档案的真实比例放大</small>
     </div>
-    <div class="hint en"><span>拖拽旋转</span><span>滚轮缩放 · 往上滚回到故事</span><span>点击城市深入</span></div>
+    <!-- 滚轮在一页版里不缩放（整站的滚轮语言是翻页；触屏双指才能缩）——不写「滚轮缩放」 -->
+    <div class="hint en"><span>拖拽旋转</span><span>点击城市深入</span><span>往上滚回到故事</span></div>
   </footer>
 
   <aside id="panel" aria-hidden="true">
@@ -124,7 +111,7 @@
 
   <noscript>
     <style>
-      #track, #hint, #hint2, #stage, #ambient, #card, #globeHit, .controls, #bottom, #panel { display: none; }
+      #track, #hint, #hint2, #hint3, #stage, #ambient, #card, #globeHit, #bottom, #panel { display: none; }
       #overlay, #copy section { position: static; visibility: visible; opacity: 1; transform: none; width: auto; max-width: 720px; margin: 18vh auto 0; padding: 0 24px; text-align: left; }
     </style>
   </noscript>

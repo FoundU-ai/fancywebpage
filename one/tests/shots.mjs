@@ -119,6 +119,19 @@ for (const at of ats) {
     await sleep(250);
   }
   await sleep(WAIT);
+  // 品牌墙：等打字机打完再拍（软渲染 dt 封顶 0.1、帧又稀，acc 涨得比墙钟慢，固定等待不够）
+  if (at === 'brands') {
+    for (let i = 0; i < 120; i++) {
+      if (
+        await evalJS(
+          `(() => { const ch = [...document.querySelectorAll('#copy section.brands .ch')]; return ch.length > 0 && ch.every((c) => c.style.opacity === '1'); })()`,
+        )
+      )
+        break;
+      await sleep(250);
+    }
+    await sleep(600); // 英文小字在大字打完后半拍淡入
+  }
   const info = await evalJS(
     'JSON.stringify((d => ({pos: Math.round(d.scroll.pos), t: +d.scroll.t.toFixed(4), live: d.live, mapReady: d.mapReady, y: scrollY, w: innerWidth, h: innerHeight}))(window.__dbg))',
   );

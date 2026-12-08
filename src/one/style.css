@@ -57,7 +57,8 @@
 #nav a:hover { color: var(--ink); }
 #nav a.on { color: var(--ink); }
 #nav a.on .num { color: var(--orange); }
-body.map-live #nav { display: none; }
+/* 地图页也留着章节导航（右上角 01–05 常在、摊开后高亮 04）：与其它页同一张页头；
+   控件窄了放不下时另起一行（见下面的中等宽度规则） */
 
 #copy section {
   position: fixed;
@@ -71,24 +72,15 @@ body.map-live #nav { display: none; }
   transform: translate(0, calc(-50% + var(--y, 0px)));
   will-change: opacity, transform;
 }
-/* 合作品牌（学 ExplorNeo 伙伴页的一版）：地球当背景，文字居中盖在球上——一行小字、两行大字、一行英文小字。
-   整块照旧不接事件（球心点下去还是把手）；滚向地图时随 --o 整块淡出（main.ts） */
+/* 合作品牌（最后一页）：一行小字、两行大字、一行英文小字，落在满墙慢转的 logo 中央（参考站伙伴页的做法）。
+   这一页没有地球：环带扫不到画面正中（椭圆的上下顶点都在 ±TILT 之外），大字底下垫着原来的纸色 text-shadow 就够了；
+   字是 DOM、永远盖在画布上的 logo 上面。整块照旧不接事件；往回滚时随 --o 整块淡出（main.ts） */
 #copy section.brands {
   left: 50%;
   top: 50%;
   width: min(78vw, 780px);
   text-align: center;
   transform: translate(-50%, calc(-50% + var(--y, 0px)));
-}
-/* 纸色蒙版：一层椭圆柔光垫在文字后面、压住球中部的地图细节，跟整块一起淡入淡出——
-   字读得清，球也还是画面的主角（与旅程那几行字的纸色 text-shadow 同一个语言，不是玻璃拟态那套）。
-   不用负 z-index（画不到画布上面）；蒙版是段内第一个定位元素，三行字也提成 relative——
-   都是 z:auto 的定位元素按树序画，字永远在蒙版上面 */
-#copy section.brands::before {
-  content: '';
-  position: absolute;
-  inset: -7vh -5vw;
-  background: radial-gradient(50% 50% at 50% 50%, rgba(250, 246, 239, .82), rgba(250, 246, 239, 0) 72%);
 }
 #copy section.brands > p { position: relative; }
 #copy .num { font-size: 15px; color: var(--orange); letter-spacing: .02em; }
@@ -129,7 +121,8 @@ body.map-live #nav { display: none; }
 #copy section.brands .ch { opacity: 0; transition: opacity .16s ease-out; }
 
 #hint,
-#hint2 {
+#hint2,
+#hint3 {
   position: fixed;
   bottom: calc(34px + env(safe-area-inset-bottom));
   left: 50%;
@@ -146,6 +139,26 @@ body.map-live #nav { display: none; }
 
 /* ---------- 这一页自己的排布与状态类 ---------- */
 #track { position: relative; pointer-events: none; }
+/* 俯冲途中画幅外面的银河（见 one/divesky.ts）：贴在 body 的纸面上、GL 画布（#stage）之下——
+   #stage 的 clip-path 会把整张 GL 画布裁进画幅，星靠这一张在画幅外续上。默认不显示，draw 里按 fade 开合 */
+#dive {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  display: none;
+}
+/* 俯冲的「进入大气层」（主循环按 m 写 opacity）：一层暖纱在冲段结尾从画面漫上来罩住全屏——
+   银河退进光里、画法在纱后悄悄换掉（球面量归零、画幅落回整幅、相机回到全景），纱退掉就是摊开的中国大陆。
+   盖在 GL 画布（z2）与画幅投影 #card（z3）之上、页头（z10）之下 */
+#veil {
+  position: fixed;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(135% 108% at 50% 44%, #fffaf0 0%, #fff4e2 54%, #ffe9cb 100%);
+}
 /* 旅程画面上横向拖 = 拉故事（只在旅程段）；地图上拖 = 旋转 */
 body:not(.map-live) #scene { cursor: default; }
 /* 展开途中的画幅：投影画在单独一层上，画幅本身用 #stage 的 clip-path 裁（主循环写）。
@@ -175,9 +188,8 @@ body:not(.map-live) #scene { cursor: default; }
 }
 #globeHit.drag { cursor: grabbing; }
 
-/* 页头：品牌 | 章节（故事段）；地图上章节收起，换成控件 */
+/* 页头：品牌 | 章节导航（01–05），整页各站同一张页头；地图上只有右下角的图例与提示随 live 进出 */
 #top { align-items: center; gap: 20px; }
-body:not(.map-live) .controls.map-only { display: none; }
 body:not(.map-live) #labels { opacity: 0; }
 body:not(.map-live) .lbl { pointer-events: none; }
 body:not(.map-live) .map-only { opacity: 0; pointer-events: none; }
@@ -201,8 +213,7 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
     width: auto;
     transform: translate(0, var(--y, 0px));
   }
-  /* 竖屏里 04 与前三段一样放上方（居中）：前排 logo 占满了画面下沿，文字盖在球上放不下；
-     蒙版跟着收小（底下还是纸，不需要盖住多少地图细节） */
+  /* 竖屏里品牌墙的大字放上方（居中）：满墙 logo 在小屏上横穿中部，文字占上段干净的地方 */
   #copy section.brands {
     left: 7vw;
     right: 7vw;
@@ -210,7 +221,6 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
     width: auto;
     transform: translate(0, var(--y, 0px));
   }
-  #copy section.brands::before { inset: -4vh -2vw; }
   #copy section.brands .headline { margin-top: 10px; font-size: clamp(24px, 6.6vw, 34px); }
   #copy section.brands .caps { margin-top: 10px; letter-spacing: .3em; }
   /* 章节清单在竖屏里收窄行距：三行都放在画面上段（镜头拉远后上段是空的）；层级同横屏（金句大字、标签小字） */
@@ -241,8 +251,8 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
 /* 没有 WebGL：文案层摊开成静态页 */
 body.no-webgl { overflow: auto; height: auto; }
 body.no-webgl #stage, body.no-webgl #ambient,
-body.no-webgl #hint, body.no-webgl #hint2, body.no-webgl #card, body.no-webgl #globeHit,
-body.no-webgl .controls, body.no-webgl #bottom, body.no-webgl #panel { display: none; }
+body.no-webgl #hint, body.no-webgl #hint2, body.no-webgl #hint3, body.no-webgl #card, body.no-webgl #globeHit,
+body.no-webgl #bottom, body.no-webgl #panel, body.no-webgl #dive, body.no-webgl #veil { display: none; }
 body.no-webgl #track { height: auto; }
 body.no-webgl .line,
 body.no-webgl #copy section {

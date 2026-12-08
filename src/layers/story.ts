@@ -211,6 +211,10 @@ export const floorRise = (p3: number, i: number): number => {
   return smoothstep(s, s + 0.26, p3);
 };
 
+// 最后一层长到位的组织段进度（第 4 层从 0.50 开始长、0.26 长到位）：整栋楼盖满。
+// 合成一页的组织停靠点停在这里——楼立起来了再停，不停在半截（见 one/scroll.ts 的 stops）
+export const FLOORS_DONE_P3 = 0.02 + 0.16 * (TOWER_FLOORS - 1) + 0.26;
+
 export const towerAt = (t: number, heroY: number): FloorState[] => {
   const fade = 1 - smoothstep(0.8, 0.885, t);
   const p3 = seg(t, 0.54, 0.78);

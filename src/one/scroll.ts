@@ -1,4 +1,4 @@
-import { clamp01, parseT, sectionRest } from '../layers/story';
+import { FLOORS_DONE_P3, SECTIONS, clamp01, parseT, sectionRest } from '../layers/story';
 
 // 一页的滚动：按页翻。body 不滚；滚轮一格 = 翻一页，按固定时长补间到下一个停靠点（距离越长越慢、有上限）——
 // 页与页之间的衔接动画不跟着手的速度走，每次都按同一个速度完整播完。真值只有 window.scrollY；
@@ -12,8 +12,10 @@ const STEP_PX = 50;
 const GESTURE_GAP = 250;
 
 // 各段长度（单位：屏）。旅程与三层各自仍是原来的 6 屏；接力 2 屏——旅程末尾到「个人」的衔接要长、要看得清；
-// 地球在环里停一停可以拖着转；展开 1.6 屏
-export const SEGS = { journey: 6, relay: 2, layers: 6, hold: 0.6, morph: 1.6 } as const;
+// 地球停一停可以拖着转（hold 的终点就是地球页）；展开（morph）1.6 屏是从太空俯冲到中国的那一翻——
+// 球长大、摊平成地图、相机从正上方压下来（DIVE_DUR + 减速坑，见 animateTo）；ring 是地图 → 品牌墙的一翻
+// （地图收拢重新裹回球、球缩小淡出、环聚拢后散开上墙，见 main.ts 的 ring 段）
+export const SEGS = { journey: 6, relay: 2, layers: 6, hold: 0.6, morph: 1.6, ring: 1.2 } as const;
 export type SegName = keyof typeof SEGS;
 
 export interface SegmentAt {
@@ -22,12 +24,14 @@ export interface SegmentAt {
   layers: number; // 三层段的进度 0..1
   hold: number; // 停顿段的进度 0..1
   morph: number; // 展开段的进度 0..1
+  ring: number; // 地图 → 品牌墙这一翻的进度 0..1
 }
 
 export const vh = () => Math.max(1, innerHeight);
 
-/** 可滚动的总长度（px）：等于各段长度之和，取整——scrollY 只会是整数，滚到底时位置要正好等于它（地图才算铺满） */
-export const totalSpan = () => Math.round((SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph) * vh());
+/** 可滚动的总长度（px）：等于各段长度之和，取整——scrollY 只会是整数，滚到底时位置要正好等于它（品牌墙才算停稳） */
+export const totalSpan = () =>
+  Math.round((SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph + SEGS.ring) * vh());
 /** 轨道元素的高度：可滚动的长度加一屏 */
 export const trackHeight = () => totalSpan() + vh();
 
@@ -38,6 +42,7 @@ export const segStart = {
   layers: () => Math.round((SEGS.journey + SEGS.relay) * vh()),
   hold: () => Math.round((SEGS.journey + SEGS.relay + SEGS.layers) * vh()),
   morph: () => Math.round((SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold) * vh()),
+  ring: () => Math.round((SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph) * vh()),
 };
 
 const seg = (x: number, a: number, b: number) => (a === b ? (x < a ? 0 : 1) : clamp01((x - a) / (b - a)));
@@ -45,13 +50,14 @@ const seg = (x: number, a: number, b: number) => (a === b ? (x < a ? 0 : 1) : cl
 /** 滚动位置 → 各段进度（起点同样取整，和 segStart 一致） */
 export function segmentsAt(pos: number, h = vh()): SegmentAt {
   const r = (screens: number) => Math.round(screens * h);
-  const a = r(SEGS.journey), b = r(SEGS.journey + SEGS.relay), c = r(SEGS.journey + SEGS.relay + SEGS.layers), d = r(SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold);
+  const a = r(SEGS.journey), b = r(SEGS.journey + SEGS.relay), c = r(SEGS.journey + SEGS.relay + SEGS.layers), d = r(SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold), e = r(SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph);
   return {
     journey: seg(pos, 0, a),
     relay: seg(pos, a, b),
     layers: seg(pos, b, c),
     hold: seg(pos, c, d),
-    morph: seg(pos, d, r(SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph)), // 终点与 totalSpan() 同样取整
+    morph: seg(pos, d, e), // 终点 = 地图页（live 地图停在那）
+    ring: seg(pos, e, r(SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph + SEGS.ring)), // 终点与 totalSpan() 同样取整
   };
 }
 
@@ -61,6 +67,7 @@ const STARTS: Record<SegName, number> = {
   layers: SEGS.journey + SEGS.relay,
   hold: SEGS.journey + SEGS.relay + SEGS.layers,
   morph: SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold,
+  ring: SEGS.journey + SEGS.relay + SEGS.layers + SEGS.hold + SEGS.morph,
 };
 const LENGTHS: Record<SegName, number> = SEGS;
 
@@ -71,8 +78,9 @@ export function posAt(name: SegName, t: number, h = vh()): number {
 
 // 页（滚轮、键盘、导航都停在它们上面）在各段里的进度：
 //   旅程 4 页：开场 / 看见一个人 / 从一个一个被找到到组织因此年轻（中间在交汇停一停，见 CROSS_T）/ 22 年·500+·10,000+ 的全貌
-//   三层两页：个人（主角还在地面上，接力光点的落点）→ 一翻长镜头（在业务的展示点放慢一拍，见 layerPits）→
-//   组织（sectionRest(2)：组织的动作播完、03 亮起，在这里停住等手动翻页）→ 合作品牌、地图各自一页
+//   三层两页：个人（主角还在地面上，接力光点的落点）→ 一翻长镜头（途中两处放慢一拍，见 layerPits）→
+//   组织（ORG_PAGE：整栋楼盖满、03 亮起，在这里停住等手动翻页）→ 地球（翻页途中楼退场、球凝现长大，见 main.ts）→
+//   地图（摊平展开段的终点，live）→ 品牌墙（ring 段：地图收拢裹回球、球缩小淡出、环聚拢散开上墙）
 const JOURNEY_PAGES = [0, 0.18, 0.62, 0.95];
 // 旅程第 3 页是一口气翻过去的：正好在中点的「交汇」放慢这么久——两条带怎么叠在一起要看清，但不再单独算一页。
 // 放慢不是停住：过交汇的那一小步（占这一翻路程的 CROSS_DRIFT）以恒定慢速挪过去，前后两段再把速度接上——一个平滑的减速坑
@@ -82,33 +90,57 @@ const CROSS_DRIFT = 0.05;
 // 旅程末尾 → 个人那一翻至少走这么久：接力里镜头要纵深进银河、停一停、再拉远（见 main.ts 的接力段）
 const RELAY_DUR = 4.6;
 const PERSON_PAGE = 0.06;
-// 三层：个人 → 组织的一翻是长镜头，至少走这么久——俯冲、平面、长楼、业务的顿拍、组织落定都要看得清
-const LAYERS_DUR = 6.8;
-// 组织 → 合作品牌这一翻（升轴、进环）至少走这么久：它不再搭长镜头的车，自己也要从容
+// 组织的停靠点：整栋楼盖满的位置。楼是平面（第 0 层）+ 4 层，第 4 层在组织段进度 FLOORS_DONE_P3 处长到位——
+// 停在这里整栋楼已经立起来了（改前停在 sectionRest(2)，三层就停住，剩两层要等手动）
+export const ORG_PAGE = SECTIONS[2].a + (SECTIONS[2].b - SECTIONS[2].a) * FLOORS_DONE_P3;
+// 三层：个人 → 组织的一翻是长镜头，至少走这么久——俯冲、平面、业务的顿拍、平立交界的顿拍、楼逐层长满都要看得清
+const LAYERS_DUR = 8;
+// 组织 → 地球页这一翻（楼退场、球凝现）至少走这么久：它不再搭长镜头的车，自己也要从容
 const LAYERS_STEP_DUR = 2.6;
-// 长镜头的减速坑（业务的展示点）：坑附近的时间密度倍数与宽度（占这一翻的比例）。
+// 地图 → 品牌墙这一翻至少走这么久：环聚拢的入场要走完 2.8s（GATHER_DUR），散开上墙还要跟在后面
+const RING_DUR = 3.4;
+// 地球页 ↔ 地图这一翻就是「从太空俯冲到中国」：给足时长；减速坑（DIVE_PIT）放在冲段结尾——
+// 大气纱漫上来罩住全屏的那一下（换画法藏在纱后），顿一拍再揭。倒着翻（地图回地球页）走同一条曲线，节奏一样
+export const DIVE_DUR = 5.2;
+const DIVE_PIT = 0.56;
+export const DIVE_PIT_A = 5.2;
+export const DIVE_PIT_SIGMA = 0.08;
+// 长镜头的减速坑：坑附近的时间密度倍数与宽度（占这一翻的比例）。停顿的时长 ∝ 深度×宽度（A×σ）。
 // 放慢不是停住：位置对时间的导数在坑附近变小，前后用一条平滑的密度曲线接起来（见 rideWarp）
 const PIT_A = 4.6;
 const PIT_SIGMA = 0.085;
+// 第二拍（平面 → 立体的交界）：离业务的坑只有 0.164，σ 用小一号的才不会和它糊成一段慢带；
+// 深度按 A×σ 与业务坑相等配（6.5×0.06 ≈ 4.6×0.085）——两拍的停顿时长一样，不会一长一短
+const ORG_PIT = 0.55;
+const ORG_PIT_SIGMA = 0.06;
+const ORG_PIT_A = 6.5;
 
-/** 全部停靠点（px），从小到大。三层两页：个人（PERSON_PAGE）、组织（sectionRest(2)，播完停住等翻页）；
- *  合作品牌停在展开段的起点（停顿段里画面不变，不必单独停）；最后一页是地图 */
+/** 全部停靠点（px），从小到大。三层两页：个人（PERSON_PAGE）、组织（ORG_PAGE，楼盖满停住等翻页）；
+ *  地球停在展开段起点（球停泊位，停顿段里画面不变，不必单独停）；地图停在 ring 段起点（live）；最后一页是品牌墙 */
 export function stops(): number[] {
   const J = segStart.relay(), L0 = segStart.layers(), L = segStart.hold() - L0;
   return [
     ...JOURNEY_PAGES.map((t) => Math.round(t * J)),
     Math.round(L0 + PERSON_PAGE * L),
-    Math.round(L0 + sectionRest(2) * L),
+    Math.round(L0 + ORG_PAGE * L),
     segStart.morph(),
+    segStart.ring(),
     totalSpan(),
   ];
 }
 
-/** 三层各章的展示点（px）：「业务」是长镜头的减速坑（见 rideWarp），「组织」同时是停靠页（stops()[5]）。
- *  导航 02/03 也落在它们上面 */
+/** 长镜头的两处减速坑（px）：「业务」的展示点（sectionRest(1)）、平面结束到立体起楼的交界（ORG_PIT——
+ *  平面收笔、楼还没冒头，顿一下再让第一层长出来，像个人 → 业务之间那样给节奏）。
+ *  导航 02 落在业务坑上；组织不再是坑，是停靠页（stops()[5]） */
 export function layerPits(): number[] {
   const L0 = segStart.layers(), L = segStart.hold() - L0;
-  return [Math.round(L0 + sectionRest(1) * L), Math.round(L0 + sectionRest(2) * L)];
+  return [Math.round(L0 + sectionRest(1) * L), Math.round(L0 + ORG_PIT * L)];
+}
+
+/** 俯冲的减速坑（px）：冲段结尾、大气纱罩满的那一带（m≈0.56）。验收对曲线做确定性断言用 */
+export function divePit(): number[] {
+  const m0 = segStart.morph();
+  return [Math.round(m0 + DIVE_PIT * (segStart.ring() - m0))];
 }
 
 /** p 落在哪一页（最后一个不大于 p 的停靠点的序号；在两页之间算前一页） */
@@ -133,9 +165,11 @@ const easeOutOf = (k: number, s: number): number => 1 - easeInto(1 - clamp01(k),
  * 长镜头的时间密度（减速坑）：在坑附近「每走一寸画面花更多时间」，位置对时间的导数变小、但不停。
  * 返回 已缓动的时间 e∈0..1 → 位置比例 x∈0..1 的单调映射，两头仍是 0 与 1。
  * 做法：在位置轴上铺一条密度（1 + 每个坑一朵高斯），积出「时间随位置」的累积，再反过来查表。
- * 正着翻、倒着翻都用同一条曲线（坑的位置按区间归一化算），所以倒放的节奏一样。导出供验收直接验曲线
+ * 正着翻、倒着翻都用同一条曲线（坑的位置按区间归一化算），所以倒放的节奏一样。导出供验收直接验曲线。
+ * sigmas：每坑自己的宽度（不传全用 PIT_SIGMA）；amps：每坑自己的深度（不传全用 PIT_A）——
+ * 两个坑离得近时，第二拍要窄一点、深一点，停顿时长（A×σ）才和第一拍一样
  */
-export function rideWarp(from: number, to: number, pits: number[]): (e: number) => number {
+export function rideWarp(from: number, to: number, pits: number[], sigmas?: number[], amps?: number[]): (e: number) => number {
   const dist = to - from;
   const N = 256;
   const xs: number[] = [];
@@ -143,11 +177,11 @@ export function rideWarp(from: number, to: number, pits: number[]): (e: number) 
   for (let i = 0; i <= N; i++) {
     const x = i / N;
     let density = 1;
-    for (const p of pits) {
+    pits.forEach((p, j) => {
       const u = dist === 0 ? 0 : (p - from) / dist;
-      const d = (x - u) / PIT_SIGMA;
-      density += PIT_A * Math.exp(-d * d);
-    }
+      const d = (x - u) / (sigmas?.[j] ?? PIT_SIGMA);
+      density += (amps?.[j] ?? PIT_A) * Math.exp(-d * d);
+    });
     xs.push(x);
     w.push(density);
   }
@@ -164,7 +198,7 @@ export function rideWarp(from: number, to: number, pits: number[]): (e: number) 
 }
 
 /** 进行中的补间：从 from 到 to、走 dur 毫秒；via = 中途过 at 那一小步放慢 hold 毫秒（enter/exit 是慢行段的进出口，前后两段各走 first / second 毫秒，s1/s2 是两段起收的接速斜率）；
- *  warp = 长镜头的时间密度（三层页 ↔ 合作品牌的一翻，在业务/组织的展示点附近放慢，见 rideWarp） */
+ *  warp = 长镜头的时间密度（个人页 ↔ 组织页的一翻，在业务/平立交界的坑附近放慢，见 rideWarp） */
 interface Anim {
   from: number;
   to: number;
@@ -210,8 +244,11 @@ export class Scroll {
   private wheelPeak = 0;
   /** 触控板/鼠标只给了一两像素的一格（Safari 的鼠标滚轮）：等一下看后面还有没有，没有也当一步 */
   private tinyTimer = 0;
-  /** 停在地图上：滚轮与触摸不归滚动 */
+  /** 停在地图上：滚轮与触摸不归滚动（往上/停稳往下例外，见 onWheel/onTouchMove） */
   private atEnd: () => boolean;
+  /** 地图上那一指的起点 y、以及是否已经触发「拖去品牌墙」 */
+  private mapTouchY = 0;
+  private mapLeft = false;
   /** 已经在地图上时，这一下滚轮要不要离开地图回到故事（往上滚就回；聚焦中则先退回全景） */
   private leaveMap: (dy: number) => boolean;
   /** 地图还没建好之前不许走进展开段 */
@@ -287,11 +324,18 @@ export class Scroll {
     for (let i = this.wheelTrail.length - 1; i >= 0 && this.wheelTrail[i].t > now - 120; i--) recent += this.wheelTrail[i].d;
     this.wheelPeak = Math.max(this.wheelPeak, recent);
     if (this.atEnd()) {
-      // 刚滚到底、页面还在走，或者还是同一串滚动：往下的这几下吃掉，不交给地图——
-      // 不然冲过来的最后几格、惯性尾巴会把地图一下缩出去；往上的是要回故事，照常
+      // 刚翻到地图、页面还在走，或者还是同一串滚动：往下的这几下先吃掉——
+      // 不然冲过来的最后几格、惯性尾巴会立刻把品牌墙翻出来；停稳后的新一串往下滚才是真的要去品牌
       if (d > 0 && (this.restAt === 0 || gesturing)) {
         e.preventDefault();
         e.stopPropagation();
+        return;
+      }
+      if (d > 0) {
+        // 停稳了还往下滚：离开地图，翻去品牌墙那一页（地图收拢、环聚拢散开上墙的那一翻）
+        e.preventDefault();
+        e.stopPropagation();
+        this.step(1);
         return;
       }
       if (!this.leaveMap(d)) return; // 留在地图上：不拦，交给地图缩放
@@ -332,7 +376,12 @@ export class Scroll {
 
   private onTouchStart = (e: TouchEvent): void => {
     if (e.touches.length !== 1) return;
-    if (this.atEnd()) return;
+    if (this.atEnd()) {
+      // 停在地图上：手势先交给地图（缩放、旋转）；往下拖够远再翻去品牌墙——起点记在这里，onTouchMove 里认
+      this.mapTouchY = e.touches[0].clientY;
+      this.mapLeft = false;
+      return;
+    }
     const el = e.touches[0].target as HTMLElement | null;
     this.touchOnGlobe = !!el?.closest?.('#globeHit');
     if (this.touchOnGlobe) return;
@@ -354,7 +403,16 @@ export class Scroll {
 
   // 触摸 1:1 跟手（夹在前后两页之间）
   private onTouchMove = (e: TouchEvent): void => {
-    if (e.touches.length !== 1 || this.touchOnGlobe || this.atEnd()) return;
+    if (e.touches.length !== 1 || this.touchOnGlobe) return;
+    if (this.atEnd()) {
+      // 地图上往下拖：拖过一成屏就翻去品牌墙那一页（不跟手——地图自己的手势还在跑，两套跟手会打架）
+      if (!this.mapLeft && this.mapTouchY - e.touches[0].clientY > 0.12 * innerHeight) {
+        this.mapLeft = true;
+        const list = stops();
+        this.animateTo(list[list.length - 1], 0.7);
+      }
+      return;
+    }
     e.preventDefault();
     if (performance.now() < this.lockedUntil) return;
     const y = e.touches[0].clientY;
@@ -371,6 +429,11 @@ export class Scroll {
   private onTouchEnd = (): void => {
     if (this.touchOnGlobe) {
       this.touchOnGlobe = false;
+      return;
+    }
+    // 地图上那一指（往下翻去品牌墙已触发或没到阈值）：不参与页间吸附，别把进行中的翻页打断
+    if (this.mapLeft || this.atEnd()) {
+      this.mapLeft = false;
       return;
     }
     const list = stops();
@@ -428,19 +491,26 @@ export class Scroll {
       scrollTo(0, dest);
       return;
     }
-    // 时长（秒）：一页 1.5s 上下，越长越慢，2.6s 封顶；跨过接力那一段（旅程末 → 个人）和展开（→ 地图）再从容些
+    // 时长（秒）：一页 1.5s 上下，越长越慢，2.6s 封顶；跨过接力那一段（旅程末 → 个人）、俯冲（地球页 ↔ 地图）、
+    // 环上墙（地图 → 品牌墙）再从容些
     const lo = Math.min(this.cur, dest), hi = Math.max(this.cur, dest);
+    let warp: Anim['warp'];
     let dur = Math.min(2.6, Math.max(minDur, 1.0 + 0.5 * (dist / vh())));
     if (hi > segStart.relay() && lo < segStart.layers()) dur = Math.max(dur, RELAY_DUR);
-    else if (hi > segStart.morph() && lo < totalSpan()) dur = Math.max(dur, 2.4);
-    // 三层合成一页：个人页 ↔ 组织页这一翻是长镜头，在业务的展示点附近放慢一拍但不停（倒着翻同样成立）；
-    // 组织页是停靠点，播完停住——组织 ↔ 品牌、以及三层段里其余的短跳（导航 02 等）不搭车，但自己也走从容些。
-    // 起点不在三层段里的（键盘跨段跳）不吃这套，照旧走最快的路
-    let warp: Anim['warp'];
+    else if (hi > segStart.ring() && lo < totalSpan()) dur = Math.max(dur, RING_DUR);
+    // 地球页 ↔ 地图：俯冲（见 DIVE_DUR），球开始摊平的那一带放慢一拍。只吃整翻（跨大半段）：
+    // 刚跨过段起点的一小步（调试、?at 落点）不搭车，不然 20px 也要走满 5.2s
+    else if (hi > segStart.morph() && lo < segStart.ring() && hi - lo > (segStart.ring() - segStart.morph()) * 0.6) {
+      dur = Math.max(dur, DIVE_DUR);
+      warp = rideWarp(lo, hi, divePit(), [DIVE_PIT_SIGMA], [DIVE_PIT_A]);
+    }
+    // 三层合成一页：个人页 ↔ 组织页这一翻是长镜头，途中两处放慢一拍但不停——业务的展示点、平面 → 立体的交界
+    // （倒着翻同样成立）；组织页是停靠点，楼盖满停住——组织 ↔ 品牌、以及三层段里其余的短跳（导航 02 等）
+    // 不搭车，但自己也走从容些。起点不在三层段里的（键盘跨段跳）不吃这套，照旧走最快的路
     const pits = layerPits();
     if (lo >= segStart.layers() - 1 && hi <= segStart.morph() + 1 && lo < pits[0] - 1 && hi > pits[0] + 1) {
       dur = LAYERS_DUR;
-      warp = rideWarp(lo, hi, [pits[0]]);
+      warp = rideWarp(lo, hi, pits, [PIT_SIGMA, ORG_PIT_SIGMA], [PIT_A, ORG_PIT_A]);
     } else if (lo >= segStart.layers() - 1 && hi <= segStart.morph() + 1) {
       dur = Math.max(dur, LAYERS_STEP_DUR);
     }
@@ -473,6 +543,16 @@ export class Scroll {
   /** 这一翻是不是三层长镜头（带减速坑的那翻，个人页 ↔ 组织页）——验收看 */
   get riding(): boolean {
     return !!this.anim?.warp;
+  }
+
+  /** 这一翻是不是地球页 ↔ 地图的俯冲（带减速坑的那翻，全程在展开段里）——验收看 */
+  get diving(): boolean {
+    const a = this.anim;
+    return (
+      !!a?.warp &&
+      Math.min(a.from, a.to) >= segStart.morph() - 1 &&
+      Math.max(a.from, a.to) <= segStart.ring() + 1
+    );
   }
 
   update(_dt: number): void {

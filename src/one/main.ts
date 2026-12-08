@@ -1,9 +1,10 @@
 import * as THREE from 'three';
-import { Scroll, SEGS, layerPits, posAt, rideWarp, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
+import { Scroll, SEGS, ORG_PAGE, DIVE_DUR, DIVE_PIT_A, DIVE_PIT_SIGMA, divePit, layerPits, posAt, rideWarp, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
+import { mountDiveSky } from './divesky';
 import { BACK, DIVE, JourneyAct, PULL } from './journey';
 import { MapAct } from './map';
 import { Scene as LayersScene } from '../layers/scene';
-import { HERO_START_Y, ORBIT_Y, SECTIONS, ballAt, clamp01, copyAt, hintFade, sectionIndex, sectionRest, smoothstep } from '../layers/story';
+import { HERO_START_Y, ORBIT_Y, SECTIONS, ballAt, clamp01, hintFade, sectionIndex, smoothstep } from '../layers/story';
 import { lineAlpha, dragT } from '../journey/story';
 import { Overlay } from '../journey/overlay';
 import { easeInOut, fullRect, mixRect, radiusOf, type Rect } from '../handoff/geom';
@@ -64,15 +65,31 @@ let autoArmed = false;
 let autoFired = false;
 let autoElapsed = 0;
 let autoPrevPos = -1;
+// 自动俯冲：正向翻进地球页（球凝现）就武装，顿一拍（DIVE_HOLD——银河回来、看一眼悬在太空里的球）自己
+// 进俯冲——地球页 → 地图也像 01→02 那样自动播，不再依赖手动翻页。拖过地球（在玩它）、往回翻过都不自动；
+// 只对真实访客的第一次正向进场生效（与 AUTO_PLAY 同一个开关，?debug/?at、reduced-motion 都不自动）
+const DIVE_HOLD = 1.1;
+let diveArmed = false;
+let diveFired = false;
+let diveElapsed = 0;
+let divePrevPos = -1;
 const navEls = [...document.querySelectorAll<HTMLElement>('#nav a')];
 const hintEl = $('hint');
 const hint2El = $('hint2');
+const hint3El = $('hint3');
 const ambientEl = $('ambient');
 const trackEl = $('track');
 const px = (n: number) => `${Math.round(n * 100) / 100}px`;
 const clamp = (x: number, a: number, b: number) => Math.min(b, Math.max(a, x));
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const dampTo = (cur: number, goal: number, dt: number, rate: number) => goal - (goal - cur) * Math.exp(-dt * rate);
+// 从中心收拢/放大一个矩形（球心不动）：ring 段里球一路缩到停泊位的一多半
+const shrinkRect = (r: Rect, k: number): Rect => ({
+  left: r.left + (r.width * (1 - k)) / 2,
+  top: r.top + (r.height * (1 - k)) / 2,
+  width: r.width * k,
+  height: r.height * k,
+});
 
 // ---------- 渲染器：整页只有这一个 ----------
 let renderer: THREE.WebGLRenderer;
@@ -98,6 +115,13 @@ layers.orbitPull = 0.85; // 竖屏：环绕段再退远一点，前排 logo 不�
 const map = new MapAct(renderer, canvas);
 map.globe.shade = 0.62; // 环里的球当背景用：哑光明暗收轻——边缘不再压得那么黑，与纸、与环融在一起
 const overlay = new Overlay(document.body);
+// 俯冲途中画幅外面的银河（2D 那份，见 divesky.ts）：地球页时藏在 GL 纸底下，clip 一合它在原地续上
+const diveSky = mountDiveSky();
+// 俯冲的「进入大气层」那层暖纱（样式见 style.css 的 #veil）：冲段结尾罩住全屏，把换画法藏在纱后
+const veil = document.createElement('div');
+veil.id = 'veil';
+veil.setAttribute('aria-hidden', 'true');
+document.body.append(veil);
 
 let mapReady = false;
 let mapBooted = false;
@@ -107,16 +131,19 @@ let skySet = false;
 
 // ---------- 滚动 ----------
 const scroll: Scroll = new Scroll(reduced, {
-  atEnd: () => scroll.pos >= totalSpan() - 0.5,
+  // 停在地图上（展开段终点、ring 段之前）：滚轮与触摸先交给地图（缩放、旋转）；
+  // 往上滚回故事、停稳后往下滚翻去品牌墙，都是 Scroll 里的规则
+  atEnd: () => scroll.pos >= segStart.ring() - 0.5 && scroll.pos < totalSpan() - 0.5,
   leaveMap: (dy) => dy < 0 && map.leave(),
   limit: () => (mapReady ? totalSpan() : posAt('hold', 1)),
 });
-// ?at=journey:0.4 | relay:0.5 | layers:0.5 | hold | morph:0.3 | map：钉在某一段的某个进度
+// ?at=journey:0.4 | relay:0.5 | layers:0.5 | hold（地球页） | morph:0.3 | map（地图） | ring:0.6 | brands（品牌墙）：钉在某一段的某个进度
 const parseAt = (raw: string | null): number | null => {
   if (!raw) return null;
   const [name, tt] = raw.split(':');
   if (name === 'hold') return posAt('hold', 0);
-  if (name === 'map') return totalSpan();
+  if (name === 'map') return segStart.ring();
+  if (name === 'brands') return totalSpan();
   return name in SEGS ? posAt(name as SegName, Number(tt ?? 0)) : null;
 };
 const atPos = parseAt(q.get('at'));
@@ -138,7 +165,7 @@ function bootMap() {
     })
     .catch((err) => console.error('[one] 地图加载失败', err));
 }
-// 左上角品牌：地图上回环里那颗球（合作品牌那页），故事里回到开头
+// 左上角品牌：地图上回地球那一页（球停泊位），故事里回到开头
 $('brand').addEventListener('click', (e) => {
   e.preventDefault();
   scroll.goTo(live ? segStart.morph() : 0);
@@ -160,7 +187,7 @@ function resize() {
   trackEl.style.height = `${trackHeight()}px`;
   scroll.reflow();
   map.resize(live);
-  if (live) map.placePills();
+  diveSky.resize();
   skySet = false; // 背景银河按屏幕位置贴的：尺寸变了要重贴
 }
 addEventListener('resize', resize);
@@ -196,6 +223,9 @@ let globeDrag: { x: number; y: number; t: number } | null = null;
 globeHit.addEventListener('pointerdown', (e) => {
   globeDrag = { x: e.clientX, y: e.clientY, t: performance.now() };
   user.vyaw = user.vtilt = 0;
+  // 在玩地球：这一趟不再自动俯冲（看点自己挑，翻页照旧手动）
+  diveArmed = false;
+  diveFired = true;
   globeHit.setPointerCapture?.(e.pointerId);
   globeHit.classList.add('drag');
 });
@@ -214,16 +244,17 @@ const endGlobe = () => { globeDrag = null; globeHit.classList.remove('drag'); };
 globeHit.addEventListener('pointerup', endGlobe);
 globeHit.addEventListener('pointercancel', endGlobe);
 
-// 导航：01 落到三层那页（章节清单的第一行在的那页）；02 落到长镜头里业务的展示点、03 落到组织那页
-// （goTo 可落在任意位置，画面全由滚动位置派生，从那里滚轮照常去往下一个停靠点）；04 合作品牌、05 地图
+// 导航：01 落到三层那页（章节清单的第一行在的那页）；02 落到长镜头里业务的展示点、03 落到组织那页；
+// 04 候选人地图（live 地图停的那页）、05 合作品牌（品牌墙，最后一页）
+// （goTo 可落在任意位置，画面全由滚动位置派生，从那里滚轮照常去往下一个停靠点）
 navEls.forEach((a) => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
-    if (a.hasAttribute('data-map')) return scroll.goTo(totalSpan());
+    if (a.hasAttribute('data-map')) return scroll.goTo(segStart.ring());
     const i = Number(a.dataset.i);
     if (i === 0) { autoFired = true; return scroll.goTo(stops()[4]); } // 显式点名个人页：不自动续播
     if (i === 2) return scroll.goTo(stops()[5]);
-    if (i === 3) return scroll.goTo(segStart.morph());
+    if (i === 4) return scroll.goTo(totalSpan());
     scroll.goTo(layerPits()[0]);
   });
 });
@@ -245,7 +276,7 @@ addEventListener('keydown', (e) => {
 });
 
 // ---------- 画幅与状态类 ----------
-function paint(rect: Rect | null, m: number) {
+function paint(rect: Rect | null, m: number, shadowK = 1) {
   if (!rect || m <= 0 || m >= 0.98) {
     stage.style.clipPath = 'none';
     card.style.display = 'none';
@@ -255,6 +286,12 @@ function paint(rect: Rect | null, m: number) {
   const ins = [rect.top, innerWidth - rect.left - rect.width, innerHeight - rect.top - rect.height, rect.left]
     .map((n) => px(Math.max(0, n)));
   stage.style.clipPath = `inset(${ins.join(' ')} round ${px(r)})`;
+  // shadowK：冲段（镜头冲进地球）不给卡纸投影——球影由球面画法自己的影遍背着（与地球页同一颗影），
+  // 卡纸的方角影子会以「方板」包住圆球，穿帮。画幅本身照裁（GL 星靠它收进画幅、画幅外由 #dive 接手）
+  if (shadowK <= 0.001) {
+    card.style.display = 'none';
+    return;
+  }
   const s = card.style;
   s.display = 'block';
   s.left = px(rect.left); s.top = px(rect.top); s.width = px(rect.width); s.height = px(rect.height);
@@ -270,7 +307,6 @@ function setLive(on: boolean) {
   map.orbit.enabled = on;
   if (on) {
     map.snapOverview();
-    map.placePills();
   } else {
     map.resetView();
   }
@@ -284,6 +320,7 @@ let shownLines = '';
 let shownChapter = -2;
 let shownNav = -2;
 let shownHint = '';
+let hint3V = 0; // 地图页「往下滚」的可见度：live 挂上/摘下都走阻尼，不硬切
 let shownAmb = -1;
 let copyHidden = true;
 // 接力光点落到三层主角的接力进度：镜头回全景（BACK，0.82–1）还在走，光点先到
@@ -298,10 +335,17 @@ function frame() {
   const pos = scroll.pos;
   const sg = segmentsAt(pos);
   const J = segStart.relay();
-  const r = sg.relay, tl = sg.layers, m = sg.morph;
+  const r = sg.relay, tl = sg.layers, m = sg.morph, ring = sg.ring;
   const inJourney = pos < segStart.layers();
-  const inLayers = pos >= J && m < 0.5;
-  const isLive = m >= 1;
+  // 俯冲的冲段（m 0–0.62）跟三层段共用一套画法：renderSplit（银河在画幅里、球夹在中间）——
+  // 0.62 之后大气纱已罩满全屏，才换成地图独画（clear），那一刀藏在纱后
+  const inLayers = pos >= J && m < 0.62;
+  // 地图 → 品牌墙的翻页（ring 段）：地图收拢重新裹回球、球缩小淡出、环聚拢后散开上墙
+  const inRing = ring > 0;
+  // 上墙风暴每帧都给起表/复位：品牌墙翻回地图后 inRing 和 inLayers 都不成立（m≥0.62），
+  // ring 段留下的 true 会被冻结、满墙悬在地图上空（踩过）——出 ring 段（或退回阈值下）自动收
+  layers.setWall(inRing && ring >= 0.45);
+  const isLive = m >= 1 && !inRing;
 
   // 三层页的「页面时间」：接力光点快到时才开始走——主角的点亮跟着光点到达
   if (r >= 0.999) layersExtra += dt;
@@ -324,9 +368,26 @@ function frame() {
     }
     autoPrevPos = pos;
   }
+  // ---------- 自动俯冲（见 DIVE_HOLD 注释）：正向翻进地球页才武装、被带走就撤；球凝现到位才开始顿拍 ----------
+  if (AUTO_PLAY && !diveFired) {
+    const globeStop = segStart.morph();
+    // 正向跨越判定与个人页同一套：上一帧还在下方、这一帧已到位（补间一步能跳几百 px）
+    if (!diveArmed && divePrevPos >= 0 && divePrevPos < globeStop - 2 && pos >= globeStop - 2) diveArmed = true;
+    if (diveArmed && Math.abs(pos - globeStop) > 2) diveArmed = false;
+    if (diveArmed && m <= 0 && tl >= 0.985) {
+      diveElapsed += dt;
+      if (diveElapsed >= DIVE_HOLD) {
+        diveArmed = false;
+        diveFired = true;
+        scroll.goTo(segStart.ring());
+      }
+    }
+    divePrevPos = pos;
+  }
   // ?e2e：验收诊断钩子（不影响 AUTO_PLAY 的判断条件——?debug/?at 才关续播）
   if (q.has('e2e')) (globalThis as unknown as { __auto: unknown }).__auto = {
     on: AUTO_PLAY, armed: autoArmed, fired: autoFired, elapsed: autoElapsed, prev: autoPrevPos,
+    diveArmed, diveFired, diveElapsed,
     pos, personStop: stops()[4], arrived: Math.abs(pos - stops()[4]) < 2, r, layersTime, y: scrollY,
   };
 
@@ -390,14 +451,39 @@ function frame() {
   }
 
   // ---------- 三层 ----------
+  // 三层与 ring 都不在的段（旅程、地图 live）：环必须全隐。不显式归零的话，ring 段/三层段留下的覆盖态
+  // 会冻结在最后一帧——软渲染补间帧稀，「途经洗刷」不保证发生（踩过：满墙悬在地图上空、uWall=1）
+  if (!inLayers && !inRing) layers.setLogos({ appear: 0, mode: 0, hole: 0 });
   let ringDepth = 0.99;
   if (inLayers) {
+    // 章节清单淡出（tl 0.78）之后就是地球页：环不再跟着三层的终点升起（logosAt(1) 是独立 layers 页的
+    // 品牌段）——这里压掉，楼退场、球凝现的入场才干净；品牌墙的 logo 由 ring 段派生（见 inRing）
+    layers.setLogos(tl >= 0.78 ? { appear: 0, mode: 0, hole: 0 } : null);
+    layers.setHeroScale(1); // 倒滚回地球页：球心的暖光恢复（ring 段把它熄掉了）
     layers.setFade(smoothstep(0.86, 1, r) * (1 - smoothstep(0, 0.22, m)));
     // 背景银河：光点飞行途中从旅程的银河手里接过来（0.88–1，旅程镜头正在回全景，银河跟着从一段带拉回整只 U），
-    // 镜头抬到俯视前退掉（个人 → 业务）
+    // 进三层就退掉（tl 0.18–0.3）——那两条带的形状是旅程的，地球页不给它看
     layers.setSkyFade(smoothstep(0.88, 1, r) * (1 - smoothstep(0.18, 0.3, tl)));
+    // 地球页自己的银河（点亮窗口、俯冲冲段的后撤与画幅外那份的续接）挪到下面的地图段统一驱动——
+    // 冲段后半（m 0.5–0.62）也走 renderSplit 这套画法，银河要一直陪跑到大气纱罩满
     layers.update(tl, layersTime, dt, reduced);
     // 环中心的深度：地球按它写进深度缓冲，前排 logo 比它近、后排比它远
+    tmp.set(0, ORBIT_Y, 0).project(layers.camera);
+    ringDepth = (tmp.z + 1) / 2;
+  }
+
+  // ---------- 品牌墙（ring 段）：纸底跟着画幅收拢回来，logo 态由 ring 派生（升起不再跟三层的 tl 走），
+  // 聚拢的时间轴在 scene 里照旧走完（2.8s 边公转边收拢，滚到位也继续）；聚拢成形、球淡出过半，风暴起表——
+  // 环像龙卷风一样从中心卷开上墙（时间驱动走 5s，见 scene.ts 的 WALL_DUR），倒滚过阈值就复位、回来重走
+  if (inRing) {
+    // 段前半给球位一点炭火式的余亮（环聚拢时像个舞台灯）；球淡出后把它单独熄掉（heroScale——
+    // 不能用 setFade，fade 同时乘着 logo 的可见度，压到 0 会把整面 logo 墙一起擦掉）——
+    // 品牌墙正中不留光，大字直接落在纸面上（参考站 partner 页正中没有光）
+    layers.setFade(smoothstep(0.05, 0.3, ring));
+    layers.setHeroScale(1 - smoothstep(0.7, 0.9, ring));
+    // logo 等纸裹回球（wrap 到 0.55 完成）前后才淡入：纸还铺着的时候环进来会被画幅裁得七零八落
+    layers.setLogos({ appear: smoothstep(0.3, 0.55, ring), mode: smoothstep(0.35, 0.6, ring), hole: 0 });
+    layers.update(1, layersTime, dt, reduced);
     tmp.set(0, ORBIT_Y, 0).project(layers.camera);
     ringDepth = (tmp.z + 1) / 2;
   }
@@ -406,12 +492,51 @@ function frame() {
   const ball = ballAt(tl, innerWidth, innerHeight);
   const ballAlpha = smoothstep(0.94, 0.985, tl);
   const rest: Rect = { left: ball.x - ball.r, top: ball.y - ball.r, width: 2 * ball.r, height: 2 * ball.r };
-  const rect: Rect | null = m <= 0 ? rest : m >= 1 ? null : mixRect(rest, fullRect(), easeInOut(m));
-  // 球面量按住晚一点才放（0.22–0.55）：进入地图先是一颗球慢慢长大盖过环、文字随之淡出，然后才摊平成纸
-  const s = 1 - smoothstep(0.22, 0.55, m);
+  // ring 段的「纸裹回球」走前半程（0–0.55）：画幅从整幅收回到一路缩小的球位（球心不动）、纸重新裹上球面、
+  // 相机退回球的正面。0.55 之后纸退役（clip 与投影撤掉，paint 的 m 落 0）——墙态的环横跨 1.4 倍屏宽，
+  // 再挂着画幅裁剪就只剩球周围一小圈 logo 了（踩过）；球以完整球形继续缩小淡出（0.55–0.85），把场子交给环
+  const wrap = easeInOut(Math.min(1, ring / 0.55));
+  const restQ = shrinkRect(rest, 1 - 0.45 * wrap);
+  // 俯冲的编排（镜头由远及近，冲进地球）：三拍，倒着翻走同一条曲线（节奏对称）——
+  // 冲（m 0–0.56）：画幅从球位向外加速膨胀（easeIn，越来越快），球面量一路按住不放（始终是球）；
+  //   同时镜头往球里压（poseBetween 的 zoom，球里的中国大陆跟着膨胀）+ 银河往后飞（setDiveZoom /
+  //   diveSky 同一个数）——「从宇宙冲进去」；画幅放大到球面画法的预算上限（globe budget 0.75，midRect）为止。
+  // 穿（0.5–0.62）：暖纱（#veil）漫上来罩住全屏——「进入大气层」；纱后面悄悄换画法：球面量归零（0.6–0.66）、
+  //   画幅落到整幅（0.62–0.76）、相机从压近的取景回到全景（0.62–0.8）——观众看不见换的那一刀。
+  // 现（0.76 之后）：画幅撤掉（铺满 == 整幅，clip 早撤掉免得圆角裁屏），纱退掉（0.78–0.95），中国大陆铺满全幅
+  const diveU = Math.min(1, Math.max(0, m / 0.56));
+  const rush = inRing ? 0 : diveU * diveU * (0.4 + 0.6 * diveU); // 冲段的加速曲线（easeIn，尾巴越来越快）
+  const midW = Math.min(innerWidth, innerHeight) * 0.75; // 球面画法装得下的最大方画幅（globe 的 budget）
+  const midRect: Rect = { left: (innerWidth - midW) / 2, top: (innerHeight - midW) / 2, width: midW, height: midW };
+  const settle = inRing ? 0 : smoothstep(0.62, 0.76, m);
+  const rect: Rect | null = inRing
+    ? mixRect(fullRect(), restQ, wrap)
+    : m <= 0 ? rest
+    : m >= 0.76 ? null
+    : settle > 0 ? mixRect(midRect, fullRect(), settle)
+    : mixRect(rest, midRect, rush);
+  // 球面量：冲段一路是球（s=1），大气纱罩住才在纱后归零（0.6–0.66）；
+  // ring 段反过来，纸在收拢的后半程重新裹回球面（比画幅收拢稍晚起步、稍早完成）
+  const s = inRing ? smoothstep(0.2, 0.5, ring) : 1 - smoothstep(0.6, 0.66, m);
+  // 俯冲的银河陪跑：地球页自己的那份满幅银河（GL，贴在镜头上）+ 画幅外续接的那份（#dive，2D），
+  // 冲段一起往后飞（同一个 zoom，里外接得上），进大气层随纱淡掉（0.5–0.62）。
+  // 地球页（m=0）#dive 还在 GL 纸底之下不用画；clip 一合它才落到纸上
+  const diveZoom = 1 + 1.5 * rush;
+  layers.setDiveZoom(diveZoom);
+  // 冲段把 GL 纸面淡出：画幅角上不能留一块不透明的 GL 纸（盖住 #ambient 的暖晕，画幅一放大就是一块「方板」）；
+  // 淡出后画幅里外都是 body 纸 + 暖晕，球影照旧。hold（m=0）与品牌段照旧要纸
+  layers.setPaperDim(inRing ? 1 : 1 - smoothstep(0.05, 0.25, m));
+  const gf = smoothstep(0.9, 0.985, tl) * (1 - smoothstep(0.5, 0.62, m));
+  layers.setGlobeSkyFade(gf);
+  diveSky.draw(!inRing && m > 0 ? gf : 0, time, diveZoom);
+  veil.style.opacity = String(inRing ? 0 : smoothstep(0.5, 0.62, m) * (1 - smoothstep(0.78, 0.95, m)));
+  // 球（连同裹在球面的地图）在环散开前淡出：品牌墙上不呈现地球
+  const globeAlpha = ballAlpha * (1 - smoothstep(0.55, 0.85, ring));
   setLive(isLive);
   if (mapReady) {
-    if (!isLive) map.poseBetween(easeInOut(m));
+    if (inRing) map.poseBetween(1 - wrap); // 相机从全景退回球的正面取景
+    // 俯冲：冲段相机压向球心（zoom<1，球里的中国大陆跟着膨胀），穿段从压近的取景一路补间回全景
+    else if (!isLive) map.poseBetween(smoothstep(0.62, 0.8, m), 1 - 0.45 * rush);
     if (!globeDrag) {
       user.yaw = clamp(user.yaw + user.vyaw * dt, -0.9, 0.9);
       user.tilt = clamp(user.tilt + user.vtilt * dt, -0.2, 0.75);
@@ -423,7 +548,7 @@ function frame() {
     map.globe.yaw = dampTo(map.globe.yaw, (sw.yaw + user.yaw) * s, dt, 7);
     map.globe.tilt = dampTo(map.globe.tilt, clamp(sw.tilt + user.tilt, 0.08, 1) * s, dt, 7);
     map.globe.sphere = s;
-    map.globe.alpha = ballAlpha;
+    map.globe.alpha = globeAlpha;
     map.update(dt, time, s, isLive);
   }
 
@@ -440,15 +565,25 @@ function frame() {
     } else {
       renderer.render(layers.scene, layers.camera);
     }
-  } else if (mapReady && m >= 0.5) {
-    // 展开后半程到铺满：画幅里只剩地图。旅程段永远不归这里——地图在后台建好之后也不能盖到旅程上
-    //（之前写成「有盒子就画」，旅程段每一帧都是「先画银河、再清屏画一张平铺的地图」，踩过）
-    map.draw(isLive ? null : rect, 0, null, true);
+  } else if (inRing && mapReady) {
+    // 地图 → 品牌墙：纸底回来垫住收拢的画幅，球夹在两遍之间交给环。球淡出后两遍照画——
+    // 正片叠底的 logo 要压在第 0 层垫好的实心纸上，中间那一遍空着就是了
+    renderer.autoClear = true;
+    layers.renderSplit(() => map.draw(rect, s, globeAlpha >= 0.5 ? ringDepth : null, false));
+  } else if (mapReady && m >= 0.62) {
+    // 纱罩满之后到铺满：画幅里只剩地图（球面量已在纱后归零）。旅程段永远不归这里——地图在后台建好之后
+    // 也不能盖到旅程上（之前写成「有盒子就画」，旅程段每一帧都是「先画银河、再清屏画一张平铺的地图」，踩过）
+    map.draw(isLive ? null : rect, s, null, true);
   }
   renderer.autoClear = true;
 
   // ---------- 纸上的东西 ----------
-  paint(rect, m);
+  // ring 段的「展开程度」倒着走，前半程（0–0.55）画幅收拢、圆角回圆，裹完就撤（clip 与投影都不要了，
+  // 后半程环要散开上墙）；到站正好退成无卡（球已淡出，环与字直接落在纸面上）
+  // 冲段的画幅裁剪加一圈余量：球影（球面画法的影遍伸出盘外约 0.2r）不被裁出方痕，纸底在这一圈里随
+  // paperDim 过渡回 body 纸——正是地球页「纸 + 影 + 球」的构图跟着画幅一起长大。铺满段（settle）与 ring 照旧
+  const paintRect = !inRing && settle <= 0 && rect ? shrinkRect(rect, 1.16) : rect;
+  paint(paintRect, inRing ? 1 - wrap : m, inRing || settle > 0 ? 1 : 0);
   const lineKey = lines.map((a) => a.toFixed(3)).join(',');
   if (lineKey !== shownLines) { shownLines = lineKey; overlay.setLines(lines); }
 
@@ -459,7 +594,7 @@ function frame() {
     // 章节清单：开场由时间淡入（与原个人段同一支），跟着光点落地进来；到合作品牌前淡出。
     // 长镜头播到哪一章，哪一行全墨、其余淡——清单本身就是进度
     const intro = reduced ? 1 : smoothstep(0.25, 0.9, layersTime);
-    const listO = intro * gate * (1 - smoothstep(0.7, 0.79, tl));
+    const listO = intro * gate * (1 - smoothstep(0.74, 0.79, tl));
     const listEl = copyEls[0];
     listEl.style.setProperty('--o', listO.toFixed(3));
     listEl.style.setProperty('--y', `${((1 - intro) * 36).toFixed(1)}px`);
@@ -483,7 +618,7 @@ function frame() {
         beat = ts.acc / TYPE_DUR;
       } else {
         const a = i === 1 ? 0.3 : 0.555;
-        const b = i === 1 ? 0.42 : sectionRest(2);
+        const b = i === 1 ? 0.42 : ORG_PAGE;
         beat = clamp01((tl - a) / (b - a));
       }
       const kOn = Math.round(ts.k.length * clamp01(beat / 0.55));
@@ -491,15 +626,14 @@ function frame() {
       if (kOn !== ts.kOn) { ts.kOn = kOn; for (let j = 0; j < ts.k.length; j++) ts.k[j].style.opacity = j < kOn ? '1' : '0'; }
       if (bOn !== ts.bOn) { ts.bOn = bOn; for (let j = 0; j < ts.b.length; j++) ts.b[j].style.opacity = j < bOn ? '1' : '0'; }
     });
-    // 合作品牌：整块（小字/大字/英文小字 + 纸色蒙版）等环绕成形后才淡入；两行大字逐字打出来——
-    // 文案淡入到位（brandO 满）才起打（墙钟 1.7s，停在合作品牌那页打得完），滚向地图时随 gate 整块淡出、地球放大接管。
-    // 打过就不重打（与章 0 一致）；不接事件，球心点下去还是把手
-    const brand = copyAt(tl, layersTime, reduced)[3];
-    const brandO = brand.o * gate;
+    // 合作品牌：环散开过半、球淡出之后整块（小字/大字/英文小字）才淡入（0.75–0.94），
+    // 到站（ring ≥ 0.95）起打（墙钟 1.7s 打得完）；往回滚随 ring 整块淡出。
+    // 打过就不重打（与章 0 一致）；不接事件
+    const brandO = smoothstep(0.75, 0.94, ring);
     brandEl.style.setProperty('--o', brandO.toFixed(3));
-    brandEl.style.setProperty('--y', `${brand.y.toFixed(1)}px`);
+    brandEl.style.setProperty('--y', `${((1 - brandO) * 36).toFixed(1)}px`);
     brandEl.style.visibility = brandO > 0.002 ? 'visible' : 'hidden';
-    if (!brandType.started && brandO > 0.9 && m < 0.02) { brandType.started = true; brandType.acc = 0; }
+    if (!brandType.started && ring >= 0.95) { brandType.started = true; brandType.acc = 0; }
     if (brandType.started) brandType.acc += dt;
     const brandBeat = brandType.started ? clamp01(brandType.acc / 1.7) : 0;
     const brandOn = Math.round(brandType.chars.length * brandBeat);
@@ -514,21 +648,28 @@ function frame() {
     copyEls.forEach((el) => { el.style.setProperty('--o', '0'); el.style.visibility = 'hidden'; });
   }
 
-  const navOn = pos < J ? -1 : m > 0.5 ? 4 : sectionIndex(tl);
+  // 高亮跟着页序走：三层段按章点亮（品牌不再有章，钳到组织）；摊开亮 04 地图；ring 段与品牌墙亮 05
+  const navOn = pos < J ? -1 : inRing || pos >= totalSpan() - 1 ? 4 : m > 0.5 ? 3 : Math.min(2, sectionIndex(tl));
   if (navOn !== shownNav) {
     shownNav = navOn;
     navEls.forEach((a, i) => a.classList.toggle('on', i === navOn));
   }
 
   const hint = Math.max(1 - smoothstep(0, 0.03, sg.journey), pos >= J ? hintFade(tl) * smoothstep(FLY_END, 1, r) : 0);
-  const hint2 = smoothstep(0.985, 1, tl) * (1 - smoothstep(0, 0.06, m));
-  const hintKey = `${hint.toFixed(2)}|${hint2.toFixed(2)}`;
+  // 地球页的提示只在不自动俯冲时出现（这一趟会自己出发，提示「往下滚」就成了噪音；拖过地球、
+  // 降级模式这些手动路径照旧显示）
+  const hint2 = smoothstep(0.985, 1, tl) * (1 - smoothstep(0, 0.06, m)) * (AUTO_PLAY && !diveFired ? 0 : 1);
+  // 地图页的「往下滚」：摊开停稳后往下一格就是翻去品牌墙（与整站的滚轮语言同一套），跟 live 走、阻尼进出
+  hint3V = dampTo(hint3V, isLive ? 1 : 0, dt, 4.5);
+  const hintKey = `${hint.toFixed(2)}|${hint2.toFixed(2)}|${hint3V.toFixed(2)}`;
   if (hintKey !== shownHint) {
     shownHint = hintKey;
     hintEl.style.opacity = hint.toFixed(3);
     hintEl.style.visibility = hint > 0.01 ? 'visible' : 'hidden';
     hint2El.style.opacity = hint2.toFixed(3);
     hint2El.style.visibility = hint2 > 0.01 ? 'visible' : 'hidden';
+    hint3El.style.opacity = hint3V.toFixed(3);
+    hint3El.style.visibility = hint3V > 0.01 ? 'visible' : 'hidden';
   }
   const amb = clamp01(1 - smoothstep(0.82, 0.98, r) + smoothstep(0.3, 0.9, m));
   if (Math.abs(amb - shownAmb) > 0.002) { shownAmb = amb; ambientEl.style.opacity = amb.toFixed(3); }
@@ -549,6 +690,6 @@ if (debug) {
   (globalThis as unknown as { __dbg: unknown }).__dbg = {
     THREE, renderer, journey, layers, map, scroll, clock, bootMap,
     get pos() { return scroll.pos; }, get live() { return live; }, get mapReady() { return mapReady; },
-    ballAt, segmentsAt, posAt, stops, layerPits, rideWarp, totalSpan,
+    ballAt, segmentsAt, posAt, stops, layerPits, rideWarp, totalSpan, divePit, DIVE_DUR, DIVE_PIT_A, DIVE_PIT_SIGMA,
   };
 }

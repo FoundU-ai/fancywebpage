@@ -28,12 +28,11 @@ const lerpGoal = (a: Record<string, number>, b: Record<string, number>, k: numbe
 export type ViewMode = 'top' | 'persp';
 export type Mode = 'cand' | 'ent' | 'all';
 
-// 地图页的 UI 一构造就把三只 pill 各摆一遍（写死了「故事 | 地图」那只）。这一页没有它（12-06 删了），
-// 照摆会在构造函数里抛错、整张地图建不起来——跳过那一只
+// 地图页的 UI 一构造就把三只 pill 各摆一遍（写死了「故事 | 地图」那只）。这一页一只 pill 都没有
+// （12-06 删了页头切换，12-08 连筛选控件也删了——右上角只留 01–05 章节导航），照摆会在构造函数里
+// 抛错、整张地图建不起来——全部跳过
 class OneUI extends UI {
-  placePill(id: string) {
-    if (id !== 'pagePill') super.placePill(id);
-  }
+  placePill() {}
 }
 
 const VIEW = {
@@ -76,6 +75,7 @@ export class MapAct {
   private neighbors: THREE.Group | null = null;
   private arcs!: ArcField;
   private arcIn = { value: 1 };
+  // 取景与筛选的开关原本在页头控件里（12-08 删了，右上角只留章节导航）：两者恒为默认——纵深取景、候选人+企业同显
   private curView: ViewMode = 'persp';
   private mode: Mode = 'all';
   private hoverCanvas = -1;
@@ -216,16 +216,8 @@ export class MapAct {
     ui.onHoverCity = (i) => { this.hoverLabel = i; };
 
     document.getElementById('panelClose')!.addEventListener('click', () => this.unfocus());
-    document.getElementById('resetBtn')!.addEventListener('click', () => this.unfocus());
-    // 回故事走滚轮、键盘与左上角品牌（外层绑）：顶部不再放「故事 | 地图」切换
+    // 回故事走滚轮、键盘与左上角品牌（外层绑）；点空白处 / Esc 退出聚焦（unfocus）
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.focusIdx >= 0) this.unfocus(); });
-
-    document.querySelectorAll<HTMLButtonElement>('#viewPill button').forEach((b) => {
-      b.addEventListener('click', () => { this.setView(b.dataset.view as ViewMode); ui.setPill('viewPill', b); });
-    });
-    document.querySelectorAll<HTMLButtonElement>('#modePill button').forEach((b) => {
-      b.addEventListener('click', () => { this.mode = b.dataset.mode as Mode; ui.setPill('modePill', b); });
-    });
 
     this.hoverTick = () => {
       if (this.orbit.isDragging) { this.hoverCanvas = -1; this.hoverLabel = -1; return; }
@@ -254,9 +246,12 @@ export class MapAct {
     this.canvas.classList.remove('hover', 'dragging');
   }
 
-  /** 球里的取景 → 全景取景的补间（展开段每帧调用；k 0..1） */
-  poseBetween(k: number): void {
-    Object.assign(this.orbit.goal, lerpGoal(this.ballView(), this.overview(innerWidth / innerHeight), k));
+  /** 球里的取景 → 全景取景的补间（展开段每帧调用；k 0..1）。zoom：球里取景的推近倍率（<1 = 相机更近，
+   *  球里的中国大陆跟着膨胀——俯冲冲段用它演「由远及近」；穿段从压近的取景一路补间回全景，zoom 冻在冲段终值） */
+  poseBetween(k: number, zoom = 1): void {
+    const from = this.ballView();
+    if (zoom !== 1) from.radius *= zoom;
+    Object.assign(this.orbit.goal, lerpGoal(from, this.overview(innerWidth / innerHeight), k));
   }
 
   /** 铺满后相机交给用户：目标取景落在全景上。从展开段滚过来时已经在附近；直接钉在终态（?at=map）时也从全景开始 */
@@ -295,18 +290,6 @@ export class MapAct {
     this.ui?.closePanel();
     if (!animate) { gsap.killTweensOf(this.orbit.goal); Object.assign(this.orbit.goal, this.overview()); return; }
     this.moveGoal(this.overview(), 1.4);
-  }
-
-  private setView(v: ViewMode) {
-    this.curView = v;
-    this.focusIdx = -1;
-    this.ui?.closePanel();
-    this.moveGoal(this.overview(), 1.4);
-  }
-
-  /** pill 的滑块是按按钮的实测宽度摆的：地图段的控件从隐藏到显示之后要重摆一次 */
-  placePills(): void {
-    ['viewPill', 'modePill'].forEach((id) => this.ui?.placePill(id));
   }
 
   /** 画布的视口：有盒子就只画盒子那一块（相机画幅也按盒子算），没有就整屏 */

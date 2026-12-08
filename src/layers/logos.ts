@@ -14,14 +14,18 @@ import { ORBIT_Y, narrowOf, type LogoState } from './story';
 // 1440 宽下侧面离画面边缘约 20px，带子横跨整个画面（半径再大，窗口一压窄 logo 就整块被吞）。
 // 镜头停在环中心正前方 50 处（见 story.ts 的 cameraAt），
 // 横屏 1440×900 时环心的 1 个单位 ≈ 34px，前排（离镜头最近处）≈ 38px。
-// 不分圈：92 家按位次轮排上三股（STRANDS），三股共用这条轨道、只整体上下错开（STRAND_PITCH），
-// 每股再在轨道上转开一点（STRAND_PHASE）——参考站四股的做法；混着排，带子才读成一片而不是几个圈。
-// 股距 2.3 ≈ 77px（横屏前排），比最高的 logo（MAX_H 1.6 ≈ 62px）高一点，同一方位的两股不叠。
-// 前倾 TILT、右边抬高 ROLL：前排落在地球下沿到提示行之间，后排低的躲在球后、高的从球顶上露头
-// （ROLL 再大左前角会压到「拖一下地球」那行字）；后排缩到 0.7、淡一些。
+// 不分圈：92 家按位次轮排上四股（STRANDS），四股共用这条轨道、只整体上下错开（STRAND_PITCH），
+// 每股再在轨道上转开一点（STRAND_PHASE）——参考站就是四条错开的环；混着排，带子才读成一片而不是几个圈。
+// 股距 2.3 ≈ 77px（横屏前排），比最高的 logo（MAX_H 1.6 ≈ 62px）高一点，同一方位的两股不叠；
+// 参考站的墙态环距换算过来也是 ±3.33/±1.11 世界单位（112/37px），和这一档正好重合——环态、墙态共用一套错开量
+// 前倾 TILT、右边抬高 ROLL：前排落在地球下沿附近，后排低的躲在球后、高的从球顶上露头；后排缩到 0.7、淡一些。
 // 入场（GATHER，时间驱动）：到品牌段那一刻整条环更大更宽更散——半径 1.32 倍（两侧出画）、纵深 1.75 倍（近大远小更冲）、
-// 三股上下岔开 2.6 倍、每块还带着一份随机偏移；约 2.8 秒里边公转边收成定稿的带，logo 按各自 seed 错峰淡入
+// 四股上下岔开 2.6 倍、每块还带着一份随机偏移；约 2.8 秒里边公转边收成定稿的带，logo 按各自 seed 错峰淡入
 // （对照 ExplorNeo 合作品牌页的入场录屏：散布在前景中景背景的一团，旋转着聚成一条整齐的带，不断有新的加入）
+// 上墙（WALL，时间驱动——scene.ts 起表走 5s）：聚拢的贴球小环像龙卷风一样从中心卷开成「墙」——
+// 横向半径放到屏幕宽的 0.72 倍（参考站的值，投影横跨 1.44 倍屏宽、两侧大量出画，logo 扫过整个视口，
+// 看似铺满其实还在转）。整圈不一起长：每块按自己的错峰（随机 + 股序）先甩出去，波浪沿股序传开，
+// 读成从风暴眼里一圈圈卷出去的螺旋臂；风暴中段每块还带着一份乱流甩动（aKick 复用），到位后归零
 const GATHER_R = 1.32; // 入场横向半径的倍数
 const GATHER_Z = 1.75; // 入场纵深的倍数：前后景深拉开，聚拢时往后排压回去
 const GATHER_OFF = 2.6; // 入场三股上下岔开的倍数
@@ -32,15 +36,20 @@ const ORBIT_RX = 22; // 轨道的横向半径：1440 宽下侧面离画面边缘
 const ORBIT_RZ = 6.42; // 轨道的纵深半径（透视由此来：前排大、后排小），与横向半径同比例（6.42/22 = 7/24）
 const ORBIT_TILT = 6.8; // 前排比环心低、后排比环心高多少
 const ORBIT_ROLL = 0.16; // 右边抬高：抬高量 = 横向坐标 × 这个系数
-const STRANDS = 3; // 共用这条轨道的股数
+const STRANDS = 4; // 共用这条轨道的股数（参考站四条错开的环）
 const STRAND_PITCH = 2.3; // 每股整体上下错开多少（横屏前排 ≈ 77px）
 const STRAND_PHASE = 0.24; // 每股在轨道上转开多少弧度，不对齐成一根柱子
 const LOGO_MAX_W = 4.0; // 环上每块 logo 最多多宽（≈ 134px）
 const LOGO_MAX_H = 1.6; // 最多多高（前排 ≈ 62px，ExplorNeo 是 60px）：按原始比例塞进这个框
 const LOGO_VAR = 0.12; // 每块再按 seed 缩一点点，免得一排方块一样大
 const BACK_SCALE = 0.7; // 后排缩到多少（前排 1）
-const RING_OFF = [-STRAND_PITCH, 0, STRAND_PITCH]; // 每股整体上下错开（横屏）：三行前排在 y≈633/719/805，最底一行离提示行还有 16px
-const RING_OFF_NARROW = [-4.4, -2.6, -0.8]; // 竖屏：球下方有余、球上方只有一点地方，前排三行落在球下方
+const RING_OFF = [-1.5, -0.5, 0.5, 1.5].map((u) => u * STRAND_PITCH); // 每股整体上下错开（横屏）：四行贴着球
+const RING_OFF_NARROW = [-4.5, -2.7, -0.9, 0.9]; // 竖屏：球下方有余、球上方只有一点地方，前排四行落在球下方
+// 墙态（uWall=1）的横向半径：屏幕宽的 0.72 倍（参考站的值）。世界单位 = 0.72×vw ÷ 每单位像素数，
+// 每单位像素数 = vh ÷ (2·tan(fov/2)·depth)——fov 30 与 depth 50 与 scene.ts/story.ts 的相机保持一致
+const WALL_FOV = 30;
+const WALL_DEPTH = 50;
+const WALL_SCREEN = 0.72;
 
 const vert = /* glsl */ `
   attribute vec3 aFloor;
@@ -61,6 +70,8 @@ const vert = /* glsl */ `
   uniform float uNarrow; // 竖屏的程度：0 横屏 – 1 竖屏
   uniform vec3 uOrbit;   // 竖屏下轨道的倍数：横向半径、纵深、前倾
   uniform float uGather; // 入场聚拢：0 = 刚出现（散开）→ 1 = 定稿；页面时间驱动（缓动已在 JS 侧算好）
+  uniform float uWall;       // 上墙进度：0 = 贴球的小环 → 1 = 铺满视口的大环（时间驱动，见 scene.ts 的 WALL_DUR）
+  uniform float uWallScale;  // 墙态横向半径的倍数（按画面宽高算好，见 setSize/setWall）
   varying vec2 vUv;
   varying float vFade;
   void main() {
@@ -70,6 +81,9 @@ const vert = /* glsl */ `
     float spread = 1.0 - eg;
     float th = aMeta.y + uSpin * aMeta.z + aKick.z * spread;
     float ring = aMeta.w;
+    // 风暴散开的错峰：uWall 是全局进度，每块在自己的窗口里完成（滞后 = 随机 0.45 + 股序 0.16）——
+    // 系数 2.6 保证 uWall=1 时滞后最大的块也饱和（终点是满墙）、uWall=0 时谁都没动（还是贴球小环）
+    float wk = smoothstep(0.0, 1.0, clamp(uWall * 2.6 - (aKick.w * 0.45 + ring * 0.16), 0.0, 1.0));
     vec2 c = position.xy;
     // 涟漪：离楼脚越远越晚浮现
     float dist = length(aFloor.xz) / 60.0;
@@ -81,12 +95,18 @@ const vert = /* glsl */ `
     vec3 fPos = aFloor + vec3(c.x * aSizeF.x, 0.0, -c.y * aSizeF.y) + vec3(0.0, 0.1, 0.0);
     // 环绕帧：所有股共用同一条大而扁的椭圆（不分圈），每股只整体上下错开；
     // 竖屏下镜头退远、画面窄：横向、纵深、前倾按 uOrbit 换一套。
+    // 上墙：横向半径按各自的 wk 乘到墙态（整圈不一起长，波浪沿股序传开 = 螺旋臂；纵深、前倾同比走 rx，
+    // 前后排的透视差随半径一起变大，正是墙的近大远小）
     // 入场：环更大更宽更散（半径、纵深、前倾、股距都按 spread 拉开），每块还带着一份随机偏移，随聚拢归位
-    float rx = ${ORBIT_RX.toFixed(2)} * uOrbit.x * mix(${GATHER_R.toFixed(2)}, 1.0, eg);
+    float rx = ${ORBIT_RX.toFixed(2)} * uOrbit.x * mix(${GATHER_R.toFixed(2)}, 1.0, eg) * mix(1.0, uWallScale, wk);
     float rz = rx * ${(ORBIT_RZ / ORBIT_RX).toFixed(3)} * uOrbit.y * mix(${GATHER_Z.toFixed(2)}, 1.0, eg);
     float off = mix(aOff.x, aOff.y, uNarrow) * mix(${GATHER_OFF.toFixed(2)}, 1.0, eg);
     vec3 rPos = vec3(sin(th) * rx, ${ORBIT_Y.toFixed(2)} - cos(th) * ${ORBIT_TILT.toFixed(2)} * uOrbit.z * mix(${GATHER_Z.toFixed(2)}, 1.0, eg) + sin(th) * rx * ${ORBIT_ROLL.toFixed(2)} + off, cos(th) * rz);
     rPos += uCamRight * (aKick.x * spread) + vec3(0.0, aKick.y * spread, 0.0);
+    // 风暴中段的乱流：卷开途中每块沿自己的随机方向甩一下（包络 sin(π·uWall) 起步收尾都归零，
+    // × 各自的 wk = 谁在路上谁甩），到位后归零——墙是整齐的
+    float wob = sin(3.14159 * uWall) * wk;
+    rPos += uCamRight * (aKick.x * wob * 0.35) + vec3(0.0, aKick.y * wob * 0.28, 0.0);
     // 环上的个头：按原始比例塞进 MAX_W × MAX_H 的框（方块前排最高 ≈ 62px、扁字标 134px 宽），每块按 seed 缩一点点；
     // 后排缩到 BACK_SCALE（ExplorNeo 0.66–1）；竖屏画面窄，整体再缩到 0.9，三股前排才不挤；入场时整体大一号
     float front = 0.5 + 0.5 * cos(th);
@@ -133,6 +153,8 @@ export interface LogoSet {
   setCamera(camera: THREE.Camera): void;
   /** 画幅变了（CSS px）：logo 个头与轨道按竖屏的程度调，中心洞按屏幕像素算 */
   setSize(w: number, h: number): void;
+  /** 上墙进度 0–1（合成一页的 ring 段用）：0 = 贴球的小环，1 = 铺满视口的大环；半径倍数在 setSize 里随画面尺寸重算 */
+  setWall(progress: number): void;
 }
 
 export function buildLogos(url: string, items: AtlasItem[], maxAniso: number, seed = 7): LogoSet {
@@ -233,6 +255,8 @@ export function buildLogos(url: string, items: AtlasItem[], maxAniso: number, se
       uNarrow: { value: 0 },
       uOrbit: { value: new THREE.Vector3(1, 1, 1) },
       uGather: { value: 1 },
+      uWall: { value: 0 },
+      uWallScale: { value: 1 },
     },
     transparent: true,
     depthWrite: true,
@@ -274,6 +298,15 @@ export function buildLogos(url: string, items: AtlasItem[], maxAniso: number, se
       (mat.uniforms.uView.value as THREE.Vector2).set(w, h);
       mat.uniforms.uNarrow.value = k;
       (mat.uniforms.uOrbit.value as THREE.Vector3).set(1 - 0.2 * k, 1 + 0.6 * k, 1 + 0.15 * k);
+      // 墙态的横向半径：屏幕宽的 0.72 倍换算成世界单位（1 单位 = h / 2·tan(fov/2)·depth px）；
+      // 窄屏按参考站的手机倍率放宽（横向 ×1.65）：环带横穿小屏、两侧大量出画，看起来才是铺满的
+      mat.uniforms.uWallScale.value =
+        ((WALL_SCREEN * w * 2 * Math.tan(THREE.MathUtils.degToRad(WALL_FOV) / 2) * WALL_DEPTH) / Math.max(1, h)) /
+        ORBIT_RX *
+        (1 + 0.65 * k);
+    },
+    setWall(progress) {
+      mat.uniforms.uWall.value = progress;
     },
   };
 }
