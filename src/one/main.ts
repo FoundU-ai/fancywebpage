@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { Scroll, SEGS, ORG_PAGE, DIVE_DUR, DIVE_PIT_A, DIVE_PIT_SIGMA, divePit, layerPits, posAt, rideWarp, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
 import { mountDiveSky } from './divesky';
+import { mountMist } from './mist';
 import { BACK, DIVE, JourneyAct, PULL } from './journey';
 import { MapAct } from './map';
 import { Scene as LayersScene } from '../layers/scene';
@@ -117,11 +118,9 @@ map.globe.shade = 0.62; // 环里的球当背景用：哑光明暗收轻——�
 const overlay = new Overlay(document.body);
 // 俯冲途中画幅外面的银河（2D 那份，见 divesky.ts）：地球页时藏在 GL 纸底下，clip 一合它在原地续上
 const diveSky = mountDiveSky();
-// 俯冲的「进入大气层」那层暖纱（样式见 style.css 的 #veil）：冲段结尾罩住全屏，把换画法藏在纱后
-const veil = document.createElement('div');
-veil.id = 'veil';
-veil.setAttribute('aria-hidden', 'true');
-document.body.append(veil);
+// 俯冲的「进入大气层」那层纱（样式见 style.css 的 #veil，云雾画在 mist.ts）：冲段结尾罩住全屏，
+// 把换画法藏在纱后。纸底渐变还在 CSS 里（保证盖住换刀），云团一层层画在画布上——不是一块白
+const veil = mountMist();
 
 let mapReady = false;
 let mapBooted = false;
@@ -188,6 +187,7 @@ function resize() {
   scroll.reflow();
   map.resize(live);
   diveSky.resize();
+  veil.resize();
   skySet = false; // 背景银河按屏幕位置贴的：尺寸变了要重贴
 }
 addEventListener('resize', resize);
@@ -355,8 +355,9 @@ function frame() {
   if (AUTO_PLAY) {
     const personStop = stops()[4];
     const arrived = Math.abs(pos - personStop) < 2;
-    // 正向跨越判定：上一帧还在下方、这一帧已到位 = 向上翻页到达（补间一步能跳几百 px，不能用「某帧落在窗口内」检测）
-    if (!autoArmed && !autoFired && autoPrevPos >= 0 && autoPrevPos < personStop - 2 && pos >= personStop - 2) autoArmed = true;
+    // 正向跨越判定：上一帧还在下方、这一帧已到位 = 向上翻页到达（补间一步能跳几百 px，不能用「某帧落在窗口内」检测）。
+    // 边界用闭区间：easeInOut 尾步会缩小到恰好 2px，倒数第二帧可能正好停在 stop−2 上——开区间就把跨越窗口整个跳过（竖屏三连挂的根因）
+    if (!autoArmed && !autoFired && autoPrevPos >= 0 && autoPrevPos <= personStop - 2 && pos >= personStop - 2) autoArmed = true;
     if (autoArmed && !arrived) autoArmed = false;
     if (autoArmed && smoothstep(0.25, 0.9, layersTime) > 0.95) {
       autoElapsed += dt;
@@ -371,8 +372,8 @@ function frame() {
   // ---------- 自动俯冲（见 DIVE_HOLD 注释）：正向翻进地球页才武装、被带走就撤；球凝现到位才开始顿拍 ----------
   if (AUTO_PLAY && !diveFired) {
     const globeStop = segStart.morph();
-    // 正向跨越判定与个人页同一套：上一帧还在下方、这一帧已到位（补间一步能跳几百 px）
-    if (!diveArmed && divePrevPos >= 0 && divePrevPos < globeStop - 2 && pos >= globeStop - 2) diveArmed = true;
+    // 正向跨越判定与个人页同一套（边界同为闭区间，理由同上）
+    if (!diveArmed && divePrevPos >= 0 && divePrevPos <= globeStop - 2 && pos >= globeStop - 2) diveArmed = true;
     if (diveArmed && Math.abs(pos - globeStop) > 2) diveArmed = false;
     if (diveArmed && m <= 0 && tl >= 0.985) {
       diveElapsed += dt;
@@ -529,7 +530,9 @@ function frame() {
   const gf = smoothstep(0.9, 0.985, tl) * (1 - smoothstep(0.5, 0.62, m));
   layers.setGlobeSkyFade(gf);
   diveSky.draw(!inRing && m > 0 ? gf : 0, time, diveZoom);
-  veil.style.opacity = String(inRing ? 0 : smoothstep(0.5, 0.62, m) * (1 - smoothstep(0.78, 0.95, m)));
+  const veilOp = inRing ? 0 : smoothstep(0.5, 0.62, m) * (1 - smoothstep(0.78, 0.95, m));
+  veil.el.style.opacity = String(veilOp);
+  veil.draw(veilOp, inRing ? 0 : m, time); // 云雾只认 m：穿段掠过、揭幕散开，停半途按墙钟慢漂
   // 球（连同裹在球面的地图）在环散开前淡出：品牌墙上不呈现地球
   const globeAlpha = ballAlpha * (1 - smoothstep(0.55, 0.85, ring));
   setLive(isLive);

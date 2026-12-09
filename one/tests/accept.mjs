@@ -631,7 +631,28 @@ const settleY = async (timeout = 30000) => {
   }
   throw new Error('scrollY 没停下来');
 };
-for (let k = 0; k < 4; k++) { await wheel(120); await settleY(); } // 开场连翻 4 页到个人页
+const hist = []; // 诊断采样：armed 有没有翻转过、什么时候翻的、pos 停在哪——「偶发不出发」v11 时代就没定位过根因
+const settleTrace = async (label, timeout = 45000) => {
+  const t0 = Date.now();
+  let last = -1;
+  while (Date.now() - t0 < timeout) {
+    const y = await yAt();
+    const a = await evalJS('window.__auto && JSON.stringify(window.__auto)');
+    if (a) {
+      const o = JSON.parse(a);
+      const row = `${label} t=${((Date.now() - t0) / 1000).toFixed(1)} prev=${o.prev | 0} pos=${o.pos | 0} y=${o.y | 0} armed=${o.armed ? 1 : 0} arr=${o.arrived ? 1 : 0} r=${(o.r * 100) | 0}`;
+      if (!hist.length || hist[hist.length - 1] !== row) hist.push(row);
+    }
+    if (Math.abs(y - last) < 1) {
+      await sleep(400);
+      if (Math.abs((await yAt()) - y) < 1) return y;
+    }
+    last = y;
+    await sleep(150);
+  }
+  throw new Error('scrollY 没停下来');
+};
+for (let k = 0; k < 4; k++) { await wheel(120); await settleTrace(`flip${k + 1}`); } // 开场连翻 4 页到个人页
 const yPerson = await settleY();
 check('自动续播·翻到个人页', Math.abs(yPerson - STOPS[4]) < 3, `y=${yPerson} want=${STOPS[4]}`);
 let departedMs = -1;
@@ -645,9 +666,15 @@ let lastAuto = null;
     const y = await yAt();
     if (Math.abs(y - STOPS[4]) > 6) { departedMs = Date.now() - t0; break; }
     const a = await evalJS('window.__auto && JSON.stringify(window.__auto)');
-    if (a) lastAuto = a;
+    if (a) {
+      lastAuto = a;
+      const o = JSON.parse(a);
+      const row = `${((Date.now() - t0) / 1000) | 0}s armed=${o.armed ? 1 : 0} arr=${o.arrived ? 1 : 0} pos=${o.pos | 0} el=${o.elapsed.toFixed(1)} r=${(o.r * 100) | 0}`;
+      if (!hist.length || hist[hist.length - 1] !== row) hist.push(row);
+    }
     await sleep(250);
   }
+  if (departedMs < 0 && hist.length) console.log(`  armed 轨迹（去重，全是变化行）：\n    ${hist.join('\n    ')}`);
   // 没出发时分辨两件事：滚一下 y 还动 = 循环活着、是续播逻辑没触发；y 不动 = 页面循环已冻（环境问题）
   let alive = '';
   if (departedMs < 0) {
