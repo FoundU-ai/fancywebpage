@@ -98,7 +98,7 @@ export class JourneyAct {
   private tmp = new THREE.Vector3();
   private sky: SkyDots;
 
-  constructor(reduced: boolean, pinned: boolean) {
+  constructor(reduced: boolean, pinned: boolean, starDelay = 0) {
     this.sheet = buildPaperSheet();
     this.bands = BANDS.map((s) => ({ ribbon: buildRibbon(s) }));
     this.dots = [...scatter(BAND_TALENT, 1400, mulberry32(1), 0), ...scatter(BAND_COMPANY, 1400, mulberry32(2), 1)];
@@ -128,7 +128,9 @@ export class JourneyAct {
 
     this.cur = { ...cameraAt(0, 1) };
     if (reduced || pinned) this.starK.v = 1;
-    else gsap.to(this.starK, { v: 1, duration: 5, ease: 'power1.in' });
+    // starDelay：开屏（intro.ts）揭走之前页面在幕布后面，星图的第一颗点亮等揭走再开始——
+    // 「先看见一个人」的那个瞬间要被看见，不能播在开屏背后
+    else gsap.to(this.starK, { v: 1, duration: 5, ease: 'power1.in', delay: starDelay });
   }
 
   /** bufH：绘图缓冲的高（设备像素，点的尺寸换算用）；cssH：视口的高（CSS px，接力光点的尺寸换算用） */

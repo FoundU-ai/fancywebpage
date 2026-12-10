@@ -11,6 +11,15 @@
 <body>
   <div id="ambient" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
 
+  <!-- 开屏：一块不透明的纸盖在第一页上，打字机打出 FoundU、U 从地面线下钻出来弹一下，
+       再在 U 的位上轮播 You/Unique/Unlock（地鼠钻出）。播完整层揭走（intro.ts）；任何输入立刻跳过。
+       id 叫 opening 不叫 intro：基础样式里 #intro 是仓库根地图页的开机画面，别让它漏进来 -->
+  <div id="opening" aria-hidden="true">
+    <div class="mark" id="openingMark">
+      <span class="w-found" id="openingFound"></span><span class="slot" id="openingSlot"><span class="mole" id="openingMole">U</span><span class="caret" id="openingCaret"></span></span>
+    </div>
+  </div>
+
   <!-- 一块画布画三幕：旅程 → 三层 → 地图；展开途中画幅被裁成一个越来越大的圆角纸片 -->
   <div id="stage">
     <canvas id="scene"></canvas>
@@ -111,7 +120,7 @@
 
   <noscript>
     <style>
-      #track, #hint, #hint2, #hint3, #stage, #ambient, #card, #globeHit, #bottom, #panel { display: none; }
+      #track, #hint, #hint2, #hint3, #stage, #ambient, #card, #globeHit, #bottom, #panel, #opening { display: none; }
       #overlay, #copy section { position: static; visibility: visible; opacity: 1; transform: none; width: auto; max-width: 720px; margin: 18vh auto 0; padding: 0 24px; text-align: left; }
     </style>
   </noscript>

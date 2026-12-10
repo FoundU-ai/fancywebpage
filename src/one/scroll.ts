@@ -296,6 +296,18 @@ export class Scroll {
     scrollTo(0, this.cur);
   }
 
+  /** 开屏动画期间按住滚轮与触摸（滚轮/触摸的处理里都是先 preventDefault 再看锁，原生滚动不会漏）；
+   *  开屏跳过或揭幕开始时由它自己 unlock。钉住模式（?at=）不锁 */
+  lockFor(ms: number): void {
+    if (this.pinned) return;
+    this.lockedUntil = Math.max(this.lockedUntil, performance.now() + ms);
+  }
+
+  /** 立刻放开（开屏被跳过或开始揭走时） */
+  unlock(): void {
+    this.lockedUntil = 0;
+  }
+
   private release(): void {
     if (!this.pinned) return;
     this.pinned = false;

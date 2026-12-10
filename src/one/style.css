@@ -188,6 +188,89 @@ body:not(.map-live) #scene { cursor: default; }
 }
 #globeHit.drag { cursor: grabbing; }
 
+/* ---------- 开屏（intro.ts）：打字机 FoundU + U 位轮播 You/Unique/Unlock ---------- */
+/* 一块不透明的纸盖在第一页上；播完整层揭走。reduced-motion 不播（main.ts 摘层），这里再兜一道 */
+#opening {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  background: var(--paper);
+}
+/* 大字：整行的位置与整体动作（齐跳、揭走时的上浮）都由 gsap 接管，CSS 只管排印。
+   槽位是 inline 排版的一分子，基线与 Found 天然对齐 */
+#opening .mark {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  opacity: 0; /* gsap 接管前不露面（避免装载间隙闪出终态） */
+  white-space: nowrap;
+  font-family: var(--en);
+  font-weight: 700;
+  font-size: clamp(44px, 8.4vw, 118px);
+  letter-spacing: -0.022em;
+  line-height: 1;
+  color: var(--ink);
+}
+/* 打字机的字：display 由 JS 逐个打开——宽度跟着长，才是打字机 */
+#opening .w-found .ch { display: none; }
+/* U 与它的三个含义：饱和的品牌橙（米色纸上靠个头与颜色被认出来，与「500+」同一个语言）。
+   裁切用 clip-path：只把「地面」（基线稍下）以下裁掉——inset 的 bottom 要用负值向外扩（正值是从盒底
+   往上收，会切到基线以上的字身，下探部与地面线全被裁没）；字从「地下」钻出来时在它底下消失 */
+#opening .slot {
+  position: relative;
+  display: inline-block;
+  width: 3.6em; /* JS 量宽后改成 Unique 的实际宽度；揭幕前收回 U 的宽度 */
+  height: 1em;
+  clip-path: inset(-0.5em -0.6em -0.35em -0.6em);
+}
+#opening .mole {
+  display: inline-block;
+  color: var(--orange);
+  will-change: transform;
+}
+/* 地面线：地鼠的那条「地面」，也是打字机的下划线；从中间长出来，揭幕前收短贴住 FoundU */
+#opening .slot .ground {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0.135em;
+  height: max(2px, 0.018em);
+  border-radius: 1px;
+  background: rgba(31, 27, 22, 0.24);
+  transform: scaleX(0);
+}
+/* 光标：开场独自在空纸上闪；打字时贴着最后一个字；U 钻出来后退场，U 归位再回到行尾 */
+#opening .caret {
+  display: inline-block;
+  width: 0.07em;
+  height: 0.66em;
+  margin-left: 0.055em;
+  background: var(--orange);
+  animation: intro-blink 1.06s step-end infinite;
+}
+#opening .slot .caret {
+  position: absolute;
+  right: 0.02em;
+  bottom: 0.185em;
+  margin: 0;
+}
+@keyframes intro-blink {
+  0%, 55% { opacity: 1; }
+  56%, 100% { opacity: 0; }
+}
+/* 量宽用的隐形标尺：不参与排版、不显示 */
+#opening .measure {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  white-space: pre;
+}
+body.no-webgl #opening { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  #opening { display: none; }
+}
+
 /* 页头：品牌 | 章节导航（01–05），整页各站同一张页头；地图上只有右下角的图例与提示随 live 进出 */
 #top { align-items: center; gap: 20px; }
 body:not(.map-live) #labels { opacity: 0; }

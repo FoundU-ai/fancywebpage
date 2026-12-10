@@ -9,6 +9,7 @@ import { HERO_START_Y, ORBIT_Y, SECTIONS, ballAt, clamp01, hintFade, sectionInde
 import { lineAlpha, dragT } from '../journey/story';
 import { Overlay } from '../journey/overlay';
 import { easeInOut, fullRect, mixRect, radiusOf, type Rect } from '../handoff/geom';
+import { beginIntro, INTRO_S, intro, shouldPlayIntro, skipIntro } from './intro';
 
 // 一页：光的旅程 → 接力 → 三层故事（环里一颗地球）→ 展开 → 候选人地图。
 // 三幕各一个 three.js 场景，共用一块画布、一个渲染循环、一条滚动线；所有状态从滚动位置派生，往回滚也成立。
@@ -97,8 +98,9 @@ let renderer: THREE.WebGLRenderer;
 try {
   renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
 } catch {
-  // 没有 WebGL：文案层摊开成静态页（见 style.css 的 body.no-webgl）
+  // 没有 WebGL：文案层摊开成静态页（见 style.css 的 body.no-webgl）；开屏层一并摘掉
   document.body.classList.add('no-webgl');
+  document.getElementById('opening')?.remove();
   throw new Error('WebGL 不可用');
 }
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -108,8 +110,15 @@ renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
 
+// ---------- 开屏（intro.ts） ----------
+// 只给真实访客播：?debug/?at/?t/?e2e、reduced-motion、无 WebGL 都不播（?intro=1 可在 debug 下强制）
+const playIntro = shouldPlayIntro();
+if (playIntro) beginIntro();
+else document.getElementById('opening')?.remove();
+
 // ---------- 三幕 ----------
-const journey = new JourneyAct(reduced, q.has('t') || q.has('at'));
+// 开屏揭走之前页面在幕布后面：星图的第一颗点亮等揭走再开始（「先看见一个人」要被看见，不播在开屏背后）
+const journey = new JourneyAct(reduced, q.has('t') || q.has('at'), playIntro ? Math.max(0, INTRO_S - 0.9) : 0);
 const layers = new LayersScene(canvas, { renderer });
 layers.setHole(0); // 环中心不留洞：真的地球画在那里，自己会挡住后面的 logo
 layers.orbitPull = 0.85; // 竖屏：环绕段再退远一点，前排 logo 不压到底下的提示
@@ -147,6 +156,11 @@ const parseAt = (raw: string | null): number | null => {
 };
 const atPos = parseAt(q.get('at'));
 if (atPos !== null) scroll.pin(atPos / totalSpan());
+// 开屏期间按住滚轮与触摸（任何输入会先跳过开屏、同一下滚轮就能接着用——见 intro.ts 的捕获监听）
+if (intro.playing) {
+  scroll.lockFor(Math.ceil((INTRO_S + 0.5) * 1000));
+  intro.onRelease = () => scroll.unlock();
+}
 
 // ---------- 地图：故事播到一半时在后台建 ----------
 const restRect = (): Rect => {
@@ -167,6 +181,7 @@ function bootMap() {
 // 左上角品牌：地图上回地球那一页（球停泊位），故事里回到开头
 $('brand').addEventListener('click', (e) => {
   e.preventDefault();
+  if (intro.playing) { skipIntro(); return; }
   scroll.goTo(live ? segStart.morph() : 0);
 });
 if (scroll.pos > posAt('layers', 0.9)) bootMap();
@@ -197,6 +212,7 @@ resize();
 // 旅程画面上横向拖（鼠标）：拖满一屏走 0.6，跟手；松手吸到最近的一页
 let dragFrom: { x: number; t: number } | null = null;
 canvas.addEventListener('pointerdown', (e) => {
+  if (intro.playing) { skipIntro(); return; }
   if (e.pointerType !== 'mouse' || e.button !== 0 || scroll.pos >= segStart.relay()) return;
   dragFrom = { x: e.clientX, t: segmentsAt(scroll.pos).journey };
   canvas.setPointerCapture?.(e.pointerId);
@@ -250,6 +266,7 @@ globeHit.addEventListener('pointercancel', endGlobe);
 navEls.forEach((a) => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
+    if (intro.playing) { skipIntro(); return; }
     if (a.hasAttribute('data-map')) return scroll.goTo(segStart.ring());
     const i = Number(a.dataset.i);
     if (i === 0) { autoFired = true; return scroll.goTo(stops()[4]); } // 显式点名个人页：不自动续播
@@ -262,6 +279,7 @@ navEls.forEach((a) => {
 // 键盘：在页与页之间跳（与滚轮同一套停靠点）。补间没走完时再按，目标不变就不打断它
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (intro.playing) { skipIntro(); return; }
   const tag = (e.target as HTMLElement | null)?.tagName;
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
   const next = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ';
@@ -691,7 +709,7 @@ document.addEventListener('visibilitychange', () => { clock.getDelta(); });
 
 if (debug) {
   (globalThis as unknown as { __dbg: unknown }).__dbg = {
-    THREE, renderer, journey, layers, map, scroll, clock, bootMap,
+    THREE, renderer, journey, layers, map, scroll, clock, bootMap, intro,
     get pos() { return scroll.pos; }, get live() { return live; }, get mapReady() { return mapReady; },
     ballAt, segmentsAt, posAt, stops, layerPits, rideWarp, totalSpan, divePit, DIVE_DUR, DIVE_PIT_A, DIVE_PIT_SIGMA,
   };
