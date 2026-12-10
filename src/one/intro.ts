@@ -178,6 +178,12 @@ if (ready) {
   tl.to(markEl!, { y: -30, autoAlpha: 0, duration: T.outro * 0.75, ease: 'power2.in' }, t);
   tl.to(introEl!, { autoAlpha: 0, duration: T.outro, ease: 'power1.inOut' }, t + 0.08);
   tl.set(introEl!, { display: 'none' });
+  // 自然播完也要落状态：playing 挂着 true 的话，main.ts 各输入口的 skipIntro 会吞掉播完后的第一次点击
+  tl.call(() => {
+    intro.playing = false;
+    intro.done = true;
+    off();
+  });
   INTRO_S = tl.duration();
 
   const off = () => {
