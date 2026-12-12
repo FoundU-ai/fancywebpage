@@ -309,6 +309,8 @@ navEls.forEach((a) => {
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (intro.playing) { skipIntro(); return; }
+  // 留资纸卡开着：方向键/空格是表单内交互（选选项、滚动内容），不翻页
+  if (partnerEl?.classList.contains('on')) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
   const next = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ';
@@ -798,13 +800,15 @@ frame();
 
 document.addEventListener('visibilitychange', () => { clock.getDelta(); });
 
-// 留资纸卡：品牌墙按钮翻出这张卡；iframe 懒加载（首开才落 src，落地页不白白拉飞书）；
-// 遮罩、×、Esc 都能关；开合只切类，动画交给 CSS（reduced-motion 时 CSS 已退化成淡入淡出）
+// 留资纸卡：品牌墙按钮翻出这张卡；问卷是自绘前端（字段标准 = 飞书表单现版），提交经
+// Cloudflare Worker 中转写入飞书表。遮罩、×、Esc 都能关；开合只切类，动画交给 CSS。
+// Worker 部署后把 workers.dev 地址填进 PARTNER_ENDPOINT（见 worker/wrangler.toml 的部署步骤）。
+const PARTNER_ENDPOINT = 'https://foundu-partner.jennycc4832.workers.dev';
+
 const partnerEl = document.getElementById('partner');
 const partnerBtn = document.getElementById('partnerBtn');
 const partnerClose = document.getElementById('partnerClose');
 if (partnerEl && partnerBtn && partnerClose) {
-  const partnerFrame = partnerEl.querySelector<HTMLIFrameElement>('iframe');
   const veil = partnerEl.querySelector<HTMLElement>('.veil');
   let partnerOpen = false;
   let partnerTimer = 0;
@@ -812,10 +816,9 @@ if (partnerEl && partnerBtn && partnerClose) {
     if (v === partnerOpen) return;
     partnerOpen = v;
     clearTimeout(partnerTimer);
+    // 卡开着：滚轮/触摸全让给卡内表单滚动（scroll.ts 早退），站点不吃这一手
+    scroll.suspended = v;
     if (v) {
-      if (partnerFrame && !partnerFrame.getAttribute('src') && partnerFrame.dataset.src) {
-        partnerFrame.src = partnerFrame.dataset.src;
-      }
       partnerEl.hidden = false;
       requestAnimationFrame(() => requestAnimationFrame(() => partnerEl.classList.add('on')));
       partnerClose.focus();
@@ -829,6 +832,56 @@ if (partnerEl && partnerBtn && partnerClose) {
   partnerClose.addEventListener('click', () => setPartner(false));
   veil?.addEventListener('click', () => setPartner(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && partnerOpen) setPartner(false); });
+
+  // 问卷：选「高潜年轻人（具体描述）」时出现补充输入（提交时拼接进选项值，对应飞书的待填写者补充）；
+  // 必填校验就地标橙；提交态与结果落在这张卡里
+  const form = document.getElementById('partnerForm') as HTMLFormElement | null;
+  const errEl = document.getElementById('partnerErr')!;
+  const doneEl = document.getElementById('partnerDone')!;
+  const submitBtn = document.getElementById('partnerSubmit') as HTMLButtonElement | null;
+  if (form && submitBtn) {
+    const descInput = form.querySelector<HTMLInputElement>('input[name="talentDesc"]')!;
+    form.addEventListener('change', (e) => {
+      const t = e.target as HTMLInputElement;
+      if (t.name === 'talent') descInput.hidden = t.value !== '高潜年轻人（具体描述）';
+    });
+    const showErr = (msg: string) => { errEl.textContent = msg; errEl.hidden = false; };
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      errEl.hidden = true;
+      const inputs = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')];
+      let bad: HTMLInputElement | HTMLTextAreaElement | null = null;
+      for (const el of inputs) {
+        const empty = el.type === 'radio'
+          ? ![...form.querySelectorAll<HTMLInputElement>(`input[name="${el.name}"]`)].some((r) => r.checked)
+          : !el.value.trim();
+        const invalid = el.required && empty;
+        el.classList.toggle('invalid', invalid);
+        if (invalid && !bad) bad = el;
+      }
+      if (bad) { bad.focus(); showErr('请填完带 * 的必填项'); return; }
+      const payload: Record<string, string> = {};
+      for (const el of inputs) {
+        if (el instanceof HTMLInputElement && el.type === 'radio') { if (el.checked) payload[el.name] = el.value; }
+        else if (el.value.trim()) payload[el.name] = el.value.trim();
+      }
+      submitBtn.disabled = true;
+      try {
+        const res = await fetch(PARTNER_ENDPOINT, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        if (!res.ok) throw new Error(String(res.status));
+        form.hidden = true;
+        doneEl.hidden = false;
+      } catch {
+        showErr(PARTNER_ENDPOINT ? '提交失败，请稍后再试' : '表单服务尚未配置，暂时收不到这条需求');
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  }
 }
 
 if (debug) {

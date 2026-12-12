@@ -101,7 +101,40 @@
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
         </button>
       </header>
-      <div class="frame"><iframe title="FoundU 企业合作意向表" data-src="https://qcn7nupmeook.feishu.cn/share/base/form/shrcnsMHgAtyO8JmeECBEuVUYdc?embed=1"></iframe></div>
+      <form class="pform" id="partnerForm" novalidate>
+        <div class="pq">
+          <label>想找什么样的人<b>*</b></label>
+          <div class="popts" role="radiogroup" aria-label="想找什么样的人">
+            <label class="popt"><input type="radio" name="talent" value="创始人业务助理" required><span>创始人业务助理</span></label>
+            <label class="popt"><input type="radio" name="talent" value="高潜年轻人（具体描述）"><span>高潜年轻人（具体描述）</span></label>
+          </div>
+          <!-- 选「高潜年轻人（具体描述）」时出现；与飞书侧的「待填写者补充」同源，提交时拼进选项值 -->
+          <input class="pfill" name="talentDesc" type="text" maxlength="60" placeholder="待填写者补充：岗位、年限、背景……" hidden>
+        </div>
+        <div class="pq"><label>企业名称<b>*</b></label><input name="company" type="text" required maxlength="60" placeholder="公司全称或常用名" autocomplete="organization"></div>
+        <div class="pq">
+          <label>企业规模<b>*</b></label>
+          <div class="popts" role="radiogroup" aria-label="企业规模">
+            <label class="popt"><input type="radio" name="scale" value="50 人以下" required><span>50 人以下</span></label>
+            <label class="popt"><input type="radio" name="scale" value="50-200 人"><span>50-200 人</span></label>
+            <label class="popt"><input type="radio" name="scale" value="200-1000 人"><span>200-1000 人</span></label>
+            <label class="popt"><input type="radio" name="scale" value="1000 人以上"><span>1000 人以上</span></label>
+          </div>
+        </div>
+        <div class="pq pq2">
+          <div><label>微信联系方式<b>*</b></label><input name="wechat" type="text" required maxlength="40" placeholder="微信号" autocomplete="off"></div>
+          <div><label>联系人姓名<b>*</b></label><input name="name" type="text" required maxlength="20" placeholder="怎么称呼您" autocomplete="name"></div>
+        </div>
+        <div class="pq"><label>联系人职称</label><input name="title" type="text" maxlength="30" placeholder="选填"></div>
+        <div class="pq"><label>想找的人才 · 补充说明</label><textarea name="note" rows="3" maxlength="300" placeholder="岗位、经验、背景……越具体越准"></textarea></div>
+        <p class="perr" id="partnerErr" hidden></p>
+        <button type="submit" class="psubmit" id="partnerSubmit"><span>提交需求</span></button>
+        <p class="pthanks">提交后数据进入我们的候选人库，会有专人尽快与你联系。</p>
+      </form>
+      <div class="pdone" id="partnerDone" hidden>
+        <p class="pdone-t">已收到，谢谢。</p>
+        <p class="pdone-s">我们会尽快与你联系。</p>
+      </div>
     </div>
   </div>
 

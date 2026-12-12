@@ -1,0 +1,17 @@
+# FoundU 留资中转：接收站内自绘表单的 POST，写入飞书多维表格「企业需求」表。
+# 部署（一次性，之后不用管）：
+#   1. npx wrangler login
+#   2. npx wrangler secret put FEISHU_APP_ID      ← 开发者后台自建应用的 App ID
+#   3. npx wrangler secret put FEISHU_APP_SECRET  ← 同上的 App Secret（只存环境变量，不进代码库）
+#   4. npx wrangler deploy
+# 部署后把得到的 https://foundu-partner.<子域>.workers.dev 填进 src/one/main.ts 的 PARTNER_ENDPOINT。
+name = "foundu-partner"
+main = "src/index.js"
+compatibility_date = "2026-12-01"
+
+[vars]
+# 「FoundU 企业合作意向收集」Base 与「企业需求」表
+FEISHU_BASE_TOKEN = "IApcbRJGCagKKesrRjzc9HvMnzg"
+FEISHU_TABLE_ID = "tblgFS8lbzqOlDdp"
+# foundu 自建应用（App ID 非敏感；App Secret 走 wrangler secret）
+FEISHU_APP_ID = "cli_aa5f43126279dc16"

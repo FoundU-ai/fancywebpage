@@ -161,6 +161,9 @@
   perspective: 1400px;
 }
 #partner[hidden] { display: none; }
+/* 卡内所有用 hidden 控制显隐的元素（表单、致谢页、补充输入）：自己的 display 规则会
+   压掉 UA 的 [hidden] 样式（pdone 的 flex、pfill 的 block 都踩过），这里统一兜底 */
+#partner [hidden] { display: none !important; }
 #partner .veil {
   position: absolute;
   inset: 0;
@@ -214,6 +217,127 @@
 #partner .x svg { width: 15px; height: 15px; }
 #partner .x:hover { color: var(--ink); border-color: var(--ink-2); background: rgba(31, 27, 22, .04); }
 #partner .frame { flex: 1 1 auto; min-height: 0; padding: 0 24px 24px; }
+/* 自绘问卷：字段标准以飞书表单现版为准（顺序/必填/表述），提交经 Worker 中转写入飞书表 */
+#partner form.pform {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 4px 24px 22px;
+  scrollbar-width: thin;
+}
+#partner .pq { margin-top: 16px; }
+#partner .pq:first-child { margin-top: 2px; }
+#partner .pq > label,
+#partner .pq > div > label {
+  display: block;
+  font-family: var(--cn);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: .04em;
+  color: var(--ink);
+}
+#partner .pq label b { color: var(--orange); margin-left: 3px; font-weight: 700; }
+#partner .pq input[type='text'],
+#partner .pq textarea {
+  display: block;
+  width: 100%;
+  margin-top: 7px;
+  padding: 10px 13px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  background: #fffdf8;
+  color: var(--ink);
+  font-family: var(--cn);
+  font-size: 14px;
+  transition: border-color .2s, box-shadow .2s;
+}
+#partner .pq input::placeholder,
+#partner .pq textarea::placeholder { color: rgba(111, 102, 90, .55); }
+/* 选项附带的补充输入（对应飞书「待填写者补充」）：比常规输入退半档、贴在选项下。
+   选择器带 .pfill 且排在 input[type=text] 之后，否则 display/border 会被那条压掉（hidden 也就失效） */
+#partner .pq input.pfill {
+  display: block;
+  margin-top: 9px;
+  padding: 9px 13px;
+  border: 1px dashed rgba(244, 98, 19, .4);
+  border-radius: 9px;
+  background: transparent;
+  width: 100%;
+  color: var(--ink);
+  font-family: var(--cn);
+  font-size: 13px;
+  transition: border-color .2s;
+}
+#partner .pq input.pfill[hidden] { display: none; }
+#partner .pq input.pfill:focus { outline: none; border-color: var(--orange); border-style: solid; }
+#partner .pq input:focus,
+#partner .pq textarea:focus {
+  outline: none;
+  border-color: var(--orange);
+  box-shadow: 0 0 0 3px rgba(244, 98, 19, .12);
+}
+#partner .pq input.invalid,
+#partner .pq textarea.invalid { border-color: var(--orange); }
+#partner .pq2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+/* 选项 pill：站内的胶囊语言，选中描边变橙 */
+#partner .popts { display: flex; flex-wrap: wrap; gap: 9px; margin-top: 8px; }
+#partner .popt { position: relative; cursor: pointer; }
+#partner .popt input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+#partner .popt span {
+  display: inline-block;
+  padding: 8px 16px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: #fffdf8;
+  font-family: var(--cn);
+  font-size: 13px;
+  color: var(--ink-2);
+  transition: border-color .2s, color .2s, background .2s;
+}
+#partner .popt:hover span { border-color: rgba(244, 98, 19, .45); color: var(--ink); }
+#partner .popt input:checked + span {
+  border-color: var(--orange);
+  background: rgba(244, 98, 19, .08);
+  color: var(--orange);
+  font-weight: 600;
+}
+#partner .popt input:focus-visible + span { box-shadow: 0 0 0 3px rgba(244, 98, 19, .18); }
+#partner .perr {
+  margin: 14px 0 0;
+  font-size: 12.5px;
+  color: var(--orange);
+  font-family: var(--cn);
+}
+#partner .psubmit {
+  display: block;
+  width: 100%;
+  margin-top: 18px;
+  padding: 13px 0;
+  border: 0;
+  border-radius: 12px;
+  background: var(--orange);
+  color: #fff;
+  font-family: var(--cn);
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: opacity .25s, transform .25s, box-shadow .25s;
+}
+#partner .psubmit:hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(244, 98, 19, .3); }
+#partner .psubmit[disabled] { opacity: .6; cursor: default; transform: none; box-shadow: none; }
+#partner .pthanks { margin-top: 12px; text-align: center; font-size: 11.5px; color: var(--ink-2); letter-spacing: .04em; }
+/* 提交成功的致谢页 */
+#partner .pdone {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+#partner .pdone-t { font-family: var(--cn); font-size: 20px; font-weight: 700; color: var(--ink); }
+#partner .pdone-s { font-size: 13px; color: var(--ink-2); }
 #partner iframe {
   width: 100%;
   height: 100%;

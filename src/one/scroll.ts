@@ -253,6 +253,8 @@ export class Scroll {
   private leaveMap: (dy: number) => boolean;
   /** 地图还没建好之前不许走进展开段 */
   private limit: () => number;
+  /** 留资纸卡开着：滚轮/触摸全让给卡内的表单滚动（早退、不 preventDefault），站点不吃这一手 */
+  suspended = false;
 
   constructor(reduced: boolean, deps: { atEnd: () => boolean; leaveMap: (dy: number) => boolean; limit: () => number }) {
     this.reduced = reduced;
@@ -315,6 +317,7 @@ export class Scroll {
   }
 
   private onWheel = (e: WheelEvent): void => {
+    if (this.suspended) return;
     let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (e.deltaMode === 1) d *= 16;
     else if (e.deltaMode === 2) d *= innerHeight;
@@ -387,6 +390,7 @@ export class Scroll {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
+    if (this.suspended) return;
     if (e.touches.length !== 1) return;
     if (this.atEnd()) {
       // 停在地图上：手势先交给地图（缩放、旋转）；往下拖够远再翻去品牌墙——起点记在这里，onTouchMove 里认
@@ -415,6 +419,7 @@ export class Scroll {
 
   // 触摸 1:1 跟手（夹在前后两页之间）
   private onTouchMove = (e: TouchEvent): void => {
+    if (this.suspended) return;
     if (e.touches.length !== 1 || this.touchOnGlobe) return;
     if (this.atEnd()) {
       // 地图上往下拖：拖过一成屏就翻去品牌墙那一页（不跟手——地图自己的手势还在跑，两套跟手会打架）
