@@ -188,7 +188,7 @@ body:not(.map-live) #scene { cursor: default; }
 }
 #globeHit.drag { cursor: grabbing; }
 
-/* ---------- 开屏（intro.ts）：打字机 FoundU + U 位轮播 You/Unique/Unlock ---------- */
+/* ---------- 开屏（intro.ts）：打字机 FoundU + U 位轮播 Unlock/Unique/You ---------- */
 /* 一块不透明的纸盖在第一页上；播完整层揭走。reduced-motion 不播（main.ts 摘层），这里再兜一道 */
 #opening {
   position: fixed;

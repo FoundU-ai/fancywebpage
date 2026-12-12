@@ -2,7 +2,7 @@ import gsap from 'gsap';
 
 // 开屏：一段迪士尼/皮克斯式的小品（学 ExplorNeo「开场是一条有节奏的时间轴」，但访客随时可以打断跳过）——
 //   空纸上一颗橙色光标先闪 → 打字机打出 Found → U 从地面线下「钻」出来弹一下（挤压拉伸、过头、落地一压、回正）
-//   → 在 U 的位置上轮播它的三个含义 You / Unique / Unlock（像地鼠一样从地面线下钻出来、缩回去）
+//   → 在 U 的位置上轮播它的三个含义 Unlock / Unique / You（像地鼠一样从地面线下钻出来、缩回去）
 //   → U 回来、整行齐跳一下 → 整层纸揭走，露出底下的旅程第一页（journey 的星图淡入等揭走才开始，见 main.ts）。
 // 只给真实访客播：?debug/?at/?t/?e2e、reduced-motion 都不播（验收与降级不被打扰）；?intro=1 在 debug 下强制播。
 // 全部拍子集中在 T 一张表里，调节奏只动它；地鼠的钻出 = 起伸（拉伸）→ 过头一点 → 落地一压 → 回正，
@@ -10,26 +10,26 @@ import gsap from 'gsap';
 // 槽的基线对齐靠 inline 排版自然成立（overflow: hidden 会把 inline-block 的基线拉到底边，所以不能用）。
 
 const FOUND = 'Found';
-const MEANINGS = ['You', 'Unique', 'Unlock'];
+const MEANINGS = ['Unlock', 'Unique', 'You'];
 
 // 拍子表（秒）
 const T = {
-  lead: 0.3, // 空纸上先只剩一颗闪烁的光标
-  typeGap: 0.115, // 打字节奏
-  typePop: 0.18, // 每个字落定
-  breath: 0.38, // Found 打完、U 起跳前的屏息
-  line: 0.22, // 地面线从中间长出来
-  up: 0.3, // 钻出（冲到过头）
-  land: 0.1, // 落地一压
-  settle: 0.16, // 回正
-  firstHold: 0.42, // FoundU 完整地停一停
-  duck: 0.16, // 缩回地面下（前 45% 是蹲）
-  hold: 0.45, // 每个含义停的时间
-  hop: 0.15, // 结尾整行齐跳
-  hopLand: 0.1,
-  hopSettle: 0.16,
-  endHold: 0.3, // 跳完再停一拍
-  outro: 0.6, // 揭走（露出第一页）
+  lead: 0.22, // 空纸上先只剩一颗闪烁的光标
+  typeGap: 0.1, // 打字节奏
+  typePop: 0.16, // 每个字落定
+  breath: 0.28, // Found 打完、U 起跳前的屏息
+  line: 0.2, // 地面线从中间长出来
+  up: 0.26, // 钻出（冲到过头）
+  land: 0.09, // 落地一压
+  settle: 0.14, // 回正
+  firstHold: 0.3, // FoundU 完整地停一停
+  duck: 0.14, // 缩回地面下（前 45% 是蹲）
+  hold: 0.36, // 每个含义停的时间
+  hop: 0.13, // 结尾整行齐跳
+  hopLand: 0.09,
+  hopSettle: 0.14,
+  endHold: 0.22, // 跳完再停一拍
+  outro: 0.5, // 揭走（露出第一页）
 };
 
 export const intro = {
