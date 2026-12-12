@@ -54,9 +54,12 @@ const typeSpans = chapterEls.map((ch) => {
   return { k: splitChars(parts.k), b: splitChars(parts.b), acc: 0, started: false, kOn: -1, bOn: -1 };
 });
 // 品牌段的两行大字：球凝出来、文案块淡入到位后起打（墙钟，1.7s 打完），往回滚再回来不重打（与章 0 一致）
+// 打完之后收口：钩子（beat 1.0–1.25）与留资按钮（beat 1.15–1.4）各停半拍淡入，按钮翻出留资纸卡
 const brandEl = copyEls[1];
 const brandCapsEl = brandEl.querySelector<HTMLElement>('.caps')!;
-const brandType = { chars: splitChars(brandEl.querySelector('.headline')), acc: 0, started: false, on: -1, capsOn: -1 };
+const brandHookEl = brandEl.querySelector<HTMLElement>('.hook')!;
+const brandCtaEl = brandEl.querySelector<HTMLElement>('.cta')!;
+const brandType = { chars: splitChars(brandEl.querySelector('.headline')), acc: 0, started: false, on: -1, capsOn: -1, hookOn: -1, ctaOn: -1 };
 // 自动续播：进到个人页、章 0 打完、顿一下（AUTO_HOLD），自己进长镜头——01→02 也像 02→03 那样自动播；
 // 组织页仍停住等手动翻。只对真实访客的第一次正向进场生效：带 ?debug/?at（截图、验收）不自动，
 // reduced-motion 不自动，导航点 01 是显式点名、也不自动（见 nav 的 handler）
@@ -75,6 +78,32 @@ let diveArmed = false;
 let diveFired = false;
 let diveElapsed = 0;
 let divePrevPos = -1;
+// 自动旅程：开屏自然播完（没被跳过、揭幕落回旅程第 1 页）才武装——顿一拍自己一页页翻完整条 U：
+// 看见一个人 → 交汇（这一翻自带减速坑，光走过杯底要看清）→ 22 年·500+ 的全貌 → 接力落到个人页
+// （RELAY_DUR 那一翻，到站后 01→02 的自动续播接手）。旅程从此不用手动翻页。
+// 途中用户翻了一页（滚轮/键盘）不定格：改从翻到的那页接着播，把这条 U 播完；拖画面、点了导航才算接管。
+// 取消不看「有没有输入」而看「有没有真的离开旅程」——聚焦窗口的点一下、几像素的滚轮噪动也不杀自动（踩过：
+// 任何输入都取消，真机上一点就停在半路等人；后来「翻一页就取消」，访客按一下又定格在「看见一个人」）。
+// 开屏被跳过也一样自动：跳过只是想快点进正片（踩过：开屏期间滑了一下 = skipped，自动被永久锁死，
+// 停在「看见一个人」再也不动）。与 AUTO_PLAY 同一开关：
+// ?debug/?at、reduced-motion 不自动；?t/?e2e 开屏不播、intro.done 永远不立、也就不会武装（验收不被打扰）
+const J_HOLD = 2; // 揭走后在第 1 页停一拍：空纸上的整条银河带先看一眼
+const J_PAGE_HOLD = 1.5; // 每一拍到站后的顿拍：这一页的文案读得完
+const J_END_HOLD = 1.8; // 全貌那页多停半拍：数字比一句话长
+const J_STALL = 8; // 看门狗：这一翻最久 3s 出头，8s 还没到站就是哪里卡住了，重新发车
+const J_ARM_WAIT = 4; // 开屏结束后等多久落稳：跳过时那一翻还在飞，落定在旅程哪页就从哪页接着播
+let jAuto = false; // 自动旅程进行中（武装且没被取消）
+let jStep = 0; // 当前停的页（stops() 的下标，0 = 揭幕落回的第 1 页）
+let jWait = 0; // 到站后的顿拍计时
+let jStall = 0; // 没到站的累计时长（看门狗用）
+let jDoneAt = 0; // 开屏结束（含被跳过）的时刻：落稳窗口从这里起算
+let jFired = false; // 播完或被取消：本次会话不再自动
+const cancelJourney = (): void => {
+  if (jAuto) {
+    jAuto = false;
+    jFired = true;
+  }
+};
 const navEls = [...document.querySelectorAll<HTMLElement>('#nav a')];
 const hintEl = $('hint');
 const hint2El = $('hint2');
@@ -403,10 +432,63 @@ function frame() {
     }
     divePrevPos = pos;
   }
+  // ---------- 自动旅程（见 J_HOLD 注释）：开屏播完（含被跳过）才武装，逐页翻完整条 U ----------
+  if (AUTO_PLAY && !jFired) {
+    if (intro.done && jDoneAt === 0) jDoneAt = performance.now();
+    if (!jAuto && intro.done) {
+      // 开屏被跳过时那一翻可能还在飞、人可能已经翻到第 2/3 页：滚动在旅程某页落稳（4s 窗口内）
+      // 就从那页接着播；窗口过了还没落稳（访客自己在连续翻、或停在两页之间）就视为接管，不再自动
+      const list = stops();
+      for (let i = 0; i <= 3; i++) {
+        if (Math.abs(pos - list[i]) < 2 && Math.abs(scroll.target - list[i]) < 2) {
+          jAuto = true;
+          jStep = i;
+          jWait = 0;
+          jStall = 0;
+          break;
+        }
+      }
+      if (!jAuto && jDoneAt > 0 && performance.now() - jDoneAt > J_ARM_WAIT * 1000) jFired = true;
+    }
+    if (jAuto) {
+      const list = stops();
+      const goal = list[Math.min(jStep, list.length - 1)];
+      // 目标漂移检测：用户翻了一页（滚轮/键盘跳到某个停靠点）不算取消——从翻到的那页接着播，
+      // 把这条 U 播完（踩过：一翻就永久取消，访客点一下就定格在「看见一个人」再也不动）；
+      // 只有真的离开旅程（拖画面跟手、导航去后面几幕、翻出旅程范围）才交给用户
+      if (Math.abs(scroll.target - goal) > 2) {
+        const ni = list.findIndex((p, i) => i <= 3 && Math.abs(p - scroll.target) < 2);
+        if (ni >= 0) {
+          jStep = ni;
+          jWait = 0;
+          jStall = 0;
+        } else {
+          cancelJourney();
+        }
+      }
+      // 到站判定用闭区间（±2px）：补间一步能跳几百 px，不能用「某帧落在窗口内」检测
+      else if (Math.abs(pos - goal) < 2) {
+        jStall = 0;
+        jWait += dt;
+        if (jWait >= (jStep === 0 ? J_HOLD : jStep === 3 ? J_END_HOLD : J_PAGE_HOLD)) {
+          jWait = 0;
+          // 全貌之后是最后一翻：旅程末 → 个人页的接力（RELAY_DUR），到站后 01→02 的自动续播接手
+          if (jStep >= 3) { jAuto = false; jFired = true; scroll.goTo(list[4]); }
+          else { jStep += 1; scroll.goTo(list[jStep]); }
+        }
+      } else {
+        jWait = 0; // 还在翻的路上
+        jStall += dt;
+        // 看门狗：翻页途中被什么卡住（比如翻页中点一下让 endDrag 吸去了半途又没走）——重新发车去这一拍的目标
+        if (jStall >= J_STALL) { jStall = 0; scroll.goTo(goal); }
+      }
+    }
+  }
   // ?e2e：验收诊断钩子（不影响 AUTO_PLAY 的判断条件——?debug/?at 才关续播）
   if (q.has('e2e')) (globalThis as unknown as { __auto: unknown }).__auto = {
     on: AUTO_PLAY, armed: autoArmed, fired: autoFired, elapsed: autoElapsed, prev: autoPrevPos,
     diveArmed, diveFired, diveElapsed,
+    jAuto, jStep, jWait, jStall, jDoneAt, jFired,
     pos, personStop: stops()[4], arrived: Math.abs(pos - stops()[4]) < 2, r, layersTime, y: scrollY,
   };
 
@@ -664,6 +746,12 @@ function frame() {
     }
     const brandCaps = Math.round(clamp01((brandBeat - 0.8) / 0.2) * 100) / 100;
     if (brandCaps !== brandType.capsOn) { brandType.capsOn = brandCaps; brandCapsEl.style.opacity = String(brandCaps); }
+    // 收口节拍：英文小字落定（beat 1.0）停半拍 → 钩子 → 再半拍 → 按钮（墙钟继续走，beat 可以超过 1）
+    const bb = brandType.started ? brandType.acc / 1.7 : 0;
+    const brandHook = Math.round(clamp01((bb - 1) / 0.25) * 100) / 100;
+    if (brandHook !== brandType.hookOn) { brandType.hookOn = brandHook; brandHookEl.style.opacity = String(brandHook); }
+    const brandCta = Math.round(clamp01((bb - 1.15) / 0.25) * 100) / 100;
+    if (brandCta !== brandType.ctaOn) { brandType.ctaOn = brandCta; brandCtaEl.style.opacity = String(brandCta); }
   } else if (!copyHidden) {
     copyHidden = true;
     copyEls.forEach((el) => { el.style.setProperty('--o', '0'); el.style.visibility = 'hidden'; });
@@ -676,7 +764,10 @@ function frame() {
     navEls.forEach((a, i) => a.classList.toggle('on', i === navOn));
   }
 
-  const hint = Math.max(1 - smoothstep(0, 0.03, sg.journey), pos >= J ? hintFade(tl) * smoothstep(FLY_END, 1, r) : 0);
+  // 旅程第 1 页的「往下滚」只在不自动旅程时出现（这一趟会自己出发，提示就成了噪音；被取消后照旧显示）
+  const hint =
+    Math.max((1 - smoothstep(0, 0.03, sg.journey)) * (AUTO_PLAY && jAuto ? 0 : 1),
+      pos >= J ? hintFade(tl) * smoothstep(FLY_END, 1, r) : 0);
   // 地球页的提示只在不自动俯冲时出现（这一趟会自己出发，提示「往下滚」就成了噪音；拖过地球、
   // 降级模式这些手动路径照旧显示）
   const hint2 = smoothstep(0.985, 1, tl) * (1 - smoothstep(0, 0.06, m)) * (AUTO_PLAY && !diveFired ? 0 : 1);
@@ -706,6 +797,39 @@ function frame() {
 frame();
 
 document.addEventListener('visibilitychange', () => { clock.getDelta(); });
+
+// 留资纸卡：品牌墙按钮翻出这张卡；iframe 懒加载（首开才落 src，落地页不白白拉飞书）；
+// 遮罩、×、Esc 都能关；开合只切类，动画交给 CSS（reduced-motion 时 CSS 已退化成淡入淡出）
+const partnerEl = document.getElementById('partner');
+const partnerBtn = document.getElementById('partnerBtn');
+const partnerClose = document.getElementById('partnerClose');
+if (partnerEl && partnerBtn && partnerClose) {
+  const partnerFrame = partnerEl.querySelector<HTMLIFrameElement>('iframe');
+  const veil = partnerEl.querySelector<HTMLElement>('.veil');
+  let partnerOpen = false;
+  let partnerTimer = 0;
+  const setPartner = (v: boolean) => {
+    if (v === partnerOpen) return;
+    partnerOpen = v;
+    clearTimeout(partnerTimer);
+    if (v) {
+      if (partnerFrame && !partnerFrame.getAttribute('src') && partnerFrame.dataset.src) {
+        partnerFrame.src = partnerFrame.dataset.src;
+      }
+      partnerEl.hidden = false;
+      requestAnimationFrame(() => requestAnimationFrame(() => partnerEl.classList.add('on')));
+      partnerClose.focus();
+    } else {
+      partnerEl.classList.remove('on');
+      partnerTimer = window.setTimeout(() => { partnerEl.hidden = true; }, reduced ? 0 : 480);
+      partnerBtn.focus();
+    }
+  };
+  partnerBtn.addEventListener('click', () => setPartner(true));
+  partnerClose.addEventListener('click', () => setPartner(false));
+  veil?.addEventListener('click', () => setPartner(false));
+  addEventListener('keydown', (e) => { if (e.key === 'Escape' && partnerOpen) setPartner(false); });
+}
 
 if (debug) {
   (globalThis as unknown as { __dbg: unknown }).__dbg = {

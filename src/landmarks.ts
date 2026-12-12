@@ -21,6 +21,9 @@ const C = {
   glass: '#b4c6de', glassL: '#c3d3e8',
   redWall: '#b4392e', redDark: '#8f2a22', roofY: '#e3aa2e', roofD: '#3e4756',
   gold: '#d2a63c', magenta: '#b23a4e',
+  hill: '#b3c19a',   // 山体（N 南山塔的南山）
+  lionFace: '#e8b04a', // 醒狮头：比金更橙的狮金色
+  wood: '#c98f56',   // 洪崖洞的吊脚楼木色
 };
 
 // ---- 窗格贴图：4 开间 × 4 层一块，可平铺。墙格纯白（让顶点色透出来），窗是深玻璃；
@@ -394,6 +397,278 @@ const BUILDERS: Record<string, () => THREE.BufferGeometry> = {
     cyl(p, 0.95, 1.1, 4.6, 0, 0.3, 0, 28, C.glassL, 1);
     dome(p, 0.95, 0, 4.9, 0, C.glassL);
     cyl(p, 0.03, 0.1, 1.2, 0, 5.85, 0, 8, C.steel);
+    return merge(p);
+  },
+  // 郑州二七纪念塔：两座八角塔身连成一体、三层连廊相接，红砖白缝、塔顶金星
+  erqi() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 2.3, h: 0.35, d: 1.1, color: C.stone });
+    for (const sx of [-0.55, 0.55]) {
+      cyl(p, 0.3, 0.36, 5.2, sx, 0.35, 0, 8, C.redWall, 1);
+      for (let k = 0; k < 4; k++) cyl(p, 0.35, 0.35, 0.09, sx, 0.95 + k * 1.15, 0, 8, C.marble);
+      cone(p, 0.34, 0.75, sx, 5.55, 0, 8, C.roofD);
+      sphere(p, 0.075, sx, 6.35, 0, C.gold);
+    }
+    for (let k = 0; k < 3; k++) box(p, { w: 0.85, h: 0.3, d: 0.55, y: 1.45 + k * 1.15, color: C.redWall, win: 1, bay: 0.3, floor: 0.3 });
+    return merge(p);
+  },
+  // 东莞·篮球城市：石座上一颗金色篮球，两道接缝环
+  basket() {
+    const p: THREE.BufferGeometry[] = [];
+    cyl(p, 0.55, 0.85, 0.9, 0, 0, 0, 16, C.stone);
+    cyl(p, 0.62, 0.62, 0.1, 0, 0.9, 0, 16, C.marble);
+    sphere(p, 1.15, 0, 2.6, 0, C.gold);
+    const seam = (rx: number) => {
+      const g = new THREE.TorusGeometry(1.17, 0.028, 8, 48);
+      g.rotateX(Math.PI / 2 + rx);
+      g.translate(0, 2.6, 0);
+      zeroUV(g); tag(g, C.darkSteel);
+      p.push(g);
+    };
+    seam(0); seam(Math.PI / 2);
+    return merge(p);
+  },
+  // 佛山·叠滘龙舟：石座上一条龙舟——金龙头、红船身、五桨手齐划、船尾金尾鳍
+  dragonboat() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 3.6, h: 0.7, d: 1.3, color: C.stone });
+    box(p, { w: 2.9, h: 0.62, d: 0.68, y: 0.7, color: C.redWall });
+    box(p, { w: 2.9, h: 0.08, d: 0.72, y: 1.01, color: C.gold });
+    const bow = new THREE.BoxGeometry(0.6, 0.55, 0.55);
+    bow.rotateZ(0.55);
+    bow.translate(1.6, 1.05, 0);
+    zeroUV(bow); tag(bow, C.redWall);
+    p.push(bow);
+    const neck = new THREE.BoxGeometry(0.22, 0.62, 0.26);
+    neck.rotateZ(0.35);
+    neck.translate(1.9, 1.6, 0);
+    zeroUV(neck); tag(neck, C.gold);
+    p.push(neck);
+    box(p, { w: 0.42, h: 0.3, d: 0.34, x: 2.08, y: 1.9, color: C.gold });
+    box(p, { w: 0.24, h: 0.13, d: 0.24, x: 2.27, y: 1.83, color: C.marble });
+    for (const sz of [-0.11, 0.11]) {
+      const horn = new THREE.ConeGeometry(0.06, 0.26, 6);
+      horn.rotateZ(-0.4);
+      horn.translate(2.0, 2.15, sz);
+      zeroUV(horn); tag(horn, C.marble);
+      p.push(horn);
+    }
+    const tail = new THREE.ConeGeometry(0.17, 0.6, 4);
+    tail.rotateZ(-0.5);
+    tail.translate(-1.7, 1.3, 0);
+    zeroUV(tail); tag(tail, C.gold);
+    p.push(tail);
+    for (let i = 0; i < 5; i++) {
+      const x = -1.0 + i * 0.38;
+      sphere(p, 0.13, x, 1.15, 0, C.white);
+      const oar = new THREE.BoxGeometry(0.05, 0.6, 0.05);
+      oar.rotateZ(0.55);
+      oar.translate(x + 0.12, 1.0, 0.34);
+      zeroUV(oar); tag(oar, C.wood);
+      p.push(oar);
+    }
+    cyl(p, 0.14, 0.14, 0.2, 0.95, 1.12, 0, 12, C.gold);
+    sphere(p, 0.14, 0.95, 1.32, 0, C.redWall);
+    return merge(p);
+  },
+  // 大连·城堡酒店：石砌主楼 + 四座锥顶塔楼 + 女儿墙垛口
+  castle() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 3.2, h: 0.5, d: 2.2, color: C.stone });
+    box(p, { w: 2.0, h: 3.0, d: 1.3, y: 0.5, color: C.white, win: 1, bay: 0.3, floor: 0.36 });
+    cyl(p, 0.44, 0.5, 2.6, -1.15, 0.5, 0.5, 12, C.stone, 1);
+    cone(p, 0.6, 0.85, -1.15, 3.1, 0.5, 12, C.roofD);
+    cyl(p, 0.44, 0.5, 2.6, 1.15, 0.5, 0.5, 12, C.stone, 1);
+    cone(p, 0.6, 0.85, 1.15, 3.1, 0.5, 12, C.roofD);
+    cyl(p, 0.5, 0.55, 3.6, 0, 0.5, -0.5, 12, C.stone, 1);
+    cone(p, 0.66, 1.0, 0, 4.1, -0.5, 12, C.roofD);
+    for (let i = 0; i < 5; i++) box(p, { w: 0.22, h: 0.22, d: 0.22, x: -0.8 + i * 0.4, y: 3.5, z: 0.6, color: C.stone });
+    return merge(p);
+  },
+  // 新加坡滨海湾金沙：三座收分玻璃塔顶着一条船形空中平台
+  mbs() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 4.2, h: 0.3, d: 1.7, color: C.stone });
+    for (const [x, w] of [[-1.25, 0.8], [0, 0.9], [1.25, 0.8]] as [number, number][]) {
+      box(p, { w, h: 7.6, d: w, x, y: 0.3, taper: 0.82, segs: 4, color: C.glass, win: 1, bay: 0.22, floor: 0.24 });
+    }
+    box(p, { w: 4.9, h: 0.42, d: 1.5, y: 7.9, color: C.white });
+    box(p, { w: 4.6, h: 0.1, d: 0.35, y: 8.32, z: 0.55, color: C.glassL });
+    return merge(p);
+  },
+  // 首尔 N 南山塔：一座绿色小山托着白塔身、六棱观景舱与天线
+  nseoul() {
+    const p: THREE.BufferGeometry[] = [];
+    cone(p, 2.5, 1.7, 0, 0, 0, 26, C.hill);
+    cyl(p, 0.32, 0.46, 4.4, 0, 1.55, 0, 16, C.white, 1);
+    cyl(p, 0.88, 0.7, 0.62, 0, 5.95, 0, 6, C.glassL);
+    cyl(p, 0.5, 0.66, 0.4, 0, 6.57, 0, 6, C.white);
+    cyl(p, 0.05, 0.12, 2.3, 0, 6.97, 0, 8, C.steel);
+    for (let k = 0; k < 2; k++) cyl(p, 0.075, 0.075, 0.28, 0, 7.5 + k * 0.62, 0, 8, C.redWall);
+    return merge(p);
+  },
+  // 纽约帝国大厦：五段节节退台的艺术装饰塔 + 桅杆
+  empire() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 3.2, h: 0.4, d: 2.5, color: C.concrete });
+    box(p, { w: 2.3, h: 2.1, d: 1.8, y: 0.4, color: C.silver, win: 1 });
+    box(p, { w: 1.75, h: 2.3, d: 1.4, y: 2.5, color: C.silver, win: 1 });
+    box(p, { w: 1.2, h: 2.2, d: 0.95, y: 4.8, color: C.silver, win: 1 });
+    box(p, { w: 0.75, h: 1.5, d: 0.6, y: 7.0, color: C.steel, win: 1, bay: 0.18, floor: 0.2 });
+    box(p, { w: 0.45, h: 1.1, d: 0.4, y: 8.5, color: C.steel });
+    cyl(p, 0.05, 0.12, 2.0, 0, 9.6, 0, 8, C.steel);
+    return merge(p);
+  },
+  // 悉尼歌剧院：白石台座上两组贝壳风帆
+  opera() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 4.0, h: 0.55, d: 2.4, color: C.marble });
+    box(p, { w: 3.6, h: 0.16, d: 2.0, y: 0.55, color: C.stone });
+    const sail = (r: number, h: number, x: number, z: number, lean: number) => {
+      const g = new THREE.ConeGeometry(r, h, 4);
+      g.rotateY(Math.PI / 4);
+      g.scale(0.55, 1, 1);
+      g.rotateZ(lean);
+      g.translate(x, 0.71 + h / 2, z);
+      zeroUV(g); tag(g, C.white);
+      p.push(g);
+    };
+    sail(1.15, 3.4, -0.75, 0.25, -0.16);
+    sail(0.95, 2.7, 0.1, 0.3, -0.2);
+    sail(0.8, 2.1, 0.75, 0.35, -0.24);
+    sail(0.75, 1.9, -0.35, -0.5, -0.3);
+    sail(0.6, 1.4, 0.35, -0.55, -0.34);
+    return merge(p);
+  },
+  // 墨尔本尤里卡塔：细长的蓝玻璃板楼，顶部一道金色皇冠与白条
+  eureka() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 2.2, h: 0.3, d: 1.7, color: C.concrete });
+    box(p, { w: 1.05, h: 7.2, d: 0.95, y: 0.3, taper: 0.93, segs: 10, color: C.glass, win: 1, bay: 0.2, floor: 0.22 });
+    box(p, { w: 1.1, h: 0.55, d: 1.0, y: 7.5, color: C.gold });
+    box(p, { w: 1.1, h: 0.12, d: 1.0, y: 8.05, color: C.white });
+    box(p, { w: 1.02, h: 0.9, d: 0.92, y: 8.17, color: C.glass, win: 1, bay: 0.2, floor: 0.22 });
+    box(p, { w: 1.12, h: 0.28, d: 1.0, y: 9.07, color: C.white });
+    return merge(p);
+  },
+  // 柏林勃兰登堡门：六根石柱承着横梁，顶上一尊金色四马战车
+  brandenburg() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 3.8, h: 0.25, d: 1.15, color: C.stone });
+    for (let i = 0; i < 6; i++) {
+      const x = -1.25 + i * 0.5;
+      cyl(p, 0.13, 0.15, 2.7, x, 0.25, 0, 10, C.stone);
+      box(p, { w: 0.3, h: 0.25, d: 0.5, x, y: 2.95, color: C.stone });
+    }
+    box(p, { w: 3.7, h: 0.42, d: 1.0, y: 2.6, color: C.marble });
+    box(p, { w: 3.5, h: 0.28, d: 0.9, y: 3.02, color: C.stone });
+    box(p, { w: 3.0, h: 0.2, d: 0.85, y: 3.3, color: C.marble });
+    for (let i = 0; i < 4; i++) box(p, { w: 0.16, h: 0.4, d: 0.1, x: -0.42 + i * 0.28, y: 3.5, z: -0.18, color: C.gold });
+    box(p, { w: 0.42, h: 0.3, d: 0.26, y: 3.55, z: 0.12, color: C.gold });
+    sphere(p, 0.09, 0, 3.95, 0.12, C.gold);
+    cyl(p, 0.012, 0.02, 0.5, 0, 4.0, 0.12, 6, C.gold);
+    return merge(p);
+  },
+  // 深圳平安金融中心：八棱强收分的玻璃巨塔，直指天际的尖冠
+  pingan() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 2.1, h: 0.3, d: 2.1, color: C.concrete });
+    box(p, { w: 1.15, h: 8.8, d: 1.15, y: 0.3, taper: 0.55, segs: 8, color: C.glass, win: 1, bay: 0.2, floor: 0.22 });
+    cyl(p, 0.06, 0.16, 1.0, 0, 9.1, 0, 8, C.steel);
+    return merge(p);
+  },
+  // 重庆洪崖洞：崖壁上层层叠起的吊脚楼群，木色楼身、深色坡顶
+  hongya() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 2.7, h: 0.4, d: 1.9, color: C.stone });
+    const widths = [2.2, 1.85, 1.5, 1.15];
+    widths.forEach((w, k) => {
+      const y = 0.4 + k * 0.8;
+      box(p, { w, h: 0.8, d: 1.5 - k * 0.18, y, color: C.wood, win: 1, bay: 0.26, floor: 0.3 });
+      cone(p, w * 0.64, 0.42, 0, y + 0.4, 0, 4, C.roofD, 1, 1, Math.PI / 4);
+    });
+    return merge(p);
+  },
+  // 天津之眼：永乐桥上的一枚摩天轮——桥面、A 形支架、轮辐与轿厢
+  tianjinEye() {
+    const p: THREE.BufferGeometry[] = [];
+    cyl(p, 0.18, 0.24, 0.75, -1.2, 0, 0, 12, C.stone);
+    cyl(p, 0.18, 0.24, 0.75, 1.2, 0, 0, 12, C.stone);
+    box(p, { w: 3.4, h: 0.28, d: 0.6, y: 0.75, color: C.concrete });
+    for (const sx of [-0.35, 0.35]) {
+      const g = new THREE.CylinderGeometry(0.06, 0.08, 1.55, 8);
+      g.rotateZ(sx > 0 ? -0.42 : 0.42);
+      g.translate(sx, 1.65, 0);
+      zeroUV(g); tag(g, C.steel);
+      p.push(g);
+    }
+    const wheel = new THREE.TorusGeometry(1.15, 0.05, 8, 44);
+    wheel.translate(0, 2.45, 0);
+    zeroUV(wheel); tag(wheel, C.darkSteel);
+    p.push(wheel);
+    for (let i = 0; i < 8; i++) {
+      const g = new THREE.BoxGeometry(0.05, 2.2, 0.05);
+      g.rotateZ((i * Math.PI) / 4);
+      g.translate(0, 2.45, 0);
+      zeroUV(g); tag(g, C.steel);
+      p.push(g);
+      const a = (i * Math.PI) / 4;
+      sphere(p, 0.09, Math.cos(a) * 1.15, 2.45 + Math.sin(a) * 1.15, 0.16, C.magenta);
+    }
+    sphere(p, 0.13, 0, 2.45, 0, C.gold);
+    return merge(p);
+  },
+  // 合肥「人造太阳」：全超导托卡马克装置——石座钢架托着一枚金色聚变环
+  fusion() {
+    const p: THREE.BufferGeometry[] = [];
+    cyl(p, 0.95, 1.1, 0.5, 0, 0, 0, 20, C.stone);
+    for (const sx of [-0.62, 0.62]) {
+      cyl(p, 0.06, 0.09, 1.5, sx, 0.5, 0, 8, C.steel);
+    }
+    const torus = new THREE.TorusGeometry(0.78, 0.24, 14, 44);
+    torus.translate(0, 2.0, 0);
+    zeroUV(torus); tag(torus, C.gold);
+    p.push(torus);
+    sphere(p, 0.4, 0, 2.0, 0, C.lionFace);
+    return merge(p);
+  },
+  // 成都 IFS 爬墙熊猫：玻璃幕墙上一只向上爬的大熊猫
+  panda() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 1.8, h: 3.4, d: 0.16, y: 1.7, color: C.glassL });
+    const body = new THREE.SphereGeometry(0.5, 24, 18);
+    body.scale(1, 1.25, 0.72);
+    body.translate(0, 1.35, 0.22);
+    zeroUV(body); tag(body, C.white);
+    p.push(body);
+    sphere(p, 0.34, 0, 2.25, 0.26, C.white);
+    for (const sx of [-0.22, 0.22]) sphere(p, 0.1, sx, 2.52, 0.2, C.darkSteel);
+    for (const sx of [-0.13, 0.13]) sphere(p, 0.07, sx, 2.3, 0.55, C.darkSteel);
+    sphere(p, 0.05, 0, 2.17, 0.6, C.darkSteel);
+    for (const sx of [-0.38, 0.38]) {
+      const g = new THREE.CylinderGeometry(0.1, 0.12, 0.8, 10);
+      g.rotateZ(sx > 0 ? -0.55 : 0.55);
+      g.translate(sx, 2.05, 0.24);
+      zeroUV(g); tag(g, C.darkSteel);
+      p.push(g);
+    }
+    for (const sx of [-0.3, 0.3]) {
+      const g = new THREE.SphereGeometry(0.16, 14, 12);
+      g.scale(1, 1.4, 0.8);
+      g.translate(sx, 0.72, 0.26);
+      zeroUV(g); tag(g, C.darkSteel);
+      p.push(g);
+    }
+    return merge(p);
+  },
+  // 长沙 IFS：两座收分塔楼，高塔顶上蹲着那尊金色雕塑
+  ifs() {
+    const p: THREE.BufferGeometry[] = [];
+    box(p, { w: 2.9, h: 0.3, d: 1.7, color: C.concrete });
+    box(p, { w: 0.8, h: 5.4, d: 0.8, x: -0.6, y: 0.3, taper: 0.8, segs: 4, color: C.glass, win: 1, bay: 0.22, floor: 0.24 });
+    box(p, { w: 0.8, h: 4.5, d: 0.8, x: 0.6, y: 0.3, taper: 0.8, segs: 4, color: C.glass, win: 1, bay: 0.22, floor: 0.24 });
+    sphere(p, 0.32, -0.6, 6.0, 0, C.gold);
+    sphere(p, 0.17, -0.44, 6.28, 0.06, C.gold);
     return merge(p);
   },
 };

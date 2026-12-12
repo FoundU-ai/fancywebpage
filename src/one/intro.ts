@@ -1,8 +1,8 @@
 import gsap from 'gsap';
 
 // 开屏：一段迪士尼/皮克斯式的小品（学 ExplorNeo「开场是一条有节奏的时间轴」，但访客随时可以打断跳过）——
-//   空纸上一颗橙色光标先闪 → 打字机打出 Found → U 从地面线下「钻」出来弹一下（挤压拉伸、过头、落地一压、回正）
-//   → 在 U 的位置上轮播它的三个含义 Unlock / Unique / You（像地鼠一样从地面线下钻出来、缩回去）
+//   空纸上一颗橙色光标先闪 → 打字机打出 Found → U 居中「钻」出来弹一下（挤压拉伸、过头、落地一压、回正）
+//   → 地面线长出来，在 U 的位上轮播它的三个含义 Unlock / Unique / You（像地鼠一样从地面线下钻出来、缩回去）
 //   → U 回来、整行齐跳一下 → 整层纸揭走，露出底下的旅程第一页（journey 的星图淡入等揭走才开始，见 main.ts）。
 // 只给真实访客播：?debug/?at/?t/?e2e、reduced-motion 都不播（验收与降级不被打扰）；?intro=1 在 debug 下强制播。
 // 全部拍子集中在 T 一张表里，调节奏只动它；地鼠的钻出 = 起伸（拉伸）→ 过头一点 → 落地一压 → 回正，
@@ -18,7 +18,6 @@ const T = {
   typeGap: 0.1, // 打字节奏
   typePop: 0.16, // 每个字落定
   breath: 0.28, // Found 打完、U 起跳前的屏息
-  line: 0.2, // 地面线从中间长出来
   up: 0.26, // 钻出（冲到过头）
   land: 0.09, // 落地一压
   settle: 0.14, // 回正
@@ -94,6 +93,7 @@ if (ready) {
   slotEl!.appendChild(ground);
 
   let uWidth = '0.72em';
+  let maxW = '2.8em';
   const measure = () => {
     const fs = parseFloat(getComputedStyle(markEl!).fontSize) || 100;
     const w = (s: string) => {
@@ -101,8 +101,9 @@ if (ready) {
       return `${((meas.offsetWidth + 2) / fs).toFixed(3)}em`;
     };
     uWidth = w('U');
-    // 轮播期间槽位固定为最宽词的宽度：Found 不挪窝，字都从同一条地面线下钻出来
-    slotEl!.style.width = w('Unique');
+    maxW = w('Unique');
+    // 槽位先收在 U 的宽度（FoundU 居中亮相）；轮播开始时才放宽到最宽词，地面线跟着一起长出来
+    slotEl!.style.width = uWidth;
   };
 
   const tl = gsap.timeline({ paused: true });
@@ -137,21 +138,25 @@ if (ready) {
   });
   t = T.lead + (FOUND.length - 1) * T.typeGap + T.typePop + T.breath;
 
-  // 地面线从中间长出来，U 在它长完之前就起跳（动作压着节拍，不等人）；U 出来，光标退场——
+  // U 先居中钻出（此时地面线还没长出来，FoundU 不偏不倚）；U 出来，光标退场——
   // 光标趁这一下搬进槽位（从此贴在行尾，揭幕前 U 归位后它就是「FoundU_」后面那颗闪烁的竖线）
-  const tLine = t;
-  const tPop = tLine + T.line * 0.55;
-  tl.fromTo(ground, { scaleX: 0 }, { scaleX: 1, duration: T.line, ease: 'power2.out' }, tLine);
+  const tPop = t;
   tl.add(() => slotEl!.appendChild(caretEl!), tPop);
-  tl.to(caretEl!, { autoAlpha: 0, duration: 0.18, ease: 'none' }, tLine + 0.12);
+  tl.to(caretEl!, { autoAlpha: 0, duration: 0.18, ease: 'none' }, tPop + 0.12);
   t = popAt(tPop) + T.firstHold;
 
-  // 轮播三个含义：缩回去 → 换词 → 钻出来 → 停一停
-  for (const word of MEANINGS) {
+  // 轮播三个含义：缩回去 → 换词 → 钻出来 → 停一停。
+  // 第一轮缩回去的时候槽位才放宽到最宽词，地面线也在这时跟着第一个词一起长出来
+  MEANINGS.forEach((word, i) => {
     const afterDuck = duckAt(t);
+    if (i === 0) {
+      const grow = afterDuck - t + T.up; // 线与槽位在 U 缩下、新词钻出的这段时间里长到位
+      tl.to(slotEl!, { width: maxW, duration: grow, ease: 'power2.out' }, t);
+      tl.fromTo(ground, { scaleX: 0 }, { scaleX: 1, duration: grow, ease: 'power2.out' }, t);
+    }
     tl.add(() => { moleEl!.textContent = word; }, afterDuck - 0.02);
     t = popAt(afterDuck) + T.hold;
-  }
+  });
 
   // U 回来（品牌归位）、线收短贴住 FoundU、光标回到行尾接着闪
   const backDuck = duckAt(t);

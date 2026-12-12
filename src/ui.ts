@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { CityView } from './cities';
+import type { City } from './data';
 
 // DOM 层：城市标签（每帧从 3D 投影到屏幕）、胶囊卡片、pill 开关。
 export class UI {
@@ -14,7 +15,7 @@ export class UI {
     views.forEach((v, i) => {
       const el = document.createElement('div');
       el.className = 'lbl';
-      el.innerHTML = `<b>${v.data.name}</b><i class="c">${fmt(v.data.candidates)}</i><i>${fmt(v.data.enterprises)}</i>`;
+      el.innerHTML = `<b>${v.data.name}</b><i class="c">${fmt(v.data.stats.candidates)}</i>`;
       el.addEventListener('click', (e) => { e.stopPropagation(); this.onPickCity?.(i); });
       el.addEventListener('pointerenter', () => this.onHoverCity?.(i));
       el.addEventListener('pointerleave', () => this.onHoverCity?.(-1));
@@ -46,15 +47,55 @@ export class UI {
     this.placePill(id);
   }
 
-  openPanel(city: import('./data').City) {
+  // 真实统计面板（2026-12-11 全库口径）：占比条形图 + 硬实力计数 + TOP 行业 + 名企来源。
+  // 口径纪律：无效人群不进分母——名校/名企按已标注人群，80+ 按 70+ 人群，AI 档位按已评级人群；
+  // 样本太薄或为 0 的指标整条不画，不给小城市凑难看的 0%
+  openPanel(city: City) {
     const p = this.panel;
     p.querySelector('.panel-head .cn')!.textContent = city.name;
     p.querySelector('.panel-head .en')!.textContent = city.en;
-    p.querySelector('.stat.cand b')!.textContent = fmt(city.candidates);
-    p.querySelector('.stat.ent b')!.textContent = fmt(city.enterprises);
-    const rows = p.querySelectorAll('.chips .row');
-    rows[0].innerHTML = city.directions.map((d) => `<span class="tag">${d}</span>`).join('');
-    rows[1].innerHTML = city.industries.map((d) => `<span class="tag">${d}</span>`).join('');
+    const st = city.stats;
+    p.querySelector('.stat.cand b')!.textContent = fmt(st.candidates);
+    p.querySelector('.stat.ent b')!.textContent = String(st.avg);
+
+    // 候选人画像
+    const hiPct = st.s70plus > 0 ? Math.round((st.s80plus / st.s70plus) * 100) : 0;
+    const aiPlus = st.ai.total > 0 ? Math.round(((st.ai.l3 + st.ai.l4) / st.ai.total) * 100) : 0;
+    const bars: [string, number, string][] = [];
+    if (st.schoolPct > 0) bars.push(['名校背景', st.schoolPct, 'QS 前 100 / 985 / 211 / 双一流等，按已标注学校人群']);
+    if (st.companyPct > 0) bars.push(['名企背景', st.companyPct, '大厂 / 独角兽 / 世界 500 强 / 上市公司，按已标注任职公司人群']);
+    if (st.s70plus >= 5 && st.s80plus > 0) bars.push(['80+ 高分', hiPct, '80 分及以上人数 ÷ 70 分及以上人数']);
+    if (st.ai.total >= 2 && st.ai.l3 + st.ai.l4 > 0) bars.push(['AI 能力 L3+', aiPlus, `AI 能力评级 L3 及以上占已评级 ${st.ai.total} 人`]);
+    const barHtml = bars.map(([k, v, tip]) =>
+      `<div class="bar" title="${tip}"><span class="k">${k}</span><span class="track"><i style="width:${Math.min(100, v)}%"></i></span><b class="en it">${Math.round(v)}%</b></div>`,
+    ).join('');
+    const profile = p.querySelector<HTMLElement>('[data-sec="profile"]')!;
+    profile.querySelector('.p-rows')!.innerHTML = barHtml;
+    profile.hidden = bars.length === 0;
+
+    // 硬实力计数
+    const badges: [string, number][] = (
+      [['大厂', st.bigTech], ['独角兽', st.unicorn], ['世界500强', st.f500], ['上市公司', st.listed]] as [string, number][]
+    ).filter(([, n]) => n > 0);
+    const badgeEl = p.querySelector<HTMLElement>('[data-sec="badges"]')!;
+    badgeEl.innerHTML = badges.map(([k, n]) => `<span>${k}<b class="en it">${n}</b></span>`).join('');
+    badgeEl.hidden = badges.length === 0;
+
+    // TOP 行业
+    const indEl = p.querySelector<HTMLElement>('[data-sec="industry"]')!;
+    const maxInd = st.industries[0]?.[1] ?? 1;
+    indEl.querySelector('.p-rows')!.innerHTML = st.industries.map(([k, n]) =>
+      `<div class="bar" title="${k} ${n} 人"><span class="k">${k}</span><span class="track"><i style="width:${Math.max(6, Math.round((n / maxInd) * 100))}%"></i></span><b class="en it">${n}</b></div>`,
+    ).join('');
+    indEl.hidden = st.industries.length === 0;
+
+    // 名企来源
+    const compEl = p.querySelector<HTMLElement>('[data-sec="companies"]')!;
+    compEl.querySelector('.row')!.innerHTML = st.companies.map(([k, n]) =>
+      `<span class="tag">${k}${n > 1 ? `<i>${n}</i>` : ''}</span>`,
+    ).join('');
+    compEl.hidden = st.companies.length === 0;
+
     p.querySelector('.note')!.textContent = city.note;
     p.classList.add('open');
     p.setAttribute('aria-hidden', 'false');
@@ -82,7 +123,7 @@ export class UI {
         behind: this.tmp.z > 1,
         x: (this.tmp.x + 1) * 0.5 * w,
         y: (1 - this.tmp.y) * 0.5 * h,
-        cand: v.data.candidates,
+        cand: v.data.stats.candidates,
       };
     });
 

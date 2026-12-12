@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { SLAB_DEPTH } from './geo';
 import { buildGround, pickStreet, riverPointAt, type Ground } from './ground';
 import { buildLandmarks, LANDMARK_SPOTS, getWinTexture, scaleBoxUV, zeroUV } from './landmarks';
+import { buildCountrySlab } from './overseas';
 import type { City } from './data';
 
 export const COLOR_CAND_A = new THREE.Color('#f46213');
@@ -19,8 +20,8 @@ export const ENT_PALETTE = {
 } as const;
 export const COLOR_ENT = new THREE.Color(ENT_PALETTE.side);
 
-const MAX_C = 2240;
-const MAX_E = 118;
+const MAX_C = 505;  // 真实库单城最多：北京
+const MAX_E = 119;  // 真实库单城名企背景最多：北京
 
 /** 深入城市后才会看到的街区：街道地面、街廓楼群、树木、车流、地标（首次靠近时才构建） */
 export interface CityScene {
@@ -71,15 +72,15 @@ function rng(seed: number) {
   };
 }
 
-export const colHeight = (c: City) => 3.2 + Math.sqrt(c.candidates / MAX_C) * 6.4;
-const hitRadius = (c: City) => 1.2 + Math.sqrt(c.candidates / MAX_C) * 1.3;
+export const colHeight = (c: City) => 3.2 + Math.sqrt(c.stats.candidates / MAX_C) * 6.4;
+const hitRadius = (c: City) => 1.2 + Math.sqrt(c.stats.candidates / MAX_C) * 1.3;
 
 /**
  * 相邻城市在地图上只差零点几个单位（深圳-香港、上海-苏州），
  * 做一轮轻量互斥排布让每座城的集群与拾取区互不重叠；大城市基本不动，小城市让路。
  */
 export function layoutCities(cities: City[], project: (lng: number, lat: number) => { x: number; z: number }): { x: number; z: number }[] {
-  const pos = cities.map((c) => ({ ...project(c.lng, c.lat) }));
+  const pos = cities.map((c) => (c.at ? { ...c.at } : { ...project(c.lng, c.lat) }));
   const r = cities.map(hitRadius);
   for (let iter = 0; iter < 24; iter++) {
     for (let i = 0; i < cities.length; i++) {
@@ -92,7 +93,7 @@ export function layoutCities(cities: City[], project: (lng: number, lat: number)
         if (d >= min) continue;
         const push = (min - d);
         const ux = dx / d, uz = dz / d;
-        const wj = cities[i].candidates / (cities[i].candidates + cities[j].candidates); // j 让路的比例
+        const wj = cities[i].stats.candidates / (cities[i].stats.candidates + cities[j].stats.candidates); // j 让路的比例
         pos[i].x -= ux * push * (1 - wj); pos[i].z -= uz * push * (1 - wj);
         pos[j].x += ux * push * wj; pos[j].z += uz * push * wj;
       }
@@ -184,9 +185,10 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
   const z = at.z;
   const rand = rng(1000 + index * 7919);
 
-  // ---- 企业剪影：高低错落的微缩天际线 ----
-  const n = Math.min(15, Math.max(3, 3 + Math.round(city.enterprises / 10)));
-  const hScale = 0.55 + Math.sqrt(city.enterprises / MAX_E) * 1.2;
+  // 企业剪影：以该城名企背景人数定天际线的密度与高度（真实库口径）
+  const elite = city.stats.bigTech + city.stats.unicorn + city.stats.f500 + city.stats.listed;
+  const n = Math.min(15, Math.max(3, 3 + Math.round(elite / 8)));
+  const hScale = 0.55 + Math.sqrt(elite / MAX_E) * 1.2;
   const boxes: THREE.BufferGeometry[] = [];
   for (let i = 0; i < n; i++) {
     const r = i === 0 ? 0 : 0.52 * Math.sqrt(i + 0.5);
@@ -239,7 +241,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
   bldPivot.scale.y = 0.001;
 
   // ---- 城市脚下柔光基座圈（属于候选人一侧的视觉） ----
-  const ringR = 1.5 + Math.sqrt(city.candidates / MAX_C) * 2.1;
+  const ringR = 1.5 + Math.sqrt(city.stats.candidates / MAX_C) * 2.1;
   const ringMat = new THREE.MeshBasicMaterial({
     map: getRingTexture(),
     transparent: true,
@@ -251,9 +253,9 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
   ring.position.y = SLAB_DEPTH + 0.015;
 
   // ---- 候选人光点：环绕剪影升腾的橙黄微光人群 ----
-  const count = Math.min(230, Math.max(26, Math.round(city.candidates / 9)));
+  const count = Math.min(230, Math.max(26, Math.round(city.stats.candidates / 9)));
   const colH = colHeight(city);
-  const discR = 0.8 + Math.sqrt(city.candidates / MAX_C) * 1.75;
+  const discR = 0.8 + Math.sqrt(city.stats.candidates / MAX_C) * 1.75;
   const pos = new Float32Array(count * 3);
   const phase = new Float32Array(count);
   const size = new Float32Array(count);
@@ -314,8 +316,15 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
   ring.renderOrder = 2;
   root.add(ring, bldPivot, pts, hit);
 
-  // ---- 街区场景（懒构建）：第一次靠近这座城市时才生成，17 座城不必都常驻显存 ----
-  const R = 5.2 + Math.sqrt(city.candidates / MAX_C) * 3.8;
+  // ---- 街区场景（懒构建）：第一次靠近这座城市时才生成，不必都常驻显存 ----
+  // 海外城市不在大陆纸板上：整座城托在一块按国家轮廓剪出来的小纸形上（纽约=美国、
+  // 悉尼/墨尔本=澳大利亚……纸拼贴），街区圆盘按纸形尺寸收着放
+  let R = 5.2 + Math.sqrt(city.stats.candidates / MAX_C) * 3.8;
+  if (city.overseas && city.shape) {
+    const slab = buildCountrySlab(city.shape);
+    root.add(slab.group);
+    R = Math.min(R, slab.w * 0.38, slab.h * 0.38);
+  }
   let scene3d: CityScene | null = null;
   const buildScene = () => {
     if (scene3d) return;
@@ -429,6 +438,12 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     // 地标
     const lm = buildLandmarks(city.landmarks, bridge);
     lm.position.y = SLAB_DEPTH;
+    // 海外小纸形装不下常规落位（±2.8）：地标落位按街区尺寸整体收紧（高度不动，每帧只改 scale.y）
+    if (city.overseas) {
+      const ks = Math.min(1, R / 2.6);
+      lm.scale.x = ks;
+      lm.scale.z = ks;
+    }
     lm.visible = false;
     root.add(lm);
     const lmMats: THREE.MeshStandardMaterial[] = [];

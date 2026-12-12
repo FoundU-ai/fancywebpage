@@ -1,0 +1,4099 @@
+{
+  "meta": {
+    "generated_at": "2026-12-11",
+    "source": "talent_db.candidates（全库口径：deleted_at is null 且 merged_into 为空）",
+    "city_priority": "current_city_code > source_snapshot.城市 > 抽取现居 > desired_city_code",
+    "elite_school_rule": "school 字典 is_elite（QS前100 / 985 / 211 / 双一流 / 港八大），按 school_id 或校名匹配",
+    "elite_company_rule": "公司字典 tags 含 顶级大厂/大厂/独角兽/世界500强/上市公司",
+    "score_rule": "当前简历版本的最新 published 简历评分 final_score",
+    "work_years_rule": "最早一段工作经历起始年份至 2026 的年限"
+  },
+  "summary": {
+    "total_candidates": 4035,
+    "cities_covered": 41,
+    "city_coverage_pct": 38.3,
+    "scored": 3593,
+    "avg_score": 71.4,
+    "score_dist": {
+      "80-85": 763,
+      "70-79": 1446,
+      "<70": 1180,
+      "未打分": 442,
+      "90+": 22,
+      "86-89": 182
+    },
+    "elite_school_count": 1836,
+    "elite_school_pct": 60.3,
+    "elite_company_count": 745,
+    "elite_company_pct": 53.3,
+    "industry_total": {
+      "互联网与人工智能": 951,
+      "金融服务": 392,
+      "消费品与零售": 391,
+      "企业与专业服务": 229,
+      "医疗与生命科学": 198,
+      "文化传媒与娱乐": 196,
+      "教育与培训": 194,
+      "房地产与建筑": 167,
+      "广告与营销": 153,
+      "半导体与电子硬件": 144,
+      "能源与新材料": 136,
+      "先进制造与机器人": 109,
+      "汽车与出行": 105,
+      "本地生活与文旅": 82,
+      "物流与供应链": 66,
+      "其他": 29,
+      "农业与农食科技": 21,
+      "待确认": 17,
+      "金融业": 1,
+      "新能源与新材料": 1
+    },
+    "work_years_total": {
+      "5-10年": 1412,
+      "未标注": 1021,
+      "3-5年": 770,
+      "10年以上": 460,
+      "1-3年": 340,
+      "应届/不足1年": 32
+    },
+    "edu_total": {
+      "硕士": 1453,
+      "未标注": 1312,
+      "本科": 1233,
+      "博士": 37
+    },
+    "personnel_total": {
+      "白领": 3596,
+      "未标注": 257,
+      "蓝领": 182
+    },
+    "ai_level_total": {
+      "L3": 119,
+      "L4": 86,
+      "L2": 41,
+      "L1": 7
+    },
+    "top_companies_global": [
+      {
+        "name": "字节跳动",
+        "count": 24,
+        "elite": true
+      },
+      {
+        "name": "百度",
+        "count": 14,
+        "elite": true
+      },
+      {
+        "name": "美团",
+        "count": 13,
+        "elite": true
+      },
+      {
+        "name": "华为技术有限公司",
+        "count": 13,
+        "elite": true
+      },
+      {
+        "name": "追觅科技",
+        "count": 12,
+        "elite": true
+      },
+      {
+        "name": "京东",
+        "count": 9,
+        "elite": true
+      },
+      {
+        "name": "快手",
+        "count": 7,
+        "elite": true
+      },
+      {
+        "name": "北京字节跳动科技有限公司",
+        "count": 7,
+        "elite": true
+      },
+      {
+        "name": "腾讯",
+        "count": 7,
+        "elite": true
+      },
+      {
+        "name": "比亚迪汽车工业有限公司",
+        "count": 7,
+        "elite": true
+      },
+      {
+        "name": "追觅科技（苏州）有限公司",
+        "count": 6,
+        "elite": true
+      },
+      {
+        "name": "拼多多",
+        "count": 6,
+        "elite": true
+      },
+      {
+        "name": "阿里巴巴",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "小米",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "华为",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "滴滴",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "北京嘀嘀无限科技发展有限公司",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "宁德时代新能源科技股份有限公司",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "好未来",
+        "count": 4,
+        "elite": true
+      },
+      {
+        "name": "北京三快在线科技有限公司",
+        "count": 4,
+        "elite": true
+      }
+    ],
+    "top_schools_global": [
+      {
+        "name": "悉尼大学",
+        "count": 46,
+        "elite": true
+      },
+      {
+        "name": "深圳大学",
+        "count": 44,
+        "elite": false
+      },
+      {
+        "name": "新加坡国立大学",
+        "count": 33,
+        "elite": true
+      },
+      {
+        "name": "香港大学",
+        "count": 31,
+        "elite": true
+      },
+      {
+        "name": "格拉斯哥大学",
+        "count": 30,
+        "elite": true
+      },
+      {
+        "name": "北京大学",
+        "count": 29,
+        "elite": true
+      },
+      {
+        "name": "新南威尔士大学",
+        "count": 28,
+        "elite": true
+      },
+      {
+        "name": "北京理工大学",
+        "count": 27,
+        "elite": true
+      },
+      {
+        "name": "暨南大学",
+        "count": 27,
+        "elite": true
+      },
+      {
+        "name": "厦门大学",
+        "count": 25,
+        "elite": true
+      },
+      {
+        "name": "香港中文大学",
+        "count": 23,
+        "elite": true
+      },
+      {
+        "name": "纽约大学",
+        "count": 23,
+        "elite": true
+      },
+      {
+        "name": "中国人民大学",
+        "count": 22,
+        "elite": true
+      },
+      {
+        "name": "哥伦比亚大学",
+        "count": 21,
+        "elite": true
+      },
+      {
+        "name": "华南理工大学",
+        "count": 21,
+        "elite": true
+      },
+      {
+        "name": "墨尔本大学",
+        "count": 19,
+        "elite": true
+      },
+      {
+        "name": "香港城市大学",
+        "count": 18,
+        "elite": true
+      },
+      {
+        "name": "昆士兰大学",
+        "count": 17,
+        "elite": true
+      },
+      {
+        "name": "重庆大学",
+        "count": 17,
+        "elite": true
+      },
+      {
+        "name": "华中科技大学",
+        "count": 17,
+        "elite": true
+      }
+    ]
+  },
+  "cities": [
+    {
+      "city": "未标注",
+      "candidates": 2489,
+      "share_pct": 61.7,
+      "scored": 2068,
+      "avg_score": 69.3,
+      "score_dist": {
+        "80-85": 372,
+        "<70": 836,
+        "未打分": 421,
+        "90+": 8,
+        "86-89": 70,
+        "70-79": 782
+      },
+      "elite_school_count": 929,
+      "elite_school_pct": 53.5,
+      "elite_company_count": 359,
+      "elite_company_pct": 70.4,
+      "big_tech_count": 243,
+      "unicorn_count": 121,
+      "fortune500_count": 42,
+      "listed_count": 162,
+      "industry": {
+        "互联网与人工智能": 525,
+        "消费品与零售": 241,
+        "金融服务": 198,
+        "文化传媒与娱乐": 128,
+        "企业与专业服务": 126,
+        "教育与培训": 118,
+        "医疗与生命科学": 114,
+        "房地产与建筑": 111,
+        "广告与营销": 90,
+        "半导体与电子硬件": 85,
+        "能源与新材料": 73,
+        "汽车与出行": 67,
+        "先进制造与机器人": 66,
+        "本地生活与文旅": 43,
+        "物流与供应链": 37,
+        "其他": 18,
+        "农业与农食科技": 13,
+        "待确认": 4,
+        "金融业": 1
+      },
+      "work_years": {
+        "未标注": 772,
+        "3-5年": 385,
+        "5-10年": 790,
+        "1-3年": 193,
+        "10年以上": 331,
+        "应届/不足1年": 18
+      },
+      "edu": {
+        "未标注": 1091,
+        "硕士": 629,
+        "本科": 745,
+        "博士": 24
+      },
+      "personnel": {
+        "白领": 2076,
+        "蓝领": 163,
+        "未标注": 250
+      },
+      "ai_level": {
+        "L3": 32,
+        "L4": 15,
+        "L2": 10,
+        "L1": 3
+      },
+      "ai_level_total": 60,
+      "top_companies": [
+        {
+          "name": "字节跳动",
+          "count": 9,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "百度",
+          "count": 9,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "美团",
+          "count": 8,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "京东",
+          "count": 7,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "追觅科技",
+          "count": 6,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "华为技术有限公司",
+          "count": 6,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "比亚迪汽车工业有限公司",
+          "count": 5,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "世界500强",
+            "大厂"
+          ]
+        },
+        {
+          "name": "阿里巴巴",
+          "count": 4,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "深圳大学",
+          "count": 27,
+          "elite": false
+        },
+        {
+          "name": "悉尼大学",
+          "count": 21,
+          "elite": true
+        },
+        {
+          "name": "新南威尔士大学",
+          "count": 20,
+          "elite": true
+        },
+        {
+          "name": "伦敦大学学院",
+          "count": 17,
+          "elite": true
+        },
+        {
+          "name": "北京大学",
+          "count": 17,
+          "elite": true
+        },
+        {
+          "name": "格拉斯哥大学",
+          "count": 15,
+          "elite": true
+        },
+        {
+          "name": "香港大学",
+          "count": 15,
+          "elite": true
+        },
+        {
+          "name": "厦门大学",
+          "count": 15,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "北京",
+      "candidates": 505,
+      "share_pct": 12.5,
+      "scored": 504,
+      "avg_score": 73.7,
+      "score_dist": {
+        "<70": 118,
+        "70-79": 217,
+        "80-85": 131,
+        "90+": 7,
+        "86-89": 31,
+        "未打分": 1
+      },
+      "elite_school_count": 293,
+      "elite_school_pct": 67.8,
+      "elite_company_count": 119,
+      "elite_company_pct": 41.9,
+      "big_tech_count": 66,
+      "unicorn_count": 58,
+      "fortune500_count": 7,
+      "listed_count": 43,
+      "industry": {
+        "互联网与人工智能": 146,
+        "金融服务": 50,
+        "教育与培训": 40,
+        "文化传媒与娱乐": 35,
+        "消费品与零售": 34,
+        "广告与营销": 32,
+        "企业与专业服务": 28,
+        "房地产与建筑": 20,
+        "能源与新材料": 18,
+        "半导体与电子硬件": 18,
+        "医疗与生命科学": 18,
+        "汽车与出行": 14,
+        "先进制造与机器人": 13,
+        "本地生活与文旅": 11,
+        "待确认": 10,
+        "物流与供应链": 8,
+        "其他": 6,
+        "农业与农食科技": 2,
+        "新能源与新材料": 1
+      },
+      "work_years": {
+        "3-5年": 105,
+        "1-3年": 46,
+        "未标注": 81,
+        "5-10年": 204,
+        "应届/不足1年": 4,
+        "10年以上": 65
+      },
+      "edu": {
+        "本科": 180,
+        "硕士": 242,
+        "未标注": 82,
+        "博士": 1
+      },
+      "personnel": {
+        "白领": 503,
+        "未标注": 2
+      },
+      "ai_level": {
+        "L4": 23,
+        "L3": 22,
+        "L2": 17,
+        "L1": 1
+      },
+      "ai_level_total": 63,
+      "top_companies": [
+        {
+          "name": "字节跳动",
+          "count": 5,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "快手",
+          "count": 3,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂"
+          ]
+        },
+        {
+          "name": "百度",
+          "count": 3,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "北京中电汇通科技有限公司",
+          "count": 2,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "北京字节跳动科技有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "滴滴",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "京东",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "滴滴出行",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "北京理工大学",
+          "count": 11,
+          "elite": true
+        },
+        {
+          "name": "格拉斯哥大学",
+          "count": 9,
+          "elite": true
+        },
+        {
+          "name": "中国石油大学",
+          "count": 8,
+          "elite": true
+        },
+        {
+          "name": "悉尼大学",
+          "count": 7,
+          "elite": true
+        },
+        {
+          "name": "中国人民大学",
+          "count": 7,
+          "elite": true
+        },
+        {
+          "name": "中国传媒大学",
+          "count": 7,
+          "elite": true
+        },
+        {
+          "name": "北京大学",
+          "count": 6,
+          "elite": true
+        },
+        {
+          "name": "北京师范大学",
+          "count": 5,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "深圳",
+      "candidates": 440,
+      "share_pct": 10.9,
+      "scored": 438,
+      "avg_score": 73.1,
+      "score_dist": {
+        "80-85": 90,
+        "70-79": 200,
+        "<70": 114,
+        "86-89": 33,
+        "90+": 1,
+        "未打分": 2
+      },
+      "elite_school_count": 214,
+      "elite_school_pct": 61.0,
+      "elite_company_count": 89,
+      "elite_company_pct": 40.6,
+      "big_tech_count": 53,
+      "unicorn_count": 35,
+      "fortune500_count": 14,
+      "listed_count": 26,
+      "industry": {
+        "互联网与人工智能": 108,
+        "金融服务": 71,
+        "消费品与零售": 46,
+        "医疗与生命科学": 31,
+        "企业与专业服务": 29,
+        "能源与新材料": 24,
+        "半导体与电子硬件": 23,
+        "教育与培训": 15,
+        "广告与营销": 15,
+        "文化传媒与娱乐": 14,
+        "物流与供应链": 12,
+        "先进制造与机器人": 12,
+        "房地产与建筑": 12,
+        "本地生活与文旅": 11,
+        "汽车与出行": 9,
+        "农业与农食科技": 2,
+        "其他": 2,
+        "待确认": 1
+      },
+      "work_years": {
+        "5-10年": 178,
+        "未标注": 68,
+        "1-3年": 46,
+        "3-5年": 104,
+        "应届/不足1年": 3,
+        "10年以上": 41
+      },
+      "edu": {
+        "硕士": 214,
+        "本科": 152,
+        "博士": 5,
+        "未标注": 69
+      },
+      "personnel": {
+        "白领": 437,
+        "未标注": 2,
+        "蓝领": 1
+      },
+      "ai_level": {
+        "L3": 21,
+        "L4": 19,
+        "L2": 7,
+        "L1": 1
+      },
+      "ai_level_total": 48,
+      "top_companies": [
+        {
+          "name": "华为技术有限公司",
+          "count": 3,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "腾讯",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "广发证券股份有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "腾讯科技（深圳）有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "深圳华大基因股份有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "香港中文大学（深圳）",
+          "count": 2,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "中兴通讯股份有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "稳健医疗集团",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "深圳大学",
+          "count": 16,
+          "elite": false
+        },
+        {
+          "name": "新南威尔士大学",
+          "count": 8,
+          "elite": true
+        },
+        {
+          "name": "香港中文大学",
+          "count": 8,
+          "elite": true
+        },
+        {
+          "name": "新加坡国立大学",
+          "count": 8,
+          "elite": true
+        },
+        {
+          "name": "香港大学",
+          "count": 7,
+          "elite": true
+        },
+        {
+          "name": "暨南大学",
+          "count": 7,
+          "elite": true
+        },
+        {
+          "name": "北京大学",
+          "count": 6,
+          "elite": true
+        },
+        {
+          "name": "墨尔本大学",
+          "count": 4,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "上海",
+      "candidates": 293,
+      "share_pct": 7.3,
+      "scored": 277,
+      "avg_score": 77.5,
+      "score_dist": {
+        "70-79": 112,
+        "<70": 35,
+        "80-85": 98,
+        "86-89": 30,
+        "90+": 2,
+        "未打分": 16
+      },
+      "elite_school_count": 219,
+      "elite_school_pct": 83.9,
+      "elite_company_count": 102,
+      "elite_company_pct": 47.4,
+      "big_tech_count": 60,
+      "unicorn_count": 47,
+      "fortune500_count": 16,
+      "listed_count": 37,
+      "industry": {
+        "互联网与人工智能": 85,
+        "金融服务": 43,
+        "消费品与零售": 35,
+        "企业与专业服务": 23,
+        "医疗与生命科学": 22,
+        "广告与营销": 11,
+        "能源与新材料": 9,
+        "半导体与电子硬件": 9,
+        "汽车与出行": 8,
+        "文化传媒与娱乐": 7,
+        "本地生活与文旅": 6,
+        "教育与培训": 5,
+        "先进制造与机器人": 5,
+        "房地产与建筑": 3,
+        "农业与农食科技": 2,
+        "物流与供应链": 2,
+        "待确认": 1,
+        "其他": 1
+      },
+      "work_years": {
+        "5-10年": 111,
+        "3-5年": 96,
+        "未标注": 51,
+        "10年以上": 11,
+        "1-3年": 23,
+        "应届/不足1年": 1
+      },
+      "edu": {
+        "本科": 57,
+        "硕士": 203,
+        "博士": 4,
+        "未标注": 29
+      },
+      "personnel": {
+        "白领": 276,
+        "蓝领": 16,
+        "未标注": 1
+      },
+      "ai_level": {
+        "L3": 28,
+        "L4": 16,
+        "L2": 3,
+        "L1": 2
+      },
+      "ai_level_total": 49,
+      "top_companies": [
+        {
+          "name": "字节跳动",
+          "count": 6,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "拼多多",
+          "count": 5,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "追觅科技",
+          "count": 3,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "中智管理咨询有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "北京字节跳动科技有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "美团",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "比亚迪汽车工业有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "世界500强",
+            "大厂"
+          ]
+        },
+        {
+          "name": "信也科技",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "复旦大学",
+          "count": 9,
+          "elite": true
+        },
+        {
+          "name": "悉尼大学",
+          "count": 6,
+          "elite": true
+        },
+        {
+          "name": "上海交通大学",
+          "count": 6,
+          "elite": true
+        },
+        {
+          "name": "墨尔本大学",
+          "count": 5,
+          "elite": true
+        },
+        {
+          "name": "约翰霍普金斯大学",
+          "count": 5,
+          "elite": true
+        },
+        {
+          "name": "华东师范大学",
+          "count": 5,
+          "elite": true
+        },
+        {
+          "name": "南京大学",
+          "count": 4,
+          "elite": true
+        },
+        {
+          "name": "英国谢菲尔德大学",
+          "count": 4,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "杭州",
+      "candidates": 65,
+      "share_pct": 1.6,
+      "scored": 65,
+      "avg_score": 77.5,
+      "score_dist": {
+        "80-85": 20,
+        "86-89": 8,
+        "70-79": 26,
+        "<70": 9,
+        "90+": 2
+      },
+      "elite_school_count": 47,
+      "elite_school_pct": 82.5,
+      "elite_company_count": 18,
+      "elite_company_pct": 41.9,
+      "big_tech_count": 13,
+      "unicorn_count": 6,
+      "fortune500_count": 1,
+      "listed_count": 9,
+      "industry": {
+        "互联网与人工智能": 24,
+        "消费品与零售": 7,
+        "金融服务": 7,
+        "能源与新材料": 4,
+        "教育与培训": 4,
+        "半导体与电子硬件": 3,
+        "本地生活与文旅": 3,
+        "文化传媒与娱乐": 3,
+        "房地产与建筑": 3,
+        "先进制造与机器人": 2,
+        "企业与专业服务": 2,
+        "医疗与生命科学": 2,
+        "物流与供应链": 1
+      },
+      "work_years": {
+        "3-5年": 22,
+        "5-10年": 28,
+        "应届/不足1年": 2,
+        "未标注": 4,
+        "1-3年": 8,
+        "10年以上": 1
+      },
+      "edu": {
+        "本科": 22,
+        "硕士": 41,
+        "未标注": 2
+      },
+      "personnel": {
+        "白领": 65
+      },
+      "ai_level": {
+        "L3": 5,
+        "L4": 3,
+        "L2": 2
+      },
+      "ai_level_total": 10,
+      "top_companies": [
+        {
+          "name": "字节跳动",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "小米移动软件有限公司",
+          "count": 2,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "LucidEdge",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "杭州谱界智能",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "自有IP「Malaika」全链路商业化项目",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "山东民生互联科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "华为【鸿蒙智行】",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "浙商证券",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "纽约大学",
+          "count": 3,
+          "elite": true
+        },
+        {
+          "name": "悉尼大学",
+          "count": 3,
+          "elite": true
+        },
+        {
+          "name": "浙江大学",
+          "count": 3,
+          "elite": true
+        },
+        {
+          "name": "爱丁堡大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "新加坡国立大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "谢菲尔德大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "南京大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "史密斯学院",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "广州",
+      "candidates": 64,
+      "share_pct": 1.6,
+      "scored": 64,
+      "avg_score": 74.6,
+      "score_dist": {
+        "<70": 13,
+        "70-79": 31,
+        "80-85": 18,
+        "86-89": 2
+      },
+      "elite_school_count": 32,
+      "elite_school_pct": 56.1,
+      "elite_company_count": 11,
+      "elite_company_pct": 31.4,
+      "big_tech_count": 4,
+      "unicorn_count": 8,
+      "fortune500_count": 1,
+      "listed_count": 2,
+      "industry": {
+        "互联网与人工智能": 18,
+        "消费品与零售": 12,
+        "企业与专业服务": 6,
+        "医疗与生命科学": 5,
+        "文化传媒与娱乐": 5,
+        "广告与营销": 4,
+        "教育与培训": 3,
+        "金融服务": 3,
+        "房地产与建筑": 2,
+        "先进制造与机器人": 2,
+        "其他": 1,
+        "物流与供应链": 1,
+        "本地生活与文旅": 1,
+        "汽车与出行": 1
+      },
+      "work_years": {
+        "10年以上": 2,
+        "5-10年": 33,
+        "1-3年": 5,
+        "3-5年": 13,
+        "未标注": 10,
+        "应届/不足1年": 1
+      },
+      "edu": {
+        "博士": 2,
+        "硕士": 28,
+        "本科": 26,
+        "未标注": 8
+      },
+      "personnel": {
+        "白领": 64
+      },
+      "ai_level": {
+        "L3": 4,
+        "L4": 3
+      },
+      "ai_level_total": 7,
+      "top_companies": [
+        {
+          "name": "马丁博士工作室",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广州森珂生物科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广州昊智富恒",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广州工商学院",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广州知童科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "盈峰集团广州华艺国际拍卖有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广州趣丸网络科技有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "AIWaysion Inc.",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "华南理工大学",
+          "count": 4,
+          "elite": true
+        },
+        {
+          "name": "华盛顿大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "伯明翰大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "中山大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "香港科技大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "暨南大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "悉尼大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "清华大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "苏州",
+      "candidates": 44,
+      "share_pct": 1.1,
+      "scored": 43,
+      "avg_score": 69.8,
+      "score_dist": {
+        "70-79": 23,
+        "<70": 15,
+        "80-85": 4,
+        "86-89": 1,
+        "未打分": 1
+      },
+      "elite_school_count": 21,
+      "elite_school_pct": 58.3,
+      "elite_company_count": 14,
+      "elite_company_pct": 58.3,
+      "big_tech_count": 5,
+      "unicorn_count": 9,
+      "fortune500_count": 4,
+      "listed_count": 2,
+      "industry": {
+        "互联网与人工智能": 5,
+        "先进制造与机器人": 5,
+        "消费品与零售": 5,
+        "企业与专业服务": 4,
+        "金融服务": 4,
+        "汽车与出行": 3,
+        "教育与培训": 3,
+        "能源与新材料": 3,
+        "房地产与建筑": 3,
+        "本地生活与文旅": 2,
+        "医疗与生命科学": 2,
+        "半导体与电子硬件": 2,
+        "农业与农食科技": 1,
+        "文化传媒与娱乐": 1
+      },
+      "work_years": {
+        "未标注": 10,
+        "3-5年": 9,
+        "5-10年": 20,
+        "1-3年": 4,
+        "10年以上": 1
+      },
+      "edu": {
+        "本科": 11,
+        "硕士": 23,
+        "未标注": 10
+      },
+      "personnel": {
+        "白领": 42,
+        "蓝领": 1,
+        "未标注": 1
+      },
+      "ai_level": {
+        "L3": 3,
+        "L4": 1
+      },
+      "ai_level_total": 4,
+      "top_companies": [
+        {
+          "name": "追觅科技（苏州）有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "Agnes AI",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "奇瑞集团（法国）",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "苏州新区高新技术产业股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "毕马威 伦敦所",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "苏州超集信息科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "大寰机器人科技有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "国青教育",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "悉尼大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "伯明翰大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "多伦多大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "浙江大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "巴黎萨克雷大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "华威大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "西交利物浦大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "华东师范大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "长沙",
+      "candidates": 21,
+      "share_pct": 0.5,
+      "scored": 20,
+      "avg_score": 66.7,
+      "score_dist": {
+        "70-79": 8,
+        "<70": 8,
+        "80-85": 4,
+        "未打分": 1
+      },
+      "elite_school_count": 7,
+      "elite_school_pct": 50.0,
+      "elite_company_count": 4,
+      "elite_company_pct": 100.0,
+      "big_tech_count": 3,
+      "unicorn_count": 1,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 5,
+        "金融服务": 3,
+        "消费品与零售": 2,
+        "企业与专业服务": 2,
+        "先进制造与机器人": 2,
+        "房地产与建筑": 1,
+        "其他": 1,
+        "教育与培训": 1,
+        "本地生活与文旅": 1,
+        "广告与营销": 1,
+        "文化传媒与娱乐": 1
+      },
+      "work_years": {
+        "5-10年": 7,
+        "3-5年": 5,
+        "未标注": 5,
+        "1-3年": 1,
+        "10年以上": 3
+      },
+      "edu": {
+        "硕士": 3,
+        "本科": 9,
+        "未标注": 9
+      },
+      "personnel": {
+        "白领": 20,
+        "蓝领": 1
+      },
+      "ai_level": {
+        "L2": 1
+      },
+      "ai_level_total": 1,
+      "top_companies": [
+        {
+          "name": "信也科技",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "湖南琉璃盒/长沙朋如文化有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "湖南五新智能装备集团股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "凯德技术长沙股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "上海导毕教育科技有限公司长沙分公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "华润雪花啤酒（中国）有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "浙江元咖有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "中国民生银行信用卡中心分期项目组",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "中南大学",
+          "count": 3,
+          "elite": true
+        },
+        {
+          "name": "厦门大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "湖南大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "湖南警察学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "湖南中医药大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "湖南应用技术学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "兰州财经大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "中南林业科技大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "成都",
+      "candidates": 16,
+      "share_pct": 0.4,
+      "scored": 16,
+      "avg_score": 73.2,
+      "score_dist": {
+        "80-85": 6,
+        "<70": 3,
+        "70-79": 7
+      },
+      "elite_school_count": 11,
+      "elite_school_pct": 73.3,
+      "elite_company_count": 3,
+      "elite_company_pct": 50.0,
+      "big_tech_count": 2,
+      "unicorn_count": 0,
+      "fortune500_count": 1,
+      "listed_count": 2,
+      "industry": {
+        "互联网与人工智能": 4,
+        "能源与新材料": 3,
+        "医疗与生命科学": 2,
+        "企业与专业服务": 1,
+        "半导体与电子硬件": 1,
+        "物流与供应链": 1,
+        "金融服务": 1,
+        "文化传媒与娱乐": 1,
+        "教育与培训": 1,
+        "汽车与出行": 1
+      },
+      "work_years": {
+        "5-10年": 3,
+        "未标注": 5,
+        "3-5年": 4,
+        "应届/不足1年": 1,
+        "1-3年": 3
+      },
+      "edu": {
+        "硕士": 10,
+        "本科": 3,
+        "未标注": 3
+      },
+      "personnel": {
+        "白领": 16
+      },
+      "ai_level": {
+        "L4": 2,
+        "L2": 1,
+        "L3": 1
+      },
+      "ai_level_total": 4,
+      "top_companies": [
+        {
+          "name": "Symbio 信必优",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "ClawHunt",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "招商局海通贸易有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "陆军军医大学第二附属医院",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "服装企业",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "恒兴证券",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "深圳市简氏商务咨询",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广州皮皮电商科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "新加坡国立大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "重庆大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "莱斯大学RiceUniversity",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "南安普顿大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "巴黎萨克雷大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "北京工商大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "悉尼科技大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "上海应用技术大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "香港",
+      "candidates": 12,
+      "share_pct": 0.3,
+      "scored": 12,
+      "avg_score": 75.5,
+      "score_dist": {
+        "70-79": 4,
+        "80-85": 3,
+        "90+": 1,
+        "<70": 3,
+        "86-89": 1
+      },
+      "elite_school_count": 10,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 5,
+      "elite_company_pct": 55.6,
+      "big_tech_count": 2,
+      "unicorn_count": 3,
+      "fortune500_count": 2,
+      "listed_count": 1,
+      "industry": {
+        "互联网与人工智能": 3,
+        "房地产与建筑": 2,
+        "企业与专业服务": 2,
+        "金融服务": 2,
+        "物流与供应链": 1,
+        "消费品与零售": 1,
+        "本地生活与文旅": 1
+      },
+      "work_years": {
+        "5-10年": 5,
+        "未标注": 3,
+        "3-5年": 3,
+        "10年以上": 1
+      },
+      "edu": {
+        "硕士": 11,
+        "本科": 1
+      },
+      "personnel": {
+        "白领": 12
+      },
+      "ai_level": {
+        "L4": 1
+      },
+      "ai_level_total": 1,
+      "top_companies": [
+        {
+          "name": "INTELLISIA独立智库NGO",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "Maestro AI Limited",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "埃森哲战略咨询（香港）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广东袋鼠妈妈集团有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "长江证券",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "厦门华联电子股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "鹰君集团",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "安永",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "世界500强",
+            "大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "香港大学",
+          "count": 3,
+          "elite": true
+        },
+        {
+          "name": "香港中文大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "英属哥伦比亚大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "悉尼科技大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "香港科技大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "米兰理工大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "华东师范大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "天津",
+      "candidates": 11,
+      "share_pct": 0.3,
+      "scored": 11,
+      "avg_score": 67.9,
+      "score_dist": {
+        "<70": 6,
+        "70-79": 5
+      },
+      "elite_school_count": 6,
+      "elite_school_pct": 66.7,
+      "elite_company_count": 3,
+      "elite_company_pct": 50.0,
+      "big_tech_count": 2,
+      "unicorn_count": 1,
+      "fortune500_count": 1,
+      "listed_count": 2,
+      "industry": {
+        "互联网与人工智能": 3,
+        "房地产与建筑": 2,
+        "金融服务": 1,
+        "本地生活与文旅": 1,
+        "消费品与零售": 1,
+        "能源与新材料": 1,
+        "半导体与电子硬件": 1,
+        "先进制造与机器人": 1
+      },
+      "work_years": {
+        "5-10年": 1,
+        "未标注": 5,
+        "3-5年": 3,
+        "10年以上": 1,
+        "1-3年": 1
+      },
+      "edu": {
+        "本科": 5,
+        "硕士": 3,
+        "未标注": 3
+      },
+      "personnel": {
+        "白领": 11
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "工银安盛人寿天津分公司&鑫山保险代理天津分公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "四川海底捞餐饮股份有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂"
+          ]
+        },
+        {
+          "name": "力生實業有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "Ocean Research Project",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "沃尔玛Walmart（通过Octans Group派遣）",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "世界500强",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "江苏集萃功能材料研究所有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "天津爱美丽科技",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "天津鸿展投资有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "南开大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "香港科技大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "天津财经大学珠江学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "布兰戴斯大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "西北农林科技大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "河北工业大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "中国石油大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "黑龙江东方学院",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "南京",
+      "candidates": 8,
+      "share_pct": 0.2,
+      "scored": 8,
+      "avg_score": 77.0,
+      "score_dist": {
+        "70-79": 4,
+        "<70": 1,
+        "80-85": 2,
+        "86-89": 1
+      },
+      "elite_school_count": 5,
+      "elite_school_pct": 71.4,
+      "elite_company_count": 4,
+      "elite_company_pct": 57.1,
+      "big_tech_count": 2,
+      "unicorn_count": 2,
+      "fortune500_count": 0,
+      "listed_count": 1,
+      "industry": {
+        "金融服务": 2,
+        "房地产与建筑": 2,
+        "互联网与人工智能": 2,
+        "教育与培训": 1,
+        "消费品与零售": 1
+      },
+      "work_years": {
+        "5-10年": 3,
+        "3-5年": 1,
+        "未标注": 2,
+        "1-3年": 2
+      },
+      "edu": {
+        "本科": 2,
+        "硕士": 6
+      },
+      "personnel": {
+        "白领": 8
+      },
+      "ai_level": {
+        "L3": 1
+      },
+      "ai_level_total": 1,
+      "top_companies": [
+        {
+          "name": "南京向晚多文化信息有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "中航证券",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "南京仁创集团",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "上海找钢网集团",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "TCL-雷鸟科技",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "xpert平台（字节跳动）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "上海磐缔投资管理有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "中信证券·南京双龙大道营业部",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "兰州大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "悉尼大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "南京大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "苏州科技大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "浙江大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "新加坡国立大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "南京财经大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "东莞",
+      "candidates": 6,
+      "share_pct": 0.1,
+      "scored": 6,
+      "avg_score": 65.3,
+      "score_dist": {
+        "<70": 5,
+        "80-85": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 50.0,
+      "elite_company_count": 2,
+      "elite_company_pct": 66.7,
+      "big_tech_count": 1,
+      "unicorn_count": 1,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 2,
+        "消费品与零售": 1,
+        "本地生活与文旅": 1,
+        "房地产与建筑": 1,
+        "物流与供应链": 1
+      },
+      "work_years": {
+        "5-10年": 2,
+        "1-3年": 1,
+        "10年以上": 2,
+        "3-5年": 1
+      },
+      "edu": {
+        "硕士": 2,
+        "本科": 3,
+        "未标注": 1
+      },
+      "personnel": {
+        "白领": 6
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "三创切削工具有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "芒 理 公",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "广东迪奥技术有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "东莞新佰人机器人",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "吉林省福航航院",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "华为技术",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "顶级大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "汕头大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "华中科技大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "西安",
+      "candidates": 6,
+      "share_pct": 0.1,
+      "scored": 6,
+      "avg_score": 74.7,
+      "score_dist": {
+        "70-79": 5,
+        "80-85": 1
+      },
+      "elite_school_count": 3,
+      "elite_school_pct": 60.0,
+      "elite_company_count": 2,
+      "elite_company_pct": 50.0,
+      "big_tech_count": 1,
+      "unicorn_count": 1,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 3,
+        "医疗与生命科学": 1,
+        "汽车与出行": 1,
+        "房地产与建筑": 1
+      },
+      "work_years": {
+        "3-5年": 3,
+        "5-10年": 3
+      },
+      "edu": {
+        "硕士": 3,
+        "本科": 3
+      },
+      "personnel": {
+        "白领": 6
+      },
+      "ai_level": {
+        "L3": 2
+      },
+      "ai_level_total": 2,
+      "top_companies": [
+        {
+          "name": "广东龙行天下科技股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "西安泰科迈医药科技股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "北京嘀嘀无限科技发展有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂"
+          ]
+        },
+        {
+          "name": "苏商集团",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "华为｜OD",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "西安新路网络科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "昆士兰大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "约翰霍普金斯大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "樱美林大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "西安建筑科技大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "长安大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "武汉",
+      "candidates": 5,
+      "share_pct": 0.1,
+      "scored": 5,
+      "avg_score": 77.4,
+      "score_dist": {
+        "80-85": 1,
+        "70-79": 2,
+        "86-89": 1,
+        "<70": 1
+      },
+      "elite_school_count": 5,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 2,
+        "消费品与零售": 2,
+        "农业与农食科技": 1
+      },
+      "work_years": {
+        "5-10年": 4,
+        "1-3年": 1
+      },
+      "edu": {
+        "硕士": 3,
+        "本科": 2
+      },
+      "personnel": {
+        "白领": 5
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "光合新知信息技术有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "上海信洁科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "小象超市（原美团买菜）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "武汉铭钢商贸有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "湖北农发沃凯克生物科技有限公司（湖北农发集团体系 · 项目合作）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "南安普顿大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "上海交通大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "华中科技大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "伦敦政治经济学院",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "厦门",
+      "candidates": 5,
+      "share_pct": 0.1,
+      "scored": 5,
+      "avg_score": 79.4,
+      "score_dist": {
+        "80-85": 1,
+        "70-79": 1,
+        "86-89": 2,
+        "<70": 1
+      },
+      "elite_school_count": 4,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 1,
+      "elite_company_pct": 50.0,
+      "big_tech_count": 1,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 1,
+      "industry": {
+        "互联网与人工智能": 3,
+        "企业与专业服务": 1,
+        "教育与培训": 1
+      },
+      "work_years": {
+        "3-5年": 2,
+        "1-3年": 2,
+        "未标注": 1
+      },
+      "edu": {
+        "硕士": 4,
+        "未标注": 1
+      },
+      "personnel": {
+        "白领": 5
+      },
+      "ai_level": {
+        "L4": 1
+      },
+      "ai_level_total": 1,
+      "top_companies": [
+        {
+          "name": "和君集团有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "中型公司（千人规模）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "腾讯科技有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "厦门优选生活科技公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "厦门甚好云科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "华威大学商学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "伯明翰大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "厦门大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "昆士兰大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "郑州",
+      "candidates": 4,
+      "share_pct": 0.1,
+      "scored": 4,
+      "avg_score": 67.5,
+      "score_dist": {
+        "70-79": 1,
+        "<70": 2,
+        "80-85": 1
+      },
+      "elite_school_count": 3,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 1,
+      "elite_company_pct": 50.0,
+      "big_tech_count": 1,
+      "unicorn_count": 0,
+      "fortune500_count": 1,
+      "listed_count": 1,
+      "industry": {
+        "物流与供应链": 1,
+        "医疗与生命科学": 1,
+        "汽车与出行": 1,
+        "消费品与零售": 1
+      },
+      "work_years": {
+        "5-10年": 2,
+        "3-5年": 2
+      },
+      "edu": {
+        "硕士": 3,
+        "未标注": 1
+      },
+      "personnel": {
+        "白领": 4
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "深圳未晞智能",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "南方医科大学附属第五医院",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "一汽-大众汽车有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "舞丰生物科技（自营&合作项目）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "中山大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "西南交通大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "厦门大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "新加坡",
+      "candidates": 4,
+      "share_pct": 0.1,
+      "scored": 4,
+      "avg_score": 74.8,
+      "score_dist": {
+        "70-79": 2,
+        "80-85": 1,
+        "<70": 1
+      },
+      "elite_school_count": 3,
+      "elite_school_pct": 75.0,
+      "elite_company_count": 1,
+      "elite_company_pct": 33.3,
+      "big_tech_count": 0,
+      "unicorn_count": 1,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "金融服务": 1,
+        "互联网与人工智能": 1,
+        "物流与供应链": 1,
+        "文化传媒与娱乐": 1
+      },
+      "work_years": {
+        "3-5年": 2,
+        "未标注": 2
+      },
+      "edu": {
+        "硕士": 3,
+        "未标注": 1
+      },
+      "personnel": {
+        "白领": 4
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "WC Investment（家族办公室）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "SmallWOD（知乎集团旗下）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "中国物流海外有限公司（隶属中国物流集团）",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "Siong（顺建工程）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "新加坡国立大学",
+          "count": 2,
+          "elite": true
+        },
+        {
+          "name": "南洋理工大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "吉林艺术学院",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "重庆",
+      "candidates": 3,
+      "share_pct": 0.1,
+      "scored": 3,
+      "avg_score": 75.3,
+      "score_dist": {
+        "70-79": 3
+      },
+      "elite_school_count": 2,
+      "elite_school_pct": 66.7,
+      "elite_company_count": 2,
+      "elite_company_pct": 66.7,
+      "big_tech_count": 2,
+      "unicorn_count": 0,
+      "fortune500_count": 2,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 2,
+        "企业与专业服务": 1
+      },
+      "work_years": {
+        "3-5年": 1,
+        "5-10年": 2
+      },
+      "edu": {
+        "本科": 2,
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 3
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "Skylow.ai",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "德勤咨询（重庆）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "Kpmg",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "麦肯锡商学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "香港大学-复旦大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "荷兰阿姆斯特丹大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "大连",
+      "candidates": 3,
+      "share_pct": 0.1,
+      "scored": 3,
+      "avg_score": 72.0,
+      "score_dist": {
+        "<70": 2,
+        "80-85": 1
+      },
+      "elite_school_count": 2,
+      "elite_school_pct": 66.7,
+      "elite_company_count": 1,
+      "elite_company_pct": 50.0,
+      "big_tech_count": 1,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 1,
+      "industry": {
+        "互联网与人工智能": 2,
+        "金融服务": 1
+      },
+      "work_years": {
+        "3-5年": 1,
+        "5-10年": 2
+      },
+      "edu": {
+        "硕士": 3
+      },
+      "personnel": {
+        "白领": 3
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "大连达晨科技",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "百度",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        },
+        {
+          "name": "深圳市杉川机器人有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "大连交通大学",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "湖南大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "悉尼大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "合肥",
+      "candidates": 3,
+      "share_pct": 0.1,
+      "scored": 3,
+      "avg_score": 70.0,
+      "score_dist": {
+        "70-79": 2,
+        "<70": 1
+      },
+      "elite_school_count": 2,
+      "elite_school_pct": 66.7,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "金融服务": 2,
+        "企业与专业服务": 1
+      },
+      "work_years": {
+        "5-10年": 3
+      },
+      "edu": {
+        "硕士": 2,
+        "本科": 1
+      },
+      "personnel": {
+        "白领": 3
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "上海锦坤文化传播有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "杭州本松新材料技术股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "九江银行股份有限公司合肥分行",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "布里斯托大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "浙江大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "西安工程大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "佛山",
+      "candidates": 3,
+      "share_pct": 0.1,
+      "scored": 3,
+      "avg_score": 66.7,
+      "score_dist": {
+        "70-79": 2,
+        "<70": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 33.3,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "房地产与建筑": 1,
+        "教育与培训": 1,
+        "半导体与电子硬件": 1
+      },
+      "work_years": {
+        "5-10年": 2,
+        "3-5年": 1
+      },
+      "edu": {
+        "本科": 3
+      },
+      "personnel": {
+        "白领": 3
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "深圳市唐商集团有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "北京懂球帝有限公司/ 赛酷体育有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "厦门亿联网络技术股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "云南大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "湖南文理学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "华侨大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "珠海",
+      "candidates": 2,
+      "share_pct": 0.0,
+      "scored": 2,
+      "avg_score": 78.0,
+      "score_dist": {
+        "86-89": 1,
+        "70-79": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 50.0,
+      "elite_company_count": 2,
+      "elite_company_pct": 100.0,
+      "big_tech_count": 1,
+      "unicorn_count": 2,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 1,
+        "本地生活与文旅": 1
+      },
+      "work_years": {
+        "3-5年": 2
+      },
+      "edu": {
+        "本科": 2
+      },
+      "personnel": {
+        "白领": 2
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "金山办公",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        },
+        {
+          "name": "字节跳动",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "大厂",
+            "独角兽",
+            "顶级大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "中南大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "渤海大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "无锡",
+      "candidates": 2,
+      "share_pct": 0.0,
+      "scored": 2,
+      "avg_score": 77.5,
+      "score_dist": {
+        "70-79": 1,
+        "80-85": 1
+      },
+      "elite_school_count": 2,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "能源与新材料": 1,
+        "金融服务": 1
+      },
+      "work_years": {
+        "1-3年": 1,
+        "3-5年": 1
+      },
+      "edu": {
+        "硕士": 2
+      },
+      "personnel": {
+        "白领": 2
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "无锡化成新材料有限公司宜氢（江苏）新能源有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "江苏江阴农村商业银行股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "南京林业大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "利兹大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "纽约",
+      "candidates": 2,
+      "share_pct": 0.0,
+      "scored": 2,
+      "avg_score": 84.0,
+      "score_dist": {
+        "80-85": 2
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 1,
+        "消费品与零售": 1
+      },
+      "work_years": {
+        "5-10年": 2
+      },
+      "edu": {
+        "硕士": 2
+      },
+      "personnel": {
+        "白领": 2
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "US Northern Investment LLC",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "GGG ENTERPRISES INC.",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "哥伦比亚大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "汕头",
+      "candidates": 2,
+      "share_pct": 0.0,
+      "scored": 2,
+      "avg_score": 86.5,
+      "score_dist": {
+        "70-79": 1,
+        "90+": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 50.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 2
+      },
+      "work_years": {
+        "未标注": 1,
+        "5-10年": 1
+      },
+      "edu": {
+        "本科": 1,
+        "博士": 1
+      },
+      "personnel": {
+        "白领": 2
+      },
+      "ai_level": {
+        "L4": 1
+      },
+      "ai_level_total": 1,
+      "top_companies": [
+        {
+          "name": "惠州学院港澳台国际处",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "小绿茶 AI 算命玩具",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "惠州学院",
+          "count": 1,
+          "elite": false
+        },
+        {
+          "name": "北京林业大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "首尔",
+      "candidates": 2,
+      "share_pct": 0.0,
+      "scored": 2,
+      "avg_score": 80.0,
+      "score_dist": {
+        "80-85": 1,
+        "70-79": 1
+      },
+      "elite_school_count": 2,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 1,
+        "房地产与建筑": 1
+      },
+      "work_years": {
+        "1-3年": 1,
+        "5-10年": 1
+      },
+      "edu": {
+        "硕士": 1,
+        "本科": 1
+      },
+      "personnel": {
+        "白领": 2
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "DeepLocals 创业团队",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        },
+        {
+          "name": "HYUNDAI E&C (现代建设)",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "高丽大学",
+          "count": 1,
+          "elite": true
+        },
+        {
+          "name": "成均馆大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "营口",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 41.0,
+      "score_dist": {
+        "<70": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "待确认": 1
+      },
+      "work_years": {
+        "1-3年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "北京华封集芯电子有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "北京理工大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "悉尼",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 69.0,
+      "score_dist": {
+        "<70": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "企业与专业服务": 1
+      },
+      "work_years": {
+        "1-3年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "周大生（Chow Tai Seng）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "悉尼大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "济南",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 75.0,
+      "score_dist": {
+        "70-79": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "企业与专业服务": 1
+      },
+      "work_years": {
+        "5-10年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "清河电子科技（山东）有限责任公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "格拉斯哥大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "青岛",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 75.0,
+      "score_dist": {
+        "70-79": 1
+      },
+      "elite_school_count": 0,
+      "elite_school_pct": 0.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "消费品与零售": 1
+      },
+      "work_years": {
+        "5-10年": 1
+      },
+      "edu": {
+        "本科": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "Prime Global Products",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "加州大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "昆明",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 66.0,
+      "score_dist": {
+        "<70": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 1,
+      "elite_company_pct": 100.0,
+      "big_tech_count": 1,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 1,
+      "industry": {
+        "金融服务": 1
+      },
+      "work_years": {
+        "3-5年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "美团",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "上市公司",
+            "大厂",
+            "顶级大厂"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "布里斯托大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "常州",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 86.0,
+      "score_dist": {
+        "86-89": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 1
+      },
+      "work_years": {
+        "应届/不足1年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {
+        "L4": 1
+      },
+      "ai_level_total": 1,
+      "top_companies": [
+        {
+          "name": "江苏高凯精密流体技术股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "学年每年获中南大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "福州",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 74.0,
+      "score_dist": {
+        "70-79": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "先进制造与机器人": 1
+      },
+      "work_years": {
+        "应届/不足1年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "深圳市华沿机器人科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "兰州大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "墨尔本",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 81.0,
+      "score_dist": {
+        "80-85": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "教育与培训": 1
+      },
+      "work_years": {
+        "5-10年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "留学咨询顾问 Freelance",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "墨尔本大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "中山",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 76.0,
+      "score_dist": {
+        "70-79": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 1
+      },
+      "work_years": {
+        "3-5年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "康方生物",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "暨南大学",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "惠州",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 72.0,
+      "score_dist": {
+        "70-79": 1
+      },
+      "elite_school_count": 0,
+      "elite_school_pct": 0.0,
+      "elite_company_count": 1,
+      "elite_company_pct": 100.0,
+      "big_tech_count": 0,
+      "unicorn_count": 1,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "半导体与电子硬件": 1
+      },
+      "work_years": {
+        "10年以上": 1
+      },
+      "edu": {
+        "本科": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "软通动力科技有限公司",
+          "count": 1,
+          "elite": true,
+          "tags": [
+            "独角兽"
+          ]
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "湖南涉外经济学院",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "沈阳",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 84.0,
+      "score_dist": {
+        "80-85": 1
+      },
+      "elite_school_count": 0,
+      "elite_school_pct": 0.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "互联网与人工智能": 1
+      },
+      "work_years": {
+        "3-5年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "扬州智码智能科技有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "沈阳工业大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "贵阳",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 64.0,
+      "score_dist": {
+        "<70": 1
+      },
+      "elite_school_count": 0,
+      "elite_school_pct": 0.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "金融服务": 1
+      },
+      "work_years": {
+        "5-10年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "BlueMatrix（原RANOS Ltd，2025.07被收购）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": []
+    },
+    {
+      "city": "呼和浩特",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 46.0,
+      "score_dist": {
+        "<70": 1
+      },
+      "elite_school_count": 0,
+      "elite_school_pct": 0.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "房地产与建筑": 1
+      },
+      "work_years": {
+        "5-10年": 1
+      },
+      "edu": {
+        "未标注": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "中科美络科技股份有限公司",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "西安建筑科技大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    },
+    {
+      "city": "柏林",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 82.0,
+      "score_dist": {
+        "80-85": 1
+      },
+      "elite_school_count": 1,
+      "elite_school_pct": 100.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "企业与专业服务": 1
+      },
+      "work_years": {
+        "3-5年": 1
+      },
+      "edu": {
+        "硕士": 1
+      },
+      "personnel": {
+        "白领": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "毕马威（KPMG）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "卡尔斯鲁厄理工学院",
+          "count": 1,
+          "elite": true
+        }
+      ]
+    },
+    {
+      "city": "泉州",
+      "candidates": 1,
+      "share_pct": 0.0,
+      "scored": 1,
+      "avg_score": 81.0,
+      "score_dist": {
+        "80-85": 1
+      },
+      "elite_school_count": 0,
+      "elite_school_pct": 0.0,
+      "elite_company_count": 0,
+      "elite_company_pct": 0.0,
+      "big_tech_count": 0,
+      "unicorn_count": 0,
+      "fortune500_count": 0,
+      "listed_count": 0,
+      "industry": {
+        "房地产与建筑": 1
+      },
+      "work_years": {
+        "未标注": 1
+      },
+      "edu": {
+        "未标注": 1
+      },
+      "personnel": {
+        "未标注": 1
+      },
+      "ai_level": {},
+      "ai_level_total": 0,
+      "top_companies": [
+        {
+          "name": "知服科技有限公司（福建）",
+          "count": 1,
+          "elite": false,
+          "tags": []
+        }
+      ],
+      "top_schools": [
+        {
+          "name": "福建农林大学",
+          "count": 1,
+          "elite": false
+        }
+      ]
+    }
+  ]
+}

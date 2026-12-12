@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host",
-    "build": "tsc --noEmit && vite build",
-    "preview": "vite preview --host"
+    "dev": "vite --config one/vite.config.ts --host",
+    "build": "tsc --noEmit && vite build --config one/vite.config.ts --outDir /tmp/foundu-one --emptyOutDir",
+    "preview": "vite preview --config one/vite.config.ts --outDir /tmp/foundu-one --host --port 5178 --strictPort"
   },
   "dependencies": {
     "d3-geo": "^3.1.1",

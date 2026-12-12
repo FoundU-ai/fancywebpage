@@ -1,74 +1,143 @@
-// 城市数据。候选人数量按 1,000+ 份真实档案的比例放大到「10,000+」口径；
-// 企业数量与方向/行业构成为示意数据（Jenny 2026-12-05 确认可虚造，前端效果优先）。
+import { CITY_STATS, type CityStats } from './city-stats';
+import type { CountryShape } from './overseas';
+
+// 城市数据 = 真实库统计（city-stats.ts，2026-12-11 全库 4,035 份档案口径）+ 每座城的地理与景观元数据。
+// 中国城市取候选人数 ≥3 的 20 座；海外 6 座托在按国家轮廓剪出的小纸形上（见 overseas.ts）。
+// 真实经纬度投影会落到画外，部分城市用 at 指定画幅内的象征性落位（方向与真实地理一致）。
 export interface City {
   name: string;
   en: string;
   lng: number;
   lat: number;
-  candidates: number;
-  enterprises: number;
-  directions: string[]; // 主要方向，按人数降序
-  industries: string[]; // 重点行业，按企业数降序
-  note: string;
+  /** 画幅内的直接落位（海外城市）：真实经纬度投影出画后，按真实方位给一个象征位置 */
+  at?: { x: number; z: number };
+  overseas?: boolean;
+  /** 底板的国家纸形（海外城市） */
+  shape?: CountryShape;
   landmarks: string[]; // 深入后升起的地标剪影原型（见 landmarks.ts）
   water?: 'river' | 'coast'; // 深入后脚下的水系
+  note: string;
+  stats: CityStats;
 }
 
+const S = CITY_STATS;
+const city = (
+  name: string, en: string, lng: number, lat: number,
+  meta: Omit<City, 'name' | 'en' | 'lng' | 'lat' | 'stats'>,
+): City => ({ name, en, lng, lat, ...meta, stats: S[name] });
+
 export const CITIES: City[] = [
-  { name: '北京', en: 'Beijing', lng: 116.41, lat: 39.9, candidates: 2240, enterprises: 118,
-    directions: ['产品探索', '技术 / AI', '创始人助理'], industries: ['互联网 · AI', '企业服务', '金融保险'],
-    note: '产品探索型密度最高的一座城，创始人业务助理岗位最集中。', landmarks: ['zun', 'cctv', 'hall', 'tvtower'] },
-  { name: '上海', en: 'Shanghai', lng: 121.47, lat: 31.23, candidates: 1760, enterprises: 96,
-    directions: ['商业 / 战略', '投资 / 研究', '产品探索'], industries: ['金融保险', '消费零售', '生物医药'],
-    note: '商业与投资背景的高潜最密，消费与金融类企业最多。', landmarks: ['pearl', 'twist', 'swfc', 'jinmao'], water: 'river' },
-  { name: '深圳', en: 'Shenzhen', lng: 114.06, lat: 22.55, candidates: 1720, enterprises: 92,
-    directions: ['增长经营', '技术 / AI', '运营 / 增长'], industries: ['智能智造', '互联网 · AI', '消费零售'],
-    note: '增长经营型的主场，硬件与出海企业扎堆。', landmarks: ['bullet', 'crown', 'twin'], water: 'coast' },
-  { name: '杭州', en: 'Hangzhou', lng: 120.15, lat: 30.27, candidates: 640, enterprises: 52,
-    directions: ['运营 / 增长', '市场 / 品牌', '产品探索'], industries: ['互联网 · AI', '文化娱乐', '消费零售'],
-    note: '电商与内容生态培养出来的运营与增长人才。', landmarks: ['pagoda', 'bridge'], water: 'river' },
-  { name: '广州', en: 'Guangzhou', lng: 113.26, lat: 23.13, candidates: 540, enterprises: 44,
-    directions: ['商业 / 战略', '市场 / 品牌', '项目管理'], industries: ['消费零售', '生活服务', '文化娱乐'],
-    note: '消费品牌的 BD 与市场人才储备最厚。', landmarks: ['canton', 'twin'], water: 'river' },
-  { name: '苏州', en: 'Suzhou', lng: 120.58, lat: 31.3, candidates: 420, enterprises: 30,
-    directions: ['项目管理', '技术 / AI', '数据'], industries: ['智能智造', '生物医药', '企业服务'],
-    note: '制造与生物医药企业多，项目管理型人才最抢手。', landmarks: ['arch', 'pagoda', 'bridge'], water: 'river' },
-  { name: '香港', en: 'Hong Kong', lng: 114.17, lat: 22.32, candidates: 240, enterprises: 18,
-    directions: ['投资 / 研究', '商业 / 战略', '金融'], industries: ['金融保险', '企业服务', '消费零售'],
-    note: '面向出海与资本市场的双语高潜。', landmarks: ['prism', 'crown', 'twin'], water: 'coast' },
-  { name: '成都', en: 'Chengdu', lng: 104.07, lat: 30.57, candidates: 360, enterprises: 16,
-    directions: ['运营 / 增长', '内容 / 市场', '产品探索'], industries: ['文化娱乐', '消费零售', '生活服务'],
-    note: '游戏、内容与消费品牌的年轻运营人才。', landmarks: ['tvtower', 'twist'] },
-  { name: '南京', en: 'Nanjing', lng: 118.8, lat: 32.06, candidates: 320, enterprises: 14,
-    directions: ['技术 / AI', '产品探索', '项目管理'], industries: ['互联网 · AI', '智能智造', '教育 · 知识付费'],
-    note: '高校人才网络的核心城市之一。', landmarks: ['pagoda', 'crown', 'hall'], water: 'river' },
-  { name: '武汉', en: 'Wuhan', lng: 114.3, lat: 30.59, candidates: 280, enterprises: 12,
-    directions: ['技术 / AI', '数据', '产品探索'], industries: ['互联网 · AI', '生物医药', '教育 · 知识付费'],
-    note: '武大、华科输送的技术与产品人才。', landmarks: ['bridge', 'tvtower'], water: 'river' },
-  { name: '重庆', en: 'Chongqing', lng: 106.55, lat: 29.56, candidates: 220, enterprises: 9,
-    directions: ['商业 / 战略', '运营 / 增长', '项目管理'], industries: ['智能智造', '生活服务', '文化娱乐'],
-    note: '制造与文旅企业的商业化人才。', landmarks: ['twin', 'bridge'], water: 'river' },
-  { name: '西安', en: "Xi'an", lng: 108.94, lat: 34.34, candidates: 180, enterprises: 7,
-    directions: ['技术 / AI', '项目管理', '数据'], industries: ['智能智造', '企业服务', '教育 · 知识付费'],
-    note: '硬科技方向的技术型高潜。', landmarks: ['pagoda', 'hall'] },
-  { name: '天津', en: 'Tianjin', lng: 117.2, lat: 39.13, candidates: 190, enterprises: 6,
-    directions: ['项目管理', '商业 / 战略', '技术 / AI'], industries: ['生物医药', '智能智造', '金融保险'],
-    note: '京津冀协同中的制造与医药人才。', landmarks: ['tvtower', 'crown', 'bridge'], water: 'river' },
-  { name: '长沙', en: 'Changsha', lng: 112.94, lat: 28.23, candidates: 160, enterprises: 6,
-    directions: ['运营 / 增长', '市场 / 品牌', '内容'], industries: ['文化娱乐', '消费零售', '生活服务'],
-    note: '新媒体与消费品牌的内容型选手。', landmarks: ['twin', 'tvtower'], water: 'river' },
-  { name: '厦门', en: 'Xiamen', lng: 118.09, lat: 24.48, candidates: 140, enterprises: 5,
-    directions: ['商业 / 战略', '市场 / 品牌', '运营 / 增长'], industries: ['消费零售', '互联网 · AI', '生活服务'],
-    note: '出海与跨境电商的商务人才。', landmarks: ['twin', 'hall'], water: 'coast' },
-  { name: '青岛', en: 'Qingdao', lng: 120.38, lat: 36.07, candidates: 120, enterprises: 4,
-    directions: ['项目管理', '商业 / 战略', '数据'], industries: ['智能智造', '消费零售', '生物医药'],
-    note: '家电与制造巨头的项目型人才培养地。', landmarks: ['crown', 'hall', 'twin'], water: 'coast' },
-  { name: '合肥', en: 'Hefei', lng: 117.23, lat: 31.82, candidates: 100, enterprises: 4,
-    directions: ['技术 / AI', '数据', '产品探索'], industries: ['智能智造', '互联网 · AI', '企业服务'],
-    note: '科大系的技术型高潜。', landmarks: ['twin', 'crown'] },
+  city('北京', 'Beijing', 116.41, 39.9, {
+    landmarks: ['zun', 'cctv', 'hall', 'tvtower'],
+    note: '候选人最多的一座城：字节、百度、京东的大厂人才最密，互联网与 AI 从业者近三成。',
+  }),
+  city('上海', 'Shanghai', 121.47, 31.23, {
+    landmarks: ['pearl', 'twist', 'swfc', 'jinmao'], water: 'river',
+    note: '均分最高的一线：名校出身 84%，AI 已评级者近九成 L3 以上，金融与互联网双高地。',
+  }),
+  city('深圳', 'Shenzhen', 114.06, 22.55, {
+    landmarks: ['pingan', 'bullet'], water: 'coast',
+    note: '大厂与硬件基因最重：440 位候选人里顶级大厂背景 53 人，AI 能力八成 L3 以上。',
+  }),
+  city('杭州', 'Hangzhou', 120.15, 30.27, {
+    landmarks: ['pagoda', 'bridge'], water: 'river',
+    note: '名校浓度 82.5%，电商与 AI 生态滋养出的运营与技术高潜。',
+  }),
+  city('广州', 'Guangzhou', 113.26, 23.13, {
+    landmarks: ['canton', 'twin'], water: 'river',
+    note: '消费与互联网人才厚实：已评级 AI 能力全部 L3 以上。',
+  }),
+  city('苏州', 'Suzhou', 120.58, 31.3, {
+    landmarks: ['arch', 'pagoda', 'bridge'], water: 'river',
+    note: '名校与名企各半的智造腹地，先进制造与机器人新势力。',
+  }),
+  city('成都', 'Chengdu', 104.07, 30.57, {
+    landmarks: ['panda', 'tvtower'],
+    note: '西南高潜聚集地：名校出身 73%，游戏、内容与消费品牌背景。',
+  }),
+  city('香港', 'Hong Kong', 114.17, 22.32, {
+    landmarks: ['prism', 'crown', 'twin'], water: 'coast',
+    note: '12 位候选人均出身名校——面向资本市场与出海的双语人才。',
+  }),
+  city('南京', 'Nanjing', 118.8, 32.06, {
+    landmarks: ['bridge', 'crown'], water: 'river',
+    note: '高校人才网络核心城市：名校出身 71%，金融与互联网并重。',
+  }),
+  city('武汉', 'Wuhan', 114.3, 30.59, {
+    landmarks: ['bridge', 'tvtower'], water: 'river',
+    note: '光谷缩影：5 位候选人均出身名校，技术底色。',
+  }),
+  city('重庆', 'Chongqing', 106.55, 29.56, {
+    landmarks: ['hongya', 'bridge'], water: 'river',
+    note: '制造与文旅的商业化人才，名企背景过半。',
+  }),
+  city('西安', "Xi'an", 108.94, 34.34, {
+    landmarks: ['pagoda', 'hall'],
+    note: '硬科技底色：已评级 AI 能力全部 L3 以上。',
+  }),
+  city('天津', 'Tianjin', 117.2, 39.13, {
+    landmarks: ['tianjinEye', 'tvtower'], water: 'river',
+    note: '京津冀协同里的制造与生物医药人才。',
+  }),
+  city('长沙', 'Changsha', 112.94, 28.23, {
+    landmarks: ['ifs', 'tvtower'], water: 'river',
+    note: '新媒体与消费内容人才：任职公司全部来自名企。',
+  }),
+  city('厦门', 'Xiamen', 118.09, 24.48, {
+    landmarks: ['twin', 'tvtower'], water: 'coast',
+    note: '均分 79.4 的高分小城：出海与跨境电商的商务人才。',
+  }),
+  city('合肥', 'Hefei', 117.23, 31.82, {
+    landmarks: ['fusion', 'crown'],
+    note: '科大系高潜的家乡：名校出身 67%。',
+  }),
+  city('郑州', 'Zhengzhou', 113.63, 34.75, {
+    landmarks: ['erqi', 'pagoda'],
+    note: '物流与供应链人才的起点，候选人均出身名校。',
+  }),
+  city('东莞', 'Dongguan', 113.75, 23.02, {
+    landmarks: ['basket', 'twin'],
+    note: '智造升级里的年轻工程师，篮球城市的那颗金球。',
+  }),
+  city('佛山', 'Foshan', 113.12, 23.02, {
+    landmarks: ['dragonboat', 'hall'],
+    note: '制造名城的下一代产品人，叠滘龙舟与祖庙的故乡。',
+  }),
+  city('大连', 'Dalian', 121.6, 38.9, {
+    landmarks: ['castle', 'twin'], water: 'coast',
+    note: '东北软件与外包基地的技术骨干，星海湾畔的城堡。',
+  }),
+  // ---- 海外：托在国家纸形上，真实经纬度投出画外的按真实方位给象征落位 ----
+  city('新加坡', 'Singapore', 108, 9, {
+    overseas: true, shape: 'singapore', landmarks: ['mbs', 'bullet'], water: 'coast',
+    note: '出海桥头堡：金融与互联网人才的双语支点。',
+  }),
+  city('首尔', 'Seoul', 126.98, 37.57, {
+    overseas: true, at: { x: 30, z: -17 }, shape: 'korea', landmarks: ['nseoul', 'crown'],
+    note: '均分 80 的跨国人才支点。',
+  }),
+  city('纽约', 'New York', -74, 40.71, {
+    overseas: true, at: { x: -37, z: -15 }, shape: 'usa', landmarks: ['empire', 'crown'], water: 'coast',
+    note: '均分 84 的全球视野样本。',
+  }),
+  city('悉尼', 'Sydney', 151.21, -33.87, {
+    overseas: true, at: { x: 34, z: 22 }, shape: 'australia', landmarks: ['opera', 'tvtower'], water: 'coast',
+    note: '南半球的年轻校友网络。',
+  }),
+  city('墨尔本', 'Melbourne', 144.96, -37.81, {
+    overseas: true, at: { x: 33.5, z: 27.5 }, shape: 'australia', landmarks: ['eureka', 'prism'], water: 'coast',
+    note: '海外名校网络的又一站。',
+  }),
+  city('柏林', 'Berlin', 13.4, 52.52, {
+    overseas: true, at: { x: -33, z: -24 }, shape: 'germany', landmarks: ['brandenburg', 'tvtower'],
+    note: '欧洲的年轻华人高潜。',
+  }),
 ];
 
+/** 页脚与总量文案用的真实总数（2026-12-11 全库口径） */
 export const TOTALS = {
-  candidates: CITIES.reduce((s, c) => s + c.candidates, 0),
-  enterprises: CITIES.reduce((s, c) => s + c.enterprises, 0),
+  candidates: 4035,
+  cities: 41,
+  eliteCompany: 745,
+  eliteSchool: 1836,
 };

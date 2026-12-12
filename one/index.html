@@ -4,7 +4,7 @@
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
   <title>FoundU.ai — 找到你 · 这一代在中国</title>
-  <meta name="description" content="组织年轻化分三层：个人、业务、组织。FoundU 为企业提供高潜年轻人，梳理他们如何融入业务，并建立吸引、培养、晋升年轻人的机制。10,000+ 候选人，500+ 企业。" />
+  <meta name="description" content="组织年轻化分三层：个人、业务、组织。FoundU 为企业提供高潜年轻人，梳理他们如何融入业务，并建立吸引、培养、晋升年轻人的机制。4,000+ 候选人，500+ 企业。" />
   <link rel="icon" href="/logo.png" />
   <link rel="stylesheet" href="../src/one/style.css" />
 </head>
@@ -34,7 +34,7 @@
     <p class="line" data-beat="1">先看见一个人。</p>
     <p class="line" data-beat="2">一个一个，被找到。</p>
     <p class="line" data-beat="3">组织，因此年轻。</p>
-    <p class="line line-num" data-beat="4"><span class="en it">22</span> 年 · <span class="en it">500+</span> 企业 · <span class="en it">10,000+</span> 年轻人</p>
+    <p class="line line-num" data-beat="4"><span class="en it">22</span> 年 · <span class="en it">500+</span> 企业 · <span class="en it">4,000+</span> 年轻人</p>
   </div>
 
   <header id="top">
@@ -79,11 +79,31 @@
       <p class="kicker">与同行的企业，一起年轻。</p>
       <p class="headline">
         <span class="hl"><span class="en it">500+</span> 家成长型企业</span>
-        <span class="hl">在这里找到年轻人</span>
+        <span class="hl">在这里找到高潜年轻人</span>
       </p>
       <p class="caps en">GROW YOUNG, TOGETHER</p>
+      <!-- 收口：钩子把「500+」的空位递给访客，按钮翻出留资纸卡（节拍由 main.ts 按打字进度点亮） -->
+      <p class="hook">下一个，是你吗？</p>
+      <p class="cta"><button type="button" id="partnerBtn"><span>留下你的需求</span><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></p>
     </section>
   </main>
+
+  <!-- 留资纸卡：纸色遮罩上翻上来的一张卡，iframe 懒加载飞书表单（首开才落 src），数据自动进「企业需求」表 -->
+  <div id="partner" hidden>
+    <div class="veil"></div>
+    <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
+      <header>
+        <div class="hcopy">
+          <p class="tt" id="partnerTitle">留下你的需求</p>
+          <p class="note">大约 1 分钟 · 提交后我们会尽快与你联系</p>
+        </div>
+        <button type="button" class="x" id="partnerClose" aria-label="关闭表单">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+        </button>
+      </header>
+      <div class="frame"><iframe title="FoundU 企业合作意向表" data-src="https://qcn7nupmeook.feishu.cn/share/base/form/shrcnsMHgAtyO8JmeECBEuVUYdc?embed=1"></iframe></div>
+    </div>
+  </div>
 
   <p id="hint">往下滚</p>
   <p id="hint2">拖一下地球 · 往下滚展开地图</p>
@@ -92,9 +112,9 @@
 
   <footer id="bottom" class="map-only">
     <div class="legend">
-      <span class="key"><i class="dot"></i>候选人 <b>10,000+</b></span>
-      <span class="key"><i class="blk"></i>企业 <b>500+</b></span>
-      <small>示意数据 · 基于 1,000+ 份档案的真实比例放大</small>
+      <span class="key"><i class="dot"></i>候选人 <b>4,035</b></span>
+      <span class="key"><i class="blk"></i>名企背景 <b>745</b></span>
+      <small>真实档案统计 · 2026-12 · 占比按已标注人群</small>
     </div>
     <!-- 滚轮在一页版里不缩放（整站的滚轮语言是翻页；触屏双指才能缩）——不写「滚轮缩放」 -->
     <div class="hint en"><span>拖拽旋转</span><span>点击城市深入</span><span>往上滚回到故事</span></div>
@@ -108,10 +128,21 @@
     </div>
     <div class="stats">
       <div class="stat cand"><b class="en it"></b><span>候选人</span></div>
-      <div class="stat ent"><b class="en it"></b><span>企业</span></div>
+      <div class="stat ent"><b class="en it"></b><span>均分 · 已打分</span></div>
     </div>
-    <div class="chips"><label>主要方向</label><div class="row"></div></div>
-    <div class="chips"><label>重点行业</label><div class="row"></div></div>
+    <div class="profile" data-sec="profile">
+      <label>候选人画像<small>占比按已标注人群</small></label>
+      <div class="p-rows"></div>
+    </div>
+    <div class="badges" data-sec="badges" hidden></div>
+    <div class="profile ind" data-sec="industry">
+      <label>行业分布</label>
+      <div class="p-rows"></div>
+    </div>
+    <div class="chips comp" data-sec="companies" hidden>
+      <label>名企来源</label>
+      <div class="row"></div>
+    </div>
     <p class="note"></p>
   </aside>
 

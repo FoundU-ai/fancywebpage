@@ -119,6 +119,108 @@
 #copy section.brands .caps { margin-top: 14px; font-size: 11px; letter-spacing: .38em; color: var(--ink-2); opacity: 0; }
 /* 大字的打字机（JS 拆 span、按进度点亮）：短过渡让每个字柔和浮现，节奏由 JS 控制 */
 #copy section.brands .ch { opacity: 0; transition: opacity .16s ease-out; }
+/* 收口：钩子与按钮在英文小字之后各停半拍淡入（JS 按 brandBeat 写 opacity），按钮翻出留资纸卡 */
+#copy section.brands .hook { margin-top: 26px; font-size: 15px; letter-spacing: .1em; color: var(--ink-2); opacity: 0; }
+#copy section.brands .cta { margin-top: 20px; opacity: 0; }
+#partnerBtn {
+  /* 文案层整体是 pointer-events:none（不挡地球/环的拖拽），只把按钮本身开回来 */
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 30px;
+  border: 1px solid rgba(244, 98, 19, .55);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--orange);
+  font-family: var(--cn);
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: .12em;
+  cursor: pointer;
+  transition: background .25s, color .25s, transform .25s, box-shadow .25s;
+}
+#partnerBtn .arw { width: 15px; height: 15px; transition: transform .25s; }
+#partnerBtn:hover,
+#partnerBtn:focus-visible {
+  background: var(--orange);
+  color: #fff;
+  box-shadow: 0 10px 26px rgba(244, 98, 19, .28);
+  transform: translateY(-1px);
+  outline: none;
+}
+#partnerBtn:hover .arw { transform: translateX(3px); }
+
+/* ---------- 留资纸卡：纸色遮罩上一张「翻上来」的卡（transform-origin 在卡底，像掀开一张纸）；iframe 懒加载 ---------- */
+#partner {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  display: grid;
+  place-items: center;
+  perspective: 1400px;
+}
+#partner[hidden] { display: none; }
+#partner .veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(250, 246, 239, .84);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  opacity: 0;
+  transition: opacity .4s;
+}
+#partner .sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  /* 高度给足：问卷一屏放得下，卡内尽量不滚动（此前高度塌缩成 150px 的窄条，就是这里没定高） */
+  height: min(88vh, 860px);
+  width: min(680px, 94vw);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 34px 90px rgba(31, 27, 22, .2);
+  opacity: 0;
+  transform: rotateX(-56deg) translateY(28px);
+  transform-origin: 50% 100%;
+  transition: transform .48s cubic-bezier(.22, .9, .3, 1), opacity .34s ease-out;
+}
+#partner.on .veil { opacity: 1; }
+#partner.on .sheet { opacity: 1; transform: none; }
+#partner .sheet header {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 20px 24px 14px;
+}
+#partner .hcopy { flex: 1; }
+#partner .tt { font-family: var(--cn); font-size: 18px; font-weight: 700; letter-spacing: .04em; color: var(--ink); }
+#partner .note { margin-top: 5px; font-size: 12px; letter-spacing: .04em; color: var(--ink-2); }
+#partner .x {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .2s, border-color .2s, background .2s;
+}
+#partner .x svg { width: 15px; height: 15px; }
+#partner .x:hover { color: var(--ink); border-color: var(--ink-2); background: rgba(31, 27, 22, .04); }
+#partner .frame { flex: 1 1 auto; min-height: 0; padding: 0 24px 24px; }
+#partner iframe {
+  width: 100%;
+  height: 100%;
+  border: 0;
+  border-radius: 10px;
+  background: #fff;
+}
 
 #hint,
 #hint2,
@@ -219,7 +321,7 @@ body:not(.map-live) #scene { cursor: default; }
 #opening .slot {
   position: relative;
   display: inline-block;
-  width: 3.6em; /* JS 量宽后改成 Unique 的实际宽度；揭幕前收回 U 的宽度 */
+  width: 3.6em; /* JS 量宽：先收在 U 的宽度（FoundU 居中亮相），轮播开始放宽到最宽词，揭幕前收回 */
   height: 1em;
   clip-path: inset(-0.5em -0.6em -0.35em -0.6em);
 }
@@ -306,6 +408,14 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
   }
   #copy section.brands .headline { margin-top: 10px; font-size: clamp(24px, 6.6vw, 34px); }
   #copy section.brands .caps { margin-top: 10px; letter-spacing: .3em; }
+  /* 留资纸卡：小屏落成底部抽屉（从下往上滑出），翻面动画在窄屏上不成立 */
+  #partner { place-items: end center; }
+  #partner .sheet {
+    width: 100vw;
+    height: 86vh;
+    border-radius: 18px 18px 0 0;
+    transform: translateY(64px);
+  }
   /* 章节清单在竖屏里收窄行距：三行都放在画面上段（镜头拉远后上段是空的）；层级同横屏（金句大字、标签小字） */
   #copy .chapter { padding: 13px 0; }
   #copy .chapter .num { font-size: 10px; }
@@ -358,6 +468,8 @@ body.no-webgl #copy .chapter .kicker { font-size: 22px; }
 body.no-webgl #copy section.brands .headline { font-size: 44px; }
 body.no-webgl #copy section.brands .ch { opacity: 1 !important; transition: none; }
 body.no-webgl #copy section.brands .caps { opacity: 1 !important; }
+body.no-webgl #copy section.brands .hook,
+body.no-webgl #copy section.brands .cta { opacity: 1 !important; }
 
 @media (prefers-reduced-motion: reduce) {
   #ambient .glow { animation: none; }
@@ -367,4 +479,8 @@ body.no-webgl #copy section.brands .caps { opacity: 1 !important; }
   #copy .chapter .ch { opacity: 1 !important; transition: none; }
   #copy section.brands .ch { opacity: 1 !important; transition: none; }
   #copy section.brands .caps { opacity: 1 !important; }
+  #copy section.brands .hook,
+  #copy section.brands .cta { opacity: 1 !important; }
+  /* 纸卡不翻面：只留淡入淡出 */
+  #partner .sheet { transform: none; transition: opacity .3s; }
 }
