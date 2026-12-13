@@ -182,6 +182,9 @@ const scroll: Scroll = new Scroll(reduced, {
   leaveMap: (dy) => dy < 0 && map.leave(),
   limit: () => (mapReady ? totalSpan() : posAt('hold', 1)),
 });
+// 弹层闸：简历样本开着时滚轮/触摸先归卡内内容（读到头、顶才关卡），关卡=关弹层并退回全景（回地图好点别的城）；
+// 留资卡的那一份在下面 partner 块里接
+scroll.sheets = [{ sel: '#resume .pages', open: () => map.resumeOpen, close: () => map.leave() }];
 // ?at=journey:0.4 | relay:0.5 | layers:0.5 | hold（地球页） | morph:0.3 | map（地图） | ring:0.6 | brands（品牌墙）：钉在某一段的某个进度
 const parseAt = (raw: string | null): number | null => {
   if (!raw) return null;
@@ -336,8 +339,8 @@ navEls.forEach((a) => {
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (intro.playing) { skipIntro(); return; }
-  // 留资纸卡开着：方向键/空格是表单内交互（选选项、滚动内容），不翻页
-  if (partnerEl?.classList.contains('on')) return;
+  // 简历样本/留资卡开着：方向键/空格是卡内交互（选选项、滚内容），不翻页
+  if (scroll.sheetOpen) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
   const next = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ';
@@ -847,8 +850,6 @@ if (partnerEl && partnerBtn && partnerClose) {
     if (v === partnerOpen) return;
     partnerOpen = v;
     clearTimeout(partnerTimer);
-    // 卡开着：滚轮/触摸全让给卡内表单滚动（scroll.ts 早退），站点不吃这一手
-    scroll.suspended = v;
     if (v) {
       partnerEl.hidden = false;
       requestAnimationFrame(() => requestAnimationFrame(() => partnerEl.classList.add('on')));
@@ -863,6 +864,8 @@ if (partnerEl && partnerBtn && partnerClose) {
   partnerClose.addEventListener('click', () => setPartner(false));
   veil?.addEventListener('click', () => setPartner(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && partnerOpen) setPartner(false); });
+  // 留资卡也进弹层闸：滚轮/触摸先归表单（矮屏要滚着填），读到头再滑一下关卡——留在所在页，站点不翻页
+  scroll.sheets.push({ sel: '#partnerForm', open: () => partnerOpen, close: () => setPartner(false) });
 
   // 问卷：选「高潜年轻人（具体描述）」时出现补充输入（提交时拼接进选项值，对应飞书的待填写者补充）；
   // 必填校验就地标橙；提交态与结果落在这张卡里

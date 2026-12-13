@@ -5,6 +5,7 @@ import { FLOORS_DONE_P3, SECTIONS, clamp01, parseT, sectionRest } from '../layer
 // 三段（旅程 → 接力 → 三层）加一个停顿段、一段展开，全部从这一个位置派生。
 // 三层合成一页：中间三拍（个人/业务/组织）只有一页停靠，到合作品牌的一翻是带减速坑的长镜头（见 layerPits）。
 // 停在地图上时滚轮与触摸交给地图（缩放、旋转）；往上滚就回到上一页（聚焦着某座城时先退回全景）。
+// 简历样本 / 留资卡开着时（弹层闸）：滚轮与触摸先归卡内的可滚内容，滚到头再滑一下就关卡回地图，站点不翻页。
 
 // 触控板一小步只有几到几十像素：凑够这么多才算一步（鼠标一格 100+，一下就够）
 const STEP_PX = 50;
@@ -256,8 +257,26 @@ export class Scroll {
   private leaveMap: (dy: number) => boolean;
   /** 地图还没建好之前不许走进展开段 */
   private limit: () => number;
-  /** 留资纸卡开着：滚轮/触摸全让给卡内的表单滚动（早退、不 preventDefault），站点不吃这一手 */
-  suspended = false;
+  /** 弹层闸（简历样本 / 留资卡）：开着时滚轮与触摸先归卡内的可滚内容（sel 是那个 overflow:auto 的内容块），
+   *  滚到头（或卡不超高、手势落在遮罩上）攒够一步就关卡回地图——close 由 main.ts 接（简历顺带退回全景） */
+  sheets: { sel: string; open: () => boolean; close: () => void }[] = [];
+  /** 弹层闸吃下的滚轮量（卡内容滚不动的那部分）：攒够一步才关卡，蹭一下不算 */
+  private sheetAcc = 0;
+  /** 刚用滚轮关掉弹层：同一串滚动的惯性尾巴全吃掉，收起动画里不再翻页 */
+  private sheetHold = false;
+  private touchOnSheet = false;
+
+  /** 有弹层开着吗（键盘翻页的闸也用它） */
+  get sheetOpen(): boolean {
+    return this.sheets.some((s) => s.open());
+  }
+
+  /** 手势落在开着那张卡的可滚内容里、且内容还能朝手的方向滚（dir 1 = 往下滚）：归原生滚动 */
+  private sheetTakes(e: Event, sel: string, dir: 1 | -1): boolean {
+    const el = (e.target as HTMLElement | null)?.closest?.(sel) as HTMLElement | null;
+    if (!el || el.scrollHeight <= el.clientHeight + 1) return false;
+    return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 1;
+  }
 
   /** 手势落在打开着且内容超高的城市面板里：让给面板原生滚动（面板 overflow-y:auto，但
    *  这套翻页滚动在捕获阶段 preventDefault，不在这里放行的话面板永远滚不动、底部钩子够不着） */
@@ -327,8 +346,6 @@ export class Scroll {
   }
 
   private onWheel = (e: WheelEvent): void => {
-    if (this.suspended) return;
-    if (this.panelScrollable(e)) return; // 面板自己滚，站点不翻页
     let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (e.deltaMode === 1) d *= 16;
     else if (e.deltaMode === 2) d *= innerHeight;
@@ -336,6 +353,33 @@ export class Scroll {
     // 这一格还属于刚才那一串滚动吗（触控板的惯性会一串一串地来）
     const gesturing = now - this.lastWheelAt < 600;
     const fresh = now - this.lastWheelAt > GESTURE_GAP;
+    this.lastWheelAt = now;
+    // 弹层（简历样本 / 留资卡）开着：内容还能朝手的方向滚就归它原生滚（不 preventDefault、不吃）；
+    // 滚到头（或卡不超高、手势落在遮罩上）的这一串攒够一步就关卡回地图，站点的翻页规则不参与
+    const sheet = this.sheets.find((s) => s.open());
+    if (sheet) {
+      if (fresh) this.sheetAcc = 0;
+      if (this.sheetTakes(e, sheet.sel, d > 0 ? 1 : -1)) return;
+      e.preventDefault();
+      e.stopPropagation();
+      this.sheetAcc += d;
+      if (Math.abs(this.sheetAcc) >= STEP_PX) {
+        this.sheetAcc = 0;
+        sheet.close();
+        this.sheetHold = true;
+      }
+      return;
+    }
+    // 刚关卡的那一串还没散：惯性尾巴继续吃，隔出新一串（GESTURE_GAP，见 fresh）才交还翻页规则——
+    // 「再下滑才进入品牌合作页」指的是下一串
+    if (this.sheetHold) {
+      if (!fresh) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      this.sheetHold = false;
+    }
     if (fresh) {
       this.wheelAcc = 0;
       this.wheelEvents = 0;
@@ -343,7 +387,6 @@ export class Scroll {
       this.wheelTrail.length = 0;
       this.wheelPeak = 0;
     }
-    this.lastWheelAt = now;
     this.wheelEvents++;
     this.wheelTrail.push({ t: now, d: Math.abs(d) });
     let recent = 0;
@@ -404,7 +447,14 @@ export class Scroll {
   }
 
   private onTouchStart = (e: TouchEvent): void => {
-    if (this.suspended) return;
+    // 弹层（简历样本 / 留资卡）开着：起手在卡内可滚内容里 → 整段手势归原生滚动（站点不接管）；
+    // 起手在遮罩/卡头 → 这一指吃掉（点按关卡的 click 照常走，拖动不下传）
+    const sheet = this.sheets.find((s) => s.open());
+    if (sheet) {
+      this.touchOnSheet = !!(e.touches[0].target as HTMLElement | null)?.closest?.(sheet.sel);
+      if (!this.touchOnSheet) this.touchGated = true;
+      return;
+    }
     // 起手在可滚的面板里：整段手势归面板，站点不接管（touchend 不吸附不翻页）
     this.touchOnPanel = !!this.panelScrollable(e);
     if (this.touchOnPanel) return;
@@ -443,7 +493,7 @@ export class Scroll {
 
   // 触摸 1:1 跟手（夹在前后两页之间）
   private onTouchMove = (e: TouchEvent): void => {
-    if (this.suspended || this.touchOnPanel) return;
+    if (this.touchOnSheet || this.touchOnPanel) return;
     if (e.touches.length !== 1 || this.touchOnGlobe) return;
     if (this.touchGated) {
       // 被吃掉的那一指：拦下原生滚动，别让它和进行中的补间打架
@@ -473,6 +523,7 @@ export class Scroll {
 
   // 松手：拖过一成屏、或者划得够快，就翻到那一页；否则回到出发的那一页
   private onTouchEnd = (): void => {
+    if (this.touchOnSheet) { this.touchOnSheet = false; return; }
     if (this.touchOnPanel) { this.touchOnPanel = false; return; }
     if (this.touchOnGlobe) {
       this.touchOnGlobe = false;
@@ -537,6 +588,7 @@ export class Scroll {
   }
 
   private animateTo(pos: number, minDur = 0.7): void {
+    this.release(); // ?at= 钉住时用户一动手就放开（release 只在 pinned 时生效）：地图上滚去品牌墙、键盘跳页都走这里
     const dest = Math.min(Math.max(pos, 0), this.max());
     const dist = Math.abs(dest - this.cur);
     if (dist < 1 || this.reduced) {
@@ -612,6 +664,8 @@ export class Scroll {
   update(_dt: number): void {
     if (this.pinned) {
       this.pos = this.t * totalSpan();
+      // 钉住 = 停稳：地图上「停稳了往下滚才翻去品牌墙」的判定（restAt）照常成立，不然 ?at=map 一格也翻不动
+      if (this.restAt === 0) this.restAt = performance.now();
       return;
     }
     const a = this.anim;

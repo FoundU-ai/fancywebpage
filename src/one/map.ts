@@ -280,6 +280,11 @@ export class MapAct {
     return true;
   }
 
+  /** 样本弹层开着吗（滚动弹层闸用；boot 之前 viewer 还没建，按没开算） */
+  get resumeOpen(): boolean {
+    return !!this.viewer?.isOpen;
+  }
+
   /** 地图不再铺满（展开段往回走）：收起面板、停掉在途的取景补间——展开段自己接管相机 */
   resetView(): void {
     gsap.killTweensOf(this.orbit.goal);

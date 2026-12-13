@@ -731,6 +731,53 @@ const diveLanded = await waitForNear(STOPS[7], 90000); // 俯冲 5.2s（性能�
 check('自动俯冲·落到地图（live）', diveLanded && (await evalJS("document.body.classList.contains('map-live')")), `y=${await yAt()} want=${STOPS[7]}`);
 await shot('验收-自动俯冲-地图');
 
+// ---------- 9 简历样本的滚动闸：卡内内容先滚，读到头再滑一下关卡退回全景——不再一滑就翻去品牌墙 ----------
+await send('Page.navigate', { url: `${BASE}/?debug&at=map&resume=${encodeURIComponent('北京')}&rsample=0` });
+check('弹层闸·简历样本直开（?resume=）', await waitFor('!!(window.__dbg && document.querySelector("#resume.on"))', 90000));
+await sleep(1600); // 聚焦北京的取景补间走稳
+const gateStop = await evalJS('window.__dbg.stops()[7]');
+const gateS = () =>
+  evalJS(`(() => {
+    const p = document.querySelector('#resume .pages');
+    return { on: document.querySelector('#resume').classList.contains('on'), top: p.scrollTop, pos: window.__dbg.pos, focus: window.__dbg.map.focusIndex };
+  })()`);
+let g = await gateS();
+check('弹层闸·开在地图上（聚焦着城）', g.on && Math.abs(g.pos - gateStop) < 2 && g.focus >= 0, `on=${g.on} pos=${g.pos}/${gateStop} focus=${g.focus}`);
+await wheel(240, Math.round(W / 2), Math.round(H / 2));
+await sleep(600);
+g = await gateS();
+check('弹层闸·卡内往下滚：滚的是简历内容，页面不动、弹层不关', g.on && g.top > 0 && Math.abs(g.pos - gateStop) < 2, `top=${g.top} pos=${g.pos}`);
+await key('ArrowDown', 40);
+await sleep(600);
+g = await gateS();
+check('弹层闸·方向键不翻页（卡内交互优先）', g.on && Math.abs(g.pos - gateStop) < 2, `pos=${g.pos}`);
+// 读到头：再滑一下才关卡（合成滚轮看 defaultPrevented——闸吃下这一下，翻页规则不参与）
+await evalJS('(() => { const p = document.querySelector("#resume .pages"); p.scrollTop = p.scrollHeight; })()');
+await sleep(200);
+const gateEat = await synthWheel(120);
+const gateTail = await synthWheel(120); // 同一串紧跟的格子（关卡后的惯性尾巴）
+await sleep(900); // 翻下动画（480ms）播完
+g = await gateS();
+check('弹层闸·读到头再滑一下：关卡、退回全景、留在地图', gateEat.every(Boolean) && !g.on && g.focus < 0 && Math.abs(g.pos - gateStop) < 2, `eaten=${JSON.stringify(gateEat)} on=${g.on} focus=${g.focus} pos=${g.pos}`);
+check('弹层闸·同一串的尾巴被吃掉（收起动画里不翻页）', gateTail.every(Boolean) && Math.abs(g.pos - gateStop) < 2, `eaten=${JSON.stringify(gateTail)} pos=${g.pos}`);
+// 隔出新一串再下滑：这才翻去品牌墙
+await sleep(700);
+await wheel(120);
+const gateBrands = await settle();
+check('弹层闸·再一串下滑：翻去品牌墙', near(gateBrands, span, 2), `pos=${gateBrands}/${span}`);
+
+// ---------- 9b 留资卡同一套闸：一滑关卡（表单一屏放得下）、留在所在页 ----------
+await send('Page.navigate', { url: `${BASE}/?debug&at=brands` });
+check('弹层闸·品牌墙就位（?at=brands）', await waitFor('!!(window.__dbg && window.__dbg.mapReady && Math.abs(window.__dbg.pos - window.__dbg.totalSpan()) < 2)', 90000));
+await evalJS("document.getElementById('partnerBtn').click()");
+check('弹层闸·留资卡翻开', await waitFor('document.querySelector("#partner.on") !== null', 8000));
+await sleep(400);
+const cardEat = await synthWheel(120);
+const cardTail = await synthWheel(120);
+await sleep(800);
+const cardPos = await evalJS('window.__dbg.pos');
+check('弹层闸·留资卡一滑就关、留在品牌墙', cardEat.every(Boolean) && cardTail.every(Boolean) && (await evalJS('document.querySelector("#partner.on") === null')) && Math.abs(cardPos - span) < 2, `eaten=${JSON.stringify(cardEat)} pos=${cardPos}/${span}`);
+
 check('全程没有页面错误', errors.length === 0, errors.join(' | ').slice(0, 800));
 console.log(failed ? `\n✗ ${failed} 项没过` : '\n✓ 全部通过');
 ws.close();
