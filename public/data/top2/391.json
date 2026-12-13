@@ -1,0 +1,323 @@
+{
+ "id": "391",
+ "lang": "en",
+ "meta": [
+  [
+   "",
+   "AI 产品经理 / Applied AI 工程师(Agent 方向)"
+  ],
+  [
+   "",
+   "北京 | |"
+  ],
+  [
+   "",
+   "2 年+ 真实业务 AI 产品与系统落地经验,现任奇绩创坛业务线负责人兼该线唯一 AI 开发者。独立完成多个 Agent 项目从需求定义到生产上线,取"
+  ],
+  [
+   "",
+   "得可量化业务结果,具备 Agent 架构设计能力;基于自研架构的研究获 NeurIPS 2026 FAST Workshop 高分接收(独立作者)。英语母语水平。"
+  ]
+ ],
+ "sections": [
+  {
+   "title": "教育经历",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "text": "哥伦比亚大学|应用数学 理学学士|纽约明德学院(Middlebury)|经济学 文学学士、数学辅修|3-2 双学位项目"
+    }
+   ]
+  },
+  {
+   "title": "工作经历",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "text": "奇绩创坛(MiraclePlus)|业务线负责人 / AI 工程落地|北京"
+    },
+    {
+     "t": "para",
+     "text": "2025 年底晋升业务线负责人,负责业务增长、运营与项目交付;同时作为业务线唯一 AI 开发者,独立规划业务线 AI 技术路线并完成系统落地,从增长自动化的真实生产流量出发,以线上任务与 Bad Case 持续迭代 Agent Runtime 与 Multi-Agent Harness。Production Multi-Agent Harness|长期 Agent 与组织级协作问题 真实业务中的用户沟通、项目评审与交付会跨多轮、跨多天延续,Agent 需要持续保留用户 Context、历史决策、业务状态、权限与责任归属;一次性Subagent 任务结束即丢失连续性,而由中心 Coordinator 汇总全部私有状态又会重新形成信息瓶颈。方案 构建 6+ 个长期 Agent,各自维护独立身份、长期 Memory、Tool Set 与权限边界,并与真人在飞书群中显式协作;通过共享 Mission State /Blackboard 只同步任务事实与进度,Harness 负责状态、隔离、预算与治理边界,Agent 自主决定是否参与及如何完成任务。成果 生产系统覆盖增长、运营、项目评审与研发协作,约 70% 的任务无需逐步编排;长期 Agent 积累 Context,保持身份、权限与责任边界。延伸研究的"
+    },
+    {
+     "t": "para",
+     "text": "受控实验显示:10 个 Agent 时优于 Round-Robin,20–50 个时优于 Broadcast,token 成本为其 7%–19%,体现随规模扩大而增强的相对效率优势。Runtime Context & Enterprise Authorization|Context Assembly 与组织级权限问题 长期 Agent 持续积累用户历史、SOP、Memory、Skill 与工具,全量加载会造成上下文膨胀、规则冲突与 Tool 误选;同时同一 Agent 会被管理者、销售、运营及外部客户共同使用,“当前任务需要什么”与“当前人 / 群有权访问什么”是两套不同约束。方案 在同一次 Runtime Assembly 中分别执行 Context Selection 与 Authorization Policy:依据 Mission 与 Agent 状态筛选相关 Memory、规则和 Tool /Skill,再结合用户身份、Agent 权限与群聊场景完成 Scope、权限与预算校验;敏感数据及不可逆操作在工具分发层实施隔离,并由 Gate 审批。成果 在持续增加规则、Memory 与能力的情况下,月均数千次 Tool 调用成功率由 81.9% 提升至 95.2%;同一长期 Agent 可被组织内不同角色及内外部群聊安全复用,无需为不同用户复制独立 Agent。Dynamic Capability & Role Evolution|能力与分工随任务演化问题 固定 Multi-Agent 架构通常预先定义“谁做什么”,但开放任务会持续产生设计时无法预见的新问题;若每次都由开发者补路由、职责与 Workflow,系统复杂度会随场景增长。方案 不预设完整任务拓扑,允许长期 Agent 基于自身 Context 与 Mission 状态自主参与、调用已有 Skill / 其他 Agent,并主动提出能力缺口;Tool / Skill 或新角色需求先由 Agent 内部讨论复用性、必要性与实现范围,再经治理角色审核,涉及新增长期 Agent 或高权限能力时经人工审批后开发部署。"
+    },
+    {
+     "t": "para",
+     "text": "成果 生产中形成设计时未预定义的协作路径:Developer Agent 从为 Agent 开发 Skill,进一步承担其他 Agent 的工具故障定位与修复;运营 Agent 主动承担用户画像并支援 Growth Agent。新增场景无需重做中心路由即可接入,3 个月沉淀 80+ Skills,业务场景由 1 个扩展至 3 个。Mission Reliability|由系统核验任务是否真正完成问题 多 Agent 生产运行中会出现重复讨论 / 抢答、任务静默失败、Agent 自报完成但产出不存在等组织级故障;即使 Agent、Model 与 Tool 调用链均正常,也不能证明最终业务目标真正完成。方案 建立 Mission 台账与原子认领,按“认领 → 产出 → 核验 → 收口”独立验收;结合 Task Convergence、Dead-end Detection 与独立 Judge 判断任务是否持续向目标收敛,未达标自动重派,超过阈值转 Blocked 并记录根因。成果 在周均数百个 Agent 任务的生产运行中,Silent Failure 由 13.45% 降至 1.32%;将“完成”从 Agent 声明转为系统对可观测业务产出的独立核验。Production Validation|真实业务流量与反馈闭环问题 系统从真实增长业务起步,需要从 60 万级候选用户中持续识别高潜对象,并将邮件触达、微信 / 手机号留资和申请等真实结果回流;线上任务与 Bad Case 也需要成为模型和 Harness 迭代的反馈源。方案 搭建“候选用户获取 → 信息补全 → 模型评分 → 个性化邮件 → 微信 / 手机号留资(有效线索)→ 申请 → 反馈重训”闭环;基于合成数据微调 22M 参数的 MiniLM,与 Claude Sonnet 的判断一致率达 75%,推理成本降至约千分之一;以多 Judge 拦截异常输出。成果 累计处理约 60 万候选用户,模型评分后保留 16,000+ 高潜用户;评分模型 AUC 0.703,邮件 CTR 30%+,单位有效线索成本降至组织平均约 1/50,真实生产反馈持续反哺模型与 Harness 迭代。AI 项目与研究"
+    },
+    {
+     "t": "entry",
+     "title": "Knowing When to Speak|NeurIPS 2026 FAST Workshop 已接收|独立作者"
+    },
+    {
+     "t": "list",
+     "items": [
+      "提出基于任务进度与私有状态的 Agent 自主参与机制,实现不需要 central orchestrator 的多 Agent 协同。受控实验中,10 个 Agent 时优于 Round-Robin,",
+      "以 Broadcast 36% 的 token 达到相当表现;20、50 个 Agent 时优于 Broadcast,token 占比分别降至 19%、7%,体现随规模扩大而增强的相对效率优势。"
+     ]
+    },
+    {
+     "t": "entry",
+     "title": "NoteDog(Microsoft Founders Hub)|创始人|纽约"
+    },
+    {
+     "t": "list",
+     "items": [
+      "独立完成多模态 AI 笔记产品的产品设计、开发与部署,实现自动总结、待办提取与 RAG 问答;A/B 测试 WizardLM、Llama 3 与 GPT-4 Turbo,结合"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "BM25 / Bing 实时检索,将推理成本降低 95%,项目入选 Microsoft Founders Hub,获 OpenAI 模型额度与 Azure 云资源赞助,以及 o1 等模型提前访问权限。"
+    },
+    {
+     "t": "para",
+     "label": "早期经历",
+     "text": ""
+    },
+    {
+     "t": "entry",
+     "title": "Credit Suisse(瑞士信贷)|投资银行暑期分析师|纽约"
+    },
+    {
+     "t": "list",
+     "items": [
+      "参与 United Airlines 13.2 亿美元 EETC 债券发行及 Home Depot / Tractor Supply 并购融资提案,构建五年经营模型、三种情景和七档债券融资方案。"
+     ]
+    },
+    {
+     "t": "entry",
+     "title": "Advantage Capital|私募股权暑期分析师|圣路易斯"
+    },
+    {
+     "t": "list",
+     "items": [
+      "为 80+ 客户搭建 LIHTC 数据库与 Excel-SQL / VBA 自动化流程,完成数据清洗、自动校验和批量组合分析,将数据输入错误率由约 2% 降至 0.5% 以下。"
+     ]
+    },
+    {
+     "t": "para",
+     "label": "技能与语言",
+     "text": ""
+    },
+    {
+     "t": "para",
+     "text": "Agent / Harness:Agent Loop、Tool Use、Skills、MCP、Memory、Multi-Agent、Prompt / Context Engineering、Eval"
+    },
+    {
+     "t": "para",
+     "text": "开发 / 模型:Python、SQL、API、RAG、MiniLM 微调、PyTorch / TensorFlow | 语言:中文(母语);英语(母语水平)"
+    },
+    {
+     "t": "para",
+     "text": "2019.08 - 2024.05 · 2019.08 - 2024.05 · 2025.01 - 至今 · 2026.07 - 至今 · 2024.03 - 2025.01 · 2023.06 - 2023.08 · 2022.06 - 2022.08"
+    }
+   ]
+  },
+  {
+   "blocks": [
+    {
+     "t": "para",
+     "text": "(802) 989 - 5289 | | New York, NY"
+    }
+   ]
+  },
+  {
+   "title": "EDUCATION",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "text": "Columbia University, Columbia Engineering New York, NY"
+    },
+    {
+     "t": "entry",
+     "title": "B.S. in Applied Mathematics Aug 2019 – May 2024"
+    },
+    {
+     "t": "para",
+     "label": "Middlebury College Middlebury, VT",
+     "text": ""
+    },
+    {
+     "t": "entry",
+     "title": "B.A. in Economics; Minor in Mathematics Aug 2019 – May 202 4"
+    },
+    {
+     "t": "list",
+     "items": [
+      "GPA: 3.7 / 4.0; Honors: College Scholar & Dean’s List; SAT: 1540 / 1600",
+      "Athletics: DII Men’s Rugby"
+     ]
+    }
+   ]
+  },
+  {
+   "title": "EXPERIENCE",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "label": "Mi raclePlus Bei jing, CN",
+     "text": ""
+    },
+    {
+     "t": "entry",
+     "title": "AI Systems Builder | Business Line Lead Jan 202 5 – P resent"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Built an end - to - end AI sourcing and outreach system that screened over ~600K prospect ive researchers and"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "founders, identified 16,000+ high - intent candidates, and achieved a 2.7x intervie w rate th an org average on sourced deals through model - based screening and personalized outreach while boosting sourcing productivity 5x"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Implemented a self improving model pipeline spanning LLM - generated supervision, local model fine - tuning,"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "productio n feedback, and automated retraining, enabling the sourcing system to improve from real - world outcomes rather than static offline labels, achieving 75% agreement in prospect qualification with frontier models"
+    },
+    {
+     "t": "list",
+     "items": [
+      "D eveloped a unified agent runtime handling thousands of monthly tool calls across research and operations;"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "increased tool - call success from 81.9% to 95.2% and reduced silent failures ~10× (13.45% → 1.32%) through dynamic context assembly and execution controls; related research accepted at NeurIPS 2026 FAST Workshop"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Increased op er ational team project capacity ~30% at flat headcount and halved average cycle time (8 → 4 weeks)"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "by consolidating fragmented project data from trackers, email, and chat into a structured operating system and deploying agents to surface next steps across 20+ workflow stages NoteDog (Microsoft Founders Hub) New York, NY"
+    },
+    {
+     "t": "entry",
+     "title": "Founder Mar 2024 – Jan 2025"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Developed a notetaking and summarization web application supporting multimodal inputs (voice, image, file)",
+      "Enhanced Q&A functionality by integrating the Bing API and implementing retrieval - augmented generation (RAG)"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "with BM25, enabling real - time information access and improving the accuracy and relevance of answers Credit Suisse New York, NY"
+    },
+    {
+     "t": "entry",
+     "title": "Investment Banking Summer Analyst Jun 2023 – Aug 2023"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Worked on financing acquisition pitch for acquisition of Tractor Supply by Home Depot and developed a five - year"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "operating model to analyze three forecast scenarios to inform total leverage and capital structure in the transaction"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Structured and proposed a seven - tranche bond financing solution, developed debt maturity plan and pricing strategy",
+      "Attended United Airlines’ investor calls and transcribed detailed notes for 1.32bn EETC secured debt issuance"
+     ]
+    },
+    {
+     "t": "para",
+     "label": "Advantage Capital St. Louis, MO",
+     "text": ""
+    },
+    {
+     "t": "entry",
+     "title": "Private Equity Summer Analyst Jun 2022 – Aug 2022"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Analyzed and cross - examined annual cash flow data from 30+ real estate developers & funds, subsidiary companies"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "and wealth management clients, and analyzed the impact of phantom interest from LIBOR interest rate swap"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Constructed a SQL database for low - income housing tax credit (LIHTC), conducted data cleansing, developed a"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "VBA macro for data transmission from Excel to SQL, and optimized data input formula to enable autocorrection"
+    }
+   ]
+  },
+  {
+   "title": "EXPERIENCE",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "text": "State - Aware Participation in Multi - Agent LLM Systems Beijing, CN Sole Author, Accepted to NeurIPS 2026 FAST Workshop Jul 2026 - Present"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Developed a coordinator - free participation mechanism for long - horizon multi - agent LLM systems, where agents"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "self - select into tasks based on local state rather than relying on a centralized orchestrator or full - context broadcast"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Outperformed round-robin, broadcast, and centralized orchestration with 10+ agents while using only 36% of"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "broadcast inference cost, demonstrating more scalable and efficient coordination as a gentic system size increased S KILLS, ACTIVITIES & INTERESTS"
+    },
+    {
+     "t": "para",
+     "text": "T echnical Skills: Python, C, MS Office Suite, Stata, VBA, SQL, HTML, C++, Tinker"
+    },
+    {
+     "t": "para",
+     "text": "Other Activities: Social Chair of Middlebury Quidditch Club, Project Intern of Wells Fargo Small Business Segment, Regression Analysis Tutor, Columbia Men’s Rugby, Middlebury Student Investment Committee Analyst"
+    },
+    {
+     "t": "para",
+     "text": "Interests: Snowboarding, Surfing, Snorkelling, Golfing, Rollerblading, Kayaking, Fencing, Tennis, Log Rolling"
+    }
+   ]
+  }
+ ]
+}

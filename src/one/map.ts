@@ -97,10 +97,10 @@ export class MapAct {
     this.renderer = renderer;
     this.canvas = canvas;
     // 纸色雾：默认推到很远等于关闭；深入城市时拉近，让远处的地图溶进纸里
-    this.fog = new THREE.Fog('#faf6ef', 600, 900);
+    this.fog = new THREE.Fog('#fffcf8', 600, 900);
     this.scene.fog = this.fog;
     // 纸雕质感的光：顶部柔和日光、侧面暖沙反光，勾出清晰干净的几何体块
-    const hemi = new THREE.HemisphereLight('#fffdf8', '#dfd0b4', 1.65);
+    const hemi = new THREE.HemisphereLight('#fffdf8', '#e1e5f2', 1.65);
     const sun = new THREE.DirectionalLight('#fff8ec', 1.85);
     sun.position.set(36, 68, 32);
     sun.castShadow = true;
@@ -109,7 +109,7 @@ export class MapAct {
     sun.shadow.camera.far = 220;
     sun.shadow.bias = -0.0005;
     sun.shadow.normalBias = 0.04;
-    const fill = new THREE.DirectionalLight('#ffe4be', 0.65);
+    const fill = new THREE.DirectionalLight('#dceaff', 0.65);
     fill.position.set(-45, 28, -28);
     this.scene.add(hemi, sun, sun.target, fill);
     this.sun = sun;
@@ -178,6 +178,14 @@ export class MapAct {
     this.orbit.goal = this.ballView();
     this.orbit.cur = { ...this.orbit.goal };
     this.ready.value = true;
+
+    // 测试钩子：?resume=<城市> 直落该城的简历弹层（截图/验收用），&rsample=<0|1> 选第几份样本
+    const wantResume = new URLSearchParams(location.search).get('resume');
+    if (wantResume && RESUMES[wantResume]) {
+      const idx = this.views.findIndex((v) => v.data.name === wantResume);
+      const rIdx = Number(new URLSearchParams(location.search).get('rsample') ?? 0);
+      if (idx >= 0) setTimeout(() => { this.focus(idx); setTimeout(() => this.viewer.open(wantResume, RESUMES[wantResume], rIdx), 900); }, 300);
+    }
   }
 
   /** 预热：编译着色器、按盒子的尺寸把球面用的离屏纹理建好——展开途中不卡在第一次用到的时刻 */

@@ -91,7 +91,7 @@
    字阶拉开（25 : 14 : 13 ≈ 主角 : 标签 : 说明），大字行高紧（1.42）小字行高疏（1.7） */
 #copy .chapter { padding: 20px 0; opacity: 0; visibility: hidden; transition: opacity .5s; }
 #copy .chapter + .chapter { border-top: 1px solid var(--line); }
-#copy .chapter.past { opacity: .34; visibility: visible; }
+#copy .chapter.past { opacity: .58; visibility: visible; }
 #copy .chapter.on { opacity: 1; visibility: visible; }
 /* 打字机的字（JS 拆 span、按进度点亮）：短过渡让每个字柔和浮现，节奏由 JS 控制 */
 #copy .chapter .ch { opacity: 0; transition: opacity .15s ease-out; }
@@ -599,8 +599,8 @@ body.no-webgl #copy section {
   font-size: clamp(22px, 4vw, 40px);
 }
 
-/* ---------- 简历样本：深入城市后点坐标钉，纸卡弹层里的 pdf.js 预览 ---------- */
-/* 与留资纸卡同一族：纸色毛玻璃遮罩、翻上来的纸卡；卡内整列页面顺滚，页签切换同城的两份样本 */
+/* ---------- 简历样本：深入城市后点坐标钉，纸卡弹层里原生排版的简历 ---------- */
+/* 与留资纸卡同一族：纸色毛玻璃遮罩、翻上来的纸卡；数据是预抽取的 JSON，位图扫描件退回整页图 */
 #resume {
   position: fixed;
   inset: 0;
@@ -685,7 +685,7 @@ body.no-webgl #copy section {
   scrollbar-width: thin;
   overscroll-behavior: contain;
 }
-#resume .page {
+#resume .pageimg {
   display: block;
   width: 100%;
   height: auto;
@@ -693,7 +693,78 @@ body.no-webgl #copy section {
   border-radius: 6px;
   box-shadow: 0 6px 22px rgba(31, 27, 22, .08);
 }
-#resume .page + .page { margin-top: 14px; }
+/* ---------- 原生排版的简历正文（数据来自预抽取的 JSON，与纸面同一族） ---------- */
+#resume .doc { font-size: 13px; line-height: 1.72; letter-spacing: .01em; color: var(--ink); }
+#resume .doc .meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 8px 5px 0;
+  align-items: baseline;
+  padding-bottom: 16px;
+  font-size: 12px;
+  color: var(--ink);
+}
+#resume .doc .meta .kv {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 3px 12px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .55);
+}
+#resume .doc .meta .kv i { font-style: normal; font-size: 11px; letter-spacing: .06em; color: var(--ink-2); }
+#resume .doc .meta .plain { color: var(--ink-2); }
+#resume .sec + .sec { margin-top: 24px; }
+#resume .sec h4 {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14.5px;
+  font-weight: 700;
+  letter-spacing: .1em;
+  color: var(--ink);
+}
+#resume .sec h4 i { flex: 1; height: 1px; background: var(--line); }
+#resume .sec .sub { margin-top: 5px; font-size: 11.5px; letter-spacing: .04em; color: var(--ink-2); }
+#resume .sec .entry {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  letter-spacing: .02em;
+}
+#resume .sec .entry .et { min-width: 0; }
+#resume .sec .entry .ed { flex: none; margin-left: auto; font-size: 11.5px; font-weight: 400; letter-spacing: .03em; color: var(--ink-2); }
+#resume .sec .para { margin-top: 6px; color: var(--ink); }
+#resume .doc[data-lang="zh"] .sec .para { text-align: justify; }
+#resume .sec .para b { font-weight: 700; color: var(--ink); }
+#resume .sec .para.head { margin-top: 12px; font-weight: 700; letter-spacing: .03em; }
+#resume .sec .list { margin: 6px 0 0; padding: 0; list-style: none; }
+#resume .sec .list li { position: relative; padding-left: 15px; margin-top: 4px; }
+#resume .sec .list li::before {
+  content: "";
+  position: absolute;
+  left: 1px;
+  top: .72em;
+  width: 7px;
+  height: 1px;
+  background: var(--ink-2);
+}
+#resume .sec .list li.has-num::before { display: none; }
+#resume .sec .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+#resume .sec .tags i {
+  padding: 3px 11px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, .55);
+  font-size: 11.5px;
+  font-style: normal;
+  letter-spacing: .03em;
+  color: var(--ink);
+}
 #resume .load {
   margin: 30px 0;
   text-align: center;
@@ -735,4 +806,41 @@ body.no-webgl #copy section.brands .cta { opacity: 1 !important; }
   #copy section.brands .cta { opacity: 1 !important; }
   /* 纸卡不翻面：只留淡入淡出 */
   #partner .sheet { transform: none; transition: opacity .3s; }
+}
+
+/* 故事的橙色轨迹延续到章节和导航 */
+.line { font-weight: 600; letter-spacing: -.035em; text-shadow: 0 3px 20px #fffcf8; }
+.line:not(.line-num) span { position: relative; color: var(--orange); white-space: nowrap; }
+.line:not(.line-num) span::after {
+  content: ""; position: absolute; inset: 99% -3% auto;
+  height: .22em; border-top: .055em solid #ffba36;
+  border-radius: 50%; transform: rotate(-4deg);
+}
+#opening { background: radial-gradient(ellipse at 55% 70%, #ffead6, transparent 54%), var(--paper); }
+#nav a { position: relative; }
+#nav a::after, #copy .chapter .head::after {
+  content: ""; height: 2px; border-radius: 4px;
+  background: linear-gradient(90deg,var(--orange),var(--yellow));
+  transform: scaleX(0); transform-origin: left;
+}
+#nav a::after { position: absolute; inset: auto 0 -7px; }
+#copy .chapter .head::after { width: 44px; align-self: center; }
+#nav a:is(.on,:hover,:focus-visible)::after, #copy .chapter.on .head::after { transform: scaleX(1); }
+#copy .chapter .num { font-size: clamp(15px,1.6vw,24px); letter-spacing: -.045em; line-height: 1; }
+#copy .chapter .kicker { letter-spacing: -.025em; }
+#copy section.brands .headline { letter-spacing: -.035em; text-shadow: 0 2px 14px #fffcf8; }
+#copy section.brands .headline .en { font-weight: 700; letter-spacing: -.06em; }
+#partnerBtn { background: var(--ink); border-color: transparent; color: white; }
+#partnerBtn:is(:hover,:focus-visible) { background: #cb4100; }
+.lbl:not(.on) { background: #fff; border-color: #2736501a; box-shadow: 0 3px 8px #2736500d; }
+#panel, #partner .sheet { box-shadow: 0 16px 56px #25355317; }
+@media (prefers-reduced-motion: no-preference) {
+  #nav a::after, #copy .chapter .head::after { transition: transform .48s cubic-bezier(.2,.7,.2,1); }
+  #partnerBtn { transition: translate .3s ease-out, background .22s, box-shadow .22s; }
+}
+@media (max-width: 640px) {
+  #ambient .glow { width: 85vw; height: 72vw; }
+  #ambient .g3 { right: -40vw; top: 17vh; }
+  #ambient .g1 { left: -34vw; top: -22vw; }
+  #ambient .g2 { right: -22vw; bottom: -19vw; }
 }

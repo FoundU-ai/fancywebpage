@@ -286,7 +286,7 @@ const ridePos = await settle();
 const rideDur = (Date.now() - rideT0) / 1000;
 check('长镜头走满了时长（途中两处放慢）', rideDur >= 7.4, `${rideDur.toFixed(1)}s`);
 check('长镜头落在组织那页', near(ridePos, STOPS[5], 2), `pos=${ridePos} 停靠点=${STOPS[5]}`);
-check('组织播完停住：03 亮着（不自动进合作品牌）', (await S()).navOn === '2', `on=${(await S()).navOn}`);
+check('组织播完停住：01 亮着（组织在三层里，不自动进合作品牌）', (await S()).navOn === '0', `on=${(await S()).navOn}`);
 // 减速坑附近真的慢下来了：对 warp 曲线本身做确定性断言（软渲染帧太稀，按帧采样归时间不准）。
 // 补间的「页面时间」在 e 上是均匀的，x(e) 落进坑窗口的 e 份量就是坑里的时间占比，要明显高于路程占比。
 // 两处坑：业务的展示点（±0.3 屏）、平面 → 立体的交界（±0.2 屏，σ 更窄所以窗口也窄一档）；两窗口不相交
@@ -388,7 +388,7 @@ s = await S();
 check('品牌墙往上滚：翻回地图（live 恢复）', s.live && s.mapLive && near(backToMap, span - 1.2 * H, 2), `live=${s.live} pos=${backToMap} map=${span - 1.2 * H}`);
 check('回到地图：环收回去、画幅放开', (await evalJS('window.__dbg.layers.logoProgress')).wall < 0.01 && s.clip === 'none', JSON.stringify(await evalJS('window.__dbg.layers.logoProgress')));
 s = await S();
-check('地图页：章节导航在、高亮 04、「往下滚」提示亮着', s.nav !== 'none' && s.navOn === '3' && (await waitFor('parseFloat(getComputedStyle(document.getElementById("hint3")).opacity) > 0.5', 8000)), `nav=${s.nav} on=${s.navOn}`);
+check('地图页：章节导航在、高亮 02、「往下滚」提示亮着', s.nav !== 'none' && s.navOn === '1' && (await waitFor('parseFloat(getComputedStyle(document.getElementById("hint3")).opacity) > 0.5', 8000)), `nav=${s.nav} on=${s.navOn}`);
 // 停稳后在地图上往下一格：翻去品牌墙（往下不再归地图缩放，拦下不交给地图）；翻页途中再来的往下格子被吃掉
 await sleep(700); // 停稳后停一下再滚，才算新的一串（同一串的尾巴会被页面吃掉）
 await wheel(120);
@@ -441,12 +441,14 @@ await evalJS(`window.__dbg.scroll.goTo(${STOPS[7]})`);
 await settle();
 await evalJS('window.__dbg.map.focus(0)');
 await sleep(600);
-await wheel(-120);
+// 竖屏的可滚动详情面板覆盖屏幕中心。在露出的地图上测试退出聚焦。
+const mapWheelY = portrait ? Math.round(H * .21) : Math.round(H / 2);
+await wheel(-120, Math.round(W / 2), mapWheelY);
 await sleep(900);
 s = await S();
 check('聚焦中往上滚：留在地图、退回全景', s.live && s.focus < 0, `live=${s.live} focus=${s.focus}`);
 await settle();
-await wheel(-120);
+await wheel(-120, Math.round(W / 2), mapWheelY);
 const backPos2 = await settle();
 s = await S();
 check('再往上滚：翻回地球页', !s.live && near(backPos2, holdPage, 2), `live=${s.live} pos=${backPos2}`);
@@ -521,7 +523,7 @@ await settle();
 await waitFor('(() => { const p = window.__dbg.layers.logoProgress; return p.appear < 0.01 && p.wall < 0.01; })()', 8000);
 s = await S();
 check('ring 0.3：纸还在裹（画幅裁着、投影在）、环没进来、球还满亮', s.clip !== 'none' && s.card !== 'none' && (await evalJS('window.__dbg.map.globe.alpha')) > 0.95, `clip=${s.clip} alpha=${await evalJS('window.__dbg.map.globe.alpha')}`);
-check('ring 0.3：导航已往品牌页指（高亮 05）', (await S()).navOn === '4', `on=${(await S()).navOn}`);
+check('ring 0.3：导航已往品牌页指（高亮 03）', (await S()).navOn === '2', `on=${(await S()).navOn}`);
 await evalJS(`window.__dbg.scroll.goTo(${ringPos(0.7)})`);
 await settle();
 // 上墙是时间驱动的风暴（起表走 5s，见 scene.ts 的 WALL_DUR）：钉帧不再对应精确进度，断言「已在卷开」，

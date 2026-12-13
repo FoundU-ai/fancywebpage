@@ -1,10 +1,23 @@
 import type { ResumeSample } from '../resumes';
 
-// 简历样本预览：纸色遮罩上翻上来的纸卡（与留资卡同一族），pdf.js 把脱敏 PDF 渲染成整列页面。
-// pdfjs 按需加载（点开第一枚钉才 import），worker 与 CJK cmap 用 vite 的 ?url / 静态资源。
+// 简历样本预览：纸色遮罩上翻上来的纸卡（与留资卡同一族）。
+// 数据是 scripts/extract-resumes.mjs 从脱敏 PDF 预抽取的结构化 JSON（public/data/top2/<id>.json），
+// 进弹层只拉 ~8KB 文本、原生排版即开即显；3 份位图扫描件没有文本层，退回预渲染的 <id>.webp 整页图。
 // 一城最多两份样本：头部两枚页签切换，单样本的城市页签整组退场。
 
-const PAPER_RES = 'pdfjs'; // public/pdfjs/（cmaps 与 standard_fonts，从 pdfjs-dist 拷出）
+interface ResumeBlock {
+  t: 'entry' | 'list' | 'para';
+  title?: string;          // entry：公司 · 职位 · 日期
+  items?: string[];        // list
+  label?: string;          // para：粗体主题词（可空，text 为空时是独立小标题）
+  text?: string;
+}
+interface ResumeSection { title: string; sub?: string; blocks: ResumeBlock[] }
+interface ResumeDoc { id: number; lang: string; meta: [string, string][]; sections: ResumeSection[] }
+
+// 技能/能力类章节：短词段落排成纸片标签而不是一坨文字
+const TAG_SECTION_RE = /(技能|能力|特长|擅长|工具|skills)/i;
+const NUM_ITEM_RE = /^\d{1,2}[、.）)]/;
 
 export class ResumeViewer {
   private root: HTMLElement;
@@ -17,7 +30,6 @@ export class ResumeViewer {
   private resumes: ResumeSample[] = [];
   private cur = 0;
   private token = 0; // 每次打开/切换都换号：慢加载的旧文档不许往新弹层里贴页
-  private pdfjs: typeof import('pdfjs-dist') | null = null;
   private timer = 0;
 
   constructor() {
@@ -100,39 +112,157 @@ export class ResumeViewer {
     hint.textContent = '正在打开样本…';
     this.pagesEl.appendChild(hint);
 
+    let doc: ResumeDoc | null = null;
     try {
-      this.pdfjs ??= await import('pdfjs-dist');
-      const pdfjs = this.pdfjs;
-      pdfjs.GlobalWorkerOptions.workerSrc = (await import('pdfjs-dist/build/pdf.worker.min.mjs?url')).default;
-      const task = pdfjs.getDocument({
-        url: `${import.meta.env.BASE_URL}data/top2/${r.id}.pdf`,
-        cMapUrl: `${import.meta.env.BASE_URL}${PAPER_RES}/cmaps/`,
-        cMapPacked: true,
-        standardFontDataUrl: `${import.meta.env.BASE_URL}${PAPER_RES}/standard_fonts/`,
-      });
-      const pdf = await task.promise;
-      if (token !== this.token) { void task.destroy(); return; }
+      const res = await fetch(`${import.meta.env.BASE_URL}data/top2/${r.id}.json`);
+      if (res.ok) doc = await res.json();
+    } catch { /* 走图片兜底 */ }
+    if (token !== this.token) return;
+    hint.remove();
 
-      const dpr = Math.min(2, devicePixelRatio || 1);
-      const cssW = Math.max(280, this.pagesEl.clientWidth);
-      hint.remove();
-      for (let n = 1; n <= pdf.numPages; n++) {
-        const page = await pdf.getPage(n);
-        if (token !== this.token) { void task.destroy(); return; }
-        const vp = page.getViewport({ scale: (cssW / page.getViewport({ scale: 1 }).width) * dpr });
-        const canvas = document.createElement('canvas');
-        canvas.width = Math.round(vp.width);
-        canvas.height = Math.round(vp.height);
-        canvas.className = 'page';
-        this.pagesEl.appendChild(canvas);
-        await page.render({ canvasContext: canvas.getContext('2d')!, viewport: vp }).promise;
-        page.cleanup();
+    if (doc?.sections?.length || doc?.meta?.length) this.renderDoc(doc);
+    else this.renderImage(r.id, token);
+  }
+
+  // ---------- 结构化简历 → 原生排版 ----------
+  private renderDoc(doc: ResumeDoc) {
+    const el = document.createElement('article');
+    el.className = 'doc';
+    el.dataset.lang = doc.lang;
+
+    if (doc.meta.length) {
+      const meta = document.createElement('p');
+      meta.className = 'meta';
+      const kvs = doc.meta.filter(([k]) => k);
+      const plains = doc.meta.filter(([k]) => !k).map(([, v]) => v);
+      for (const [k, v] of kvs) {
+        const span = document.createElement('span');
+        span.className = 'kv';
+        const key = document.createElement('i');
+        key.textContent = k;
+        span.appendChild(key);
+        span.appendChild(document.createTextNode(v));
+        meta.appendChild(span);
       }
-      void task.destroy();
-    } catch (err) {
-      console.error('resume load failed', err);
+      if (plains.length) {
+        const span = document.createElement('span');
+        span.className = 'plain';
+        span.textContent = plains.join('　');
+        meta.appendChild(span);
+      }
+      el.appendChild(meta);
+    }
+
+    for (const sec of doc.sections) {
+      const node = document.createElement('section');
+      node.className = 'sec';
+      const h = document.createElement('h4');
+      const tt = document.createElement('span');
+      tt.textContent = sec.title;
+      h.appendChild(tt);
+      const rule = document.createElement('i'); // 标题右侧的细线，占满余宽
+      h.appendChild(rule);
+      node.appendChild(h);
+      if (sec.sub) {
+        const sub = document.createElement('p');
+        sub.className = 'sub';
+        sub.textContent = sec.sub;
+        node.appendChild(sub);
+      }
+      for (const b of sec.blocks) node.appendChild(renderBlock(b, TAG_SECTION_RE.test(sec.title)));
+      el.appendChild(node);
+    }
+    this.pagesEl.appendChild(el);
+  }
+
+  // 位图扫描件：没有文本层，退回预渲染的整页图
+  private renderImage(id: number, token: number) {
+    const img = document.createElement('img');
+    img.className = 'pageimg';
+    img.alt = '简历样本（扫描件）';
+    img.src = `${import.meta.env.BASE_URL}data/top2/${id}.webp`;
+    this.pagesEl.appendChild(img);
+    img.addEventListener('error', () => {
       if (token !== this.token) return;
-      this.pagesEl.innerHTML = '<p class="load err">样本加载失败，稍后再试试。</p>';
+      img.remove();
+      const err = document.createElement('p');
+      err.className = 'load err';
+      err.textContent = '样本加载失败，稍后再试试。';
+      this.pagesEl.appendChild(err);
+    });
+  }
+}
+
+// ---------- 单个内容块 ----------
+function renderBlock(b: ResumeBlock, inTagSection: boolean): HTMLElement {
+  if (b.t === 'entry') {
+    const p = document.createElement('p');
+    p.className = 'entry';
+    const [title, date] = splitEntryDate(b.title ?? '');
+    const et = document.createElement('span');
+    et.className = 'et';
+    et.textContent = title;
+    p.appendChild(et);
+    if (date) {
+      const ed = document.createElement('span');
+      ed.className = 'ed en it';
+      ed.textContent = date;
+      p.appendChild(ed);
+    }
+    return p;
+  }
+
+  if (b.t === 'list') {
+    const ul = document.createElement('ul');
+    ul.className = 'list';
+    for (const item of b.items ?? []) {
+      const li = document.createElement('li');
+      if (NUM_ITEM_RE.test(item)) li.classList.add('has-num'); // 自己带编号的要点不画短横
+      li.textContent = item;
+      ul.appendChild(li);
+    }
+    return ul;
+  }
+
+  const p = document.createElement('p');
+  p.className = 'para';
+  const text = b.text ?? '';
+  if (b.label && !text) {
+    p.className = 'para head'; // 独立小标题
+    p.textContent = b.label;
+    return p;
+  }
+  if (b.label) {
+    const strong = document.createElement('b');
+    strong.textContent = b.label;
+    p.appendChild(strong);
+  }
+  // 技能类章节里的短词段落拆成纸片标签
+  if (!b.label && inTagSection) {
+    const tokens = text.split(/\s+/).filter((t) => t.length >= 2 && t.length <= 14);
+    if (tokens.length >= 4 && tokens.length >= text.length / 10) {
+      p.className = 'tags';
+      for (const t of tokens) {
+        const tag = document.createElement('i');
+        tag.textContent = t;
+        p.appendChild(tag);
+      }
+      return p;
     }
   }
+  p.appendChild(document.createTextNode(text));
+  return p;
+}
+
+// 条目标题尾部的日期摘出来靠右排（「美团 大众点评作者增长策略运营 2025.09-2026.07」）
+function splitEntryDate(title: string): [string, string] {
+  const tokens = title.trim().split(/\s+/);
+  const parts: string[] = [];
+  while (tokens.length > 1) {
+    const last = tokens[tokens.length - 1];
+    if (!/^[\d.．/年月\-–—至今presentSince]+$/.test(last) || !/(\d{4}|至今|present)/i.test(last)) break;
+    parts.unshift(tokens.pop()!);
+    if (parts.length >= 4) break;
+  }
+  return [tokens.join(' '), parts.join(' ')];
 }

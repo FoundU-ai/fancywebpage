@@ -1,0 +1,206 @@
+{
+ "id": "5315",
+ "lang": "mix",
+ "meta": [],
+ "sections": [
+  {
+   "blocks": [
+    {
+     "t": "para",
+     "text": "广 州 | |"
+    },
+    {
+     "t": "entry",
+     "title": "作 品: w w w. k e y l o o m. t o p"
+    },
+    {
+     "t": "list",
+     "items": [
+      "工 作 经 历 时 间: 2 0 2 5. 1 1 — 至 今"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "头 部 大 健 康 公 司"
+    },
+    {
+     "t": "entry",
+     "title": "A I 减 脂 助 手 | 专 业 知 识 R A G + 销 售 服 务 A g e n t"
+    },
+    {
+     "t": "list",
+     "items": [
+      "项 目 简 介: 面 向 减 脂 咨 询 与 销 售 跟 进, 融 合 专 业 知 识、 客 户 画 像 与 历 史 对 话, 支 持 风 险 检 查、 方 案 生 成 及 持 续 跟 进。",
+      "我 的 职 责: 项 目 O w n e r, 负 责 从 0 到 1 架 构 与 核 心 开 发 ( R A G + L a n g G r a p h + L o R A S F T ):",
+      "H y b r i d R A G: 专 业 术 语 漏 召 回、 切 块 丢 条 件; 清 洗 1 2 万 段 对 话、 2, 4 0 0 份 资 料, 按 主 题 / 适 用 条 件 切 块、 表 格 独 立 索 引; B M 2 5 + 向"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "量 → R R F → R e r a n k e r, 按 画 像 过 滤、 答 案 绑 定 来 源; 有 依 据 回 答 比 例 7 2% → 9 1%。"
+    },
+    {
+     "t": "list",
+     "items": [
+      "A g e n t W o r k f l o w: 单 轮 问 答 升 级 为 意 图 识 别 → 画 像 读 取 → 风 险 检 查 → 检 索 → 生 成 → 审 核; C h e c k p o i n t 保 存 状 态, 中 断 从 最 近",
+      "节 点 恢 复, 发 送 / 改 档 前 人 工 确 认; 结 合 检 索 链 路 优 化, 回 复 准 备 1 8 0 s → 5 5 s ( - 6 9. 4% )。",
+      "S F T & E v a l u a t i o n: 8, 0 0 0 条 优 质 样 本 L o R A S F T, 训 练 沟 通 策 略、 R A G 注 入 专 业 事 实; 6 0 0 条 初 评 + 2 0 0 条 复 测, 按 召 回 / 风 险 / 证"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "据 归 因 回 流; 人 工 直 接 采 纳 率 7 8%。"
+    },
+    {
+     "t": "entry",
+     "title": "K e y l o o m | A g e n t 数 据 工 具 平 台 与 企 业 研 究 引 擎"
+    },
+    {
+     "t": "list",
+     "items": [
+      "项 目 简 介: 面 向 B 2 B 企 业 研 究, 统 一 多 源 数 据、 实 体 归 一 与 证 据 检 索, 通 过 M C P 提 供 可 复 用 研 究 工 具。",
+      "我 的 职 责: 项 目 O w n e r / 开 源 M a i n t a i n e r, 负 责 数 据 管 道、 A g e n t R u n t i m e 与 工 具 体 系 ( P l a n n e r + E x e c u t o r + V e r i f i e r )"
+     ]
+    },
+    {
+     "t": "para",
+     "text": ": · D a t a P i p e l i n e: 跨 源 名 称 / 地 址 不 一 致, 统 一 1 2 类 C o n n e c t o r 分 页、 增 量 游 标 与 限 流; 外 部 I D / 区 域 确 定 匹 配 → 名 称 / 域 名 / 地址 消 歧 → 低 置 信 度 复 核; 3 0 万 条 记 录 归 一 为 8 万 家 档 案, 匹 配 准 确 率 9 6%、 增 量 准 确 率 8 9%。"
+    },
+    {
+     "t": "list",
+     "items": [
+      "A g e n t R u n t i m e: 固 定 流 程 改 为 P l a n n e r 拆 解 依 赖、 执 行 器 独 立 任 务 并 行、 V e r i f i e r 按 缺 失 字 段 补 查; 设 置 调 用 / 耗 时 / T o k e n 预 算,"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "中 间 结 果 落 盘、 失 败 按 工 具 / 实 体 恢 复; 研 究 耗 时 2 5 m i n → 6 m i n ( - 7 6% )。"
+    },
+    {
+     "t": "list",
+     "items": [
+      "M C P & C o n t e x t: 1 8 个 工 具 统 一 J S O N S c h e m a、 错 误 码 与 超 时 重 试, 契 约 测 试 + M o c k C o n n e c t o r 验 证 兼 容; 原 始 数 据 落 库, 上 下"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "文 仅 留 实 体 I D / 摘 要 / 证 据 索 引, 按 需 加 载 并 复 用 结 果; 单 任 务 模 型 成 本 - 3 8%。"
+    },
+    {
+     "t": "list",
+     "items": [
+      "F D E D e l i v e r y: 围 绕 客 户 定 义 画 像、 字 段 与 验 收 样 例, 建 立 3 0 0 家 企 业 研 究 样 本; T r a c e I D 串 联 工 具 调 用、 字 段 绑 定 来 源, 误 配 / 缺"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "失 / 冲 突 分 类 复 核 并 回 流 规 则, 支 持 结 果 核 验 与 过 程 回 放。"
+    }
+   ]
+  },
+  {
+   "title": "创业经历",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "text": "X b o t P a r k | 创 业 经 历 2 0 2 4 年 初 - 2 0 2 5 年 中"
+    }
+   ]
+  },
+  {
+   "title": "实习经历",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "list",
+     "items": [
+      "字 节 跳 动 | A I A g e n t 实 习 2 0 2 5. 0 6 - 2 0 2 5. 1 1",
+      "g i t h u b. c o m / b y t e d a n c e / d e e r - f l o w ★ s t a r s 7 6 k · f o r k s 1 0. 3 k",
+      "项 目 简 介: 字 节 排 名 第 一 的 开 源 L o n g - H o r i z o n A g e n t H a r n e s s 项 目, 能 够 研 究、 编 码 与 创 作, 内 置 A I O S a n d B o x 沙 箱 化 执 行 环 境、 可 插"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "拔 S k i l l 体 系、 跨 会 话 长 期 记 忆、 动 态 S u b - a g e n t 调 度 与 系 统 性 C o n t e x t E n g i n e e r i n g, 可 以 处 理 多 层 级 l o n g - h o r i z o n 任 务。"
+    },
+    {
+     "t": "list",
+     "items": [
+      "我 的 职 责: 作 为 项 目 O w n e r 核 心 作 者 之 一, 主 导 0 到 2. 0 的 架 构 升 级 与 迭 代",
+      "0 ( M u l t i - A g e n t + R e A c t 风 格 子 A g e n t ): C o o r d i n a t o r ( 意 图 识 别 ) → P l a n n e r → R e s e a r c h T e a m ( R e s e a r c h e r / C o d e r 支 持 M"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "C P 动 态 扩 展 外 部 工 具 ) → R e p o r t e r ( 汇 总 上 下 文 生 成 最 终 报 告 ); P r o m p t 由 O p e n A I M e t a P r o m p t 生 成。"
+    },
+    {
+     "t": "list",
+     "items": [
+      "0 ( A g e n t T e a m s H a r n e s s + M i d d l e w a r e C h a i n + S k i l l S y s t e m + C o n t e x t E n g i n e e r i n g ):",
+      "A g e n t T e a m s H a r n e s s: 相 比 0 五 节 点 固 定 流 水 线, 2. 0 改 为 单 一 L e a d A g e n t 统 一 决 策; s y s t e m _ p r o m p t 动 态 写 入 — — 按 当"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "前 启 用 的 S k i l l 列 表、 跨 会 话 持 久 化 记 忆、 S u b - a g e n t 并 发 规 则 组 装; L e a d A g e n t 通 过 t a s k 工 具 触 发 S u b a g e n t E x e c u t o r 新 起 独立 A g e n t 实 例; 调 度 与 执 行 双 线 程 池 分 离, 最 多 3 并 发 / 单 任 务 超 时 9 0 0 s; S u b - a g e n t 继 承 父 线 程 目 录 + 复 用 父 沙 箱, 每 步 实 时"
+    },
+    {
+     "t": "entry",
+     "title": "推 流 至 前 端, 完 成 后 压 缩 摘 要 回 传 L e a d A g e n t"
+    },
+    {
+     "t": "list",
+     "items": [
+      "M i d d l e w a r e C h a i n: 0 上 下 文 压 缩 / 沙 箱 / 记 忆 逻 辑 散 落 各 处, 改 一 处 要 动 多 处; 2. 0 抽 成 1 1 层 有 序 流 水 线, 新 增 或 修 改 能"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "力 只 动 对 应 层, A g e n t 推 理 代 码 零 改 动 ( T h r e a d D a t a → U p l o a d s → S a n d b o x → D a n g l i n g T o o l C a l l → S u m m a r i z a t i o n → T o d o→ T i t l e → M e m o r y → V i e w I m a g e → S u b a g e n t L i m i t → C l a r i f i c a t i o n )"
+    },
+    {
+     "t": "list",
+     "items": [
+      "S k i l l S y s t e m: 每 个 S k i l l 是 一 个 目 录, 含 S K I L L. m d; s y s t e m _ p r o m p t 只 注 入 索 引, A g e n t 按 需 r e a d _ f i l e 渐 进 加 载, 避 免 全"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "量 注 入 t o k e n 爆 炸; 支 持 自 定 义 S k i l l, c u s t o m / 下 新 增 目 录 即 可 扩 展"
+    },
+    {
+     "t": "list",
+     "items": [
+      "C o n t e x t E n g i n e e r i n g: W r i t e — — 中 间 结 果 写 入 文 件 系 统, 索 引 / 规 则 每 轮 注 入 s y s t e m _ p r o m p t; S e l e c t — — 按 t o k e n 预 算 从"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "m e m o r y. j s o n 裁 剪 注 入 记 忆, S k i l l 按 需 读 全 文; C o m p r e s s — — 超 限 阈 轻 量 L L M 压 缩 历 史 + 异 步 提 炼 持 久 化 记 忆; I s o l a t e — — S u b - a g e n t 仅 见 任 务 描 述、 结 果 摘 要 回 传, 沙 箱 按 t h r e a d _ i d 隔 离"
+    }
+   ]
+  },
+  {
+   "title": "教育背景",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "list",
+     "items": [
+      "华 南 理 工 大 学 | 本 科 2 0 2 0. 0 7 - 2 0 2 4. 0 7"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "物 流 工 程 ( 大 数 据 方 向 )"
+    },
+    {
+     "t": "para",
+     "text": "相 关 课 程: 供 应 链 管 理、 运 筹 学、 数 据 结 构、 数 据 挖 掘、 机 器 学 习、 P y t h o n、 P y t h o n 数 据 分 析、 C + +、 数 据 可 视 化、 概 率 论、 线 性 代 数。| A I A g e n t 工 程 师 w w w. k e y l o o m. t o p"
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,223 @@
+{
+ "id": "5309",
+ "lang": "mix",
+ "meta": [
+  [
+   "",
+   "求职中 1997/10"
+  ],
+  [
+   "",
+   "AI 应用工程师"
+  ]
+ ],
+ "sections": [
+  {
+   "title": "教育经历",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "para",
+     "text": "计算机科学与技术 · 硕士 ·"
+    },
+    {
+     "t": "entry",
+     "title": "昆 士 兰 大 学 ( QS50 ) 2023/07 - 2025/07"
+    },
+    {
+     "t": "para",
+     "label": "GPA 6.25/7",
+     "text": ""
+    },
+    {
+     "t": "para",
+     "text": "主修课程:数据结构、算法设计、操作系统、计算机网络、人工智能、 Web 开发专业排名前 5%,连续二年获得院长卓越学术奖基于 WACG 原则的对 ASD 和 ADHD 群体的网页评估与优化获得优秀硕士论文,人机交互顶会 CHI 在投中"
+    },
+    {
+     "t": "entry",
+     "title": "上 海 商 学 院 管理学 · 本科 · GPA 4.28/5 2018/09 - 2022/07"
+    },
+    {
+     "t": "para",
+     "text": "专业排名第一,美国大学生数学建模大赛三等奖、上海市奖学金、院长奖学金、一等奖学金( 5 次)二等奖学金( 2 次)三等奖学金( 1 次)作为 E-homtel 酒店智能互联 APP 项目负责人获得全国大学生互联网 + 上海市奖两篇论文发表( EI 国际计算机与人工智能会议、学报)基于 ICF 理念的医疗一体化档案管理平台项目获得校双创竞赛铜奖"
+    }
+   ]
+  },
+  {
+   "title": "工作经验",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "entry",
+     "title": "厦 门 优 选 生 活 科 技 公 司 AI 技术部大模型方向负责人 2026/05 - 至今"
+    },
+    {
+     "t": "para",
+     "text": "我主要推进短剧 AI 智能剪辑和视频制作,该系统已投放给约 700 人 剪 辑 团 队 使用,在入职 1 个月后帮助系统上线,入职 2 个月内实现架构更新和自动化的 3 个大的版本迭代,入职第 3 个月实现 百 万 元 以 上 业 务 消耗 场景, ROI 跑 正 (开始创收)。"
+    },
+    {
+     "t": "para",
+     "text": "一、 多 Agent 系 统 建 设: 我建设的是一套多 Agent 协同的短剧内容生产系统,覆盖语音识别 (asr 模型)、画面文字识别( ocr 模型)、剧情理解( deepseek v4 )、精彩片段识别( seed 模型)、留悬念片段生成( seedance 2.0 )、前贴脚本生成( deepseek )、自动配音( TTS 模型)、画面生成( seedance 模型)和成片合成( ffmeng )等能力。"
+    },
+    {
+     "t": "para",
+     "text": "二、 全 栈 开 发: 承担了前端、原型设计、数据分析、深度研究、实验方法、系统架构和生产排障等。针对业务案例不足、反馈样本零散的问题,我主动设计案例分析方法和多轮实验机制,通过自建测试台、标准样本对齐、失败案例复盘和持续实验,把少量业务反馈扩展成可验证、可复用的质量优化闭环。三、通过自动化链路改造和上下文治理,与旧架构对比中,对比测试选择合适的模型,优化链路:"
+    },
+    {
+     "t": "para",
+     "text": "降 本: 实现模型调用次数减少 50%、模型调用消耗减少 85%、模型耗时减少 84%、示例成本减少 85%;"
+    },
+    {
+     "t": "para",
+     "text": "提 质: 在数据分析平台中爆款广告素材精彩片段命中率 71%、留悬念片段命中率 62%,质量远超人工。"
+    },
+    {
+     "t": "para",
+     "text": "增 效: 速 度 质 量 同 步 提 升, 提 速 5 倍。四、参与制定每周开发计划、交付物,面试 8 位的 AI 工程师,并带教 2 位新员工。开发 11 个团队工作提效 skill,用于便捷的工作流:如分析 bug、代码合并安全检查和拉取日志数据并自动分析。"
+    },
+    {
+     "t": "entry",
+     "title": "北 京 阿 旗 朵服 装 有 限 公 司 负责人(项目制远程开发) 2022/03 - 2026/05 · 技 术 栈"
+    },
+    {
+     "t": "list",
+     "items": [
+      "LLM: GPT/Claude、 BGE-M3、 bge-reranker-large; RAG/Agent 框架: LangGraph + MCP;向量库:"
+     ]
+    },
+    {
+     "t": "para",
+     "label": "Milvus",
+     "text": ";推理优化: vLLM;传统 ML: PyTorch、 Scikit-learn;后端: FastAPI、 PostgreSQL; MLOps:"
+    },
+    {
+     "t": "para",
+     "label": "Docker",
+     "text": "MLflow;前端: Vue3。核 心 贡 献一、 Multi-Agent 架构 设计 与 编 排基 于 LangGraph 的 ReAct 主 控 Agent,构建了 Parse → Route → Plan → Execute → Output 的完整推理链路。 Route 节点创新性地采用三层意图分类漏,在保证准确率的同时将意图识别延迟控制在 20ms以内,覆盖销售额查询、异常诊断、报告生成等意图类型。三 阶 段 并 行 诊 断 Multi-Agent 系 统,采用\" 数据概览 → 并行诊断 → 策略生成\" 的协作架构。专业诊断Agent (数据下钻、产品分析、人员分析、活动分析、市场研究)并发执行,实时市场搜索,将端到端诊断时间从串行的 25 秒压缩至 8 秒。设计了 Reflection 模式,由诊断汇总节点综合多方结果后进行 LLM反思,生成带置信度的根因分析。同时引入人工确认节点和策略冲突检测机制,确保 AI 建议处于可控范围内。自 研 数 据 治 理 Agent 编 排 框 架,设计了 Agent 固定管线(分类 → 解析 → 分块 → 语义增强 → 审核 →索引),解决了文档入库的全自动化问题。 通过统一的 AgentTask/AgentResult 协议和共享 state 字典实现 Agent 间通信,并集成 SSE 向前端实时推送执行进度。二、 工 具 链 集 成 与 工 作 流 自 动 化封 装 了 MCP 标 准 工 具 (邮件发送、报告生成、 CLIP 视觉识别、数据库查询、文档检索、日程管理、Tavily 搜索、图像生成等),采用装饰器模式统一注册,完全兼容 Function Calling 协议。 Execute 节点"
+    },
+    {
+     "t": "para",
+     "text": "实现了智能调度器:解析执行计划的依赖关系后进行拓扑排序,无依赖工具并发执行、有依赖工具串行执行,最大化利用并行能力。构 建 了 Text-to-SQL 语 义 层, QueryParser→Semantic Registry→SQL Planner→Builder→Executor,替代模型裸写 SQL,支持指标 / 维度 / 同义词映射、时间解析与安全校验。设计了 SemanticRegistry 统一维护指标定义、维度映射表和实体字典。支持 6 种业务指标和 8 种维度的灵活组合。"
+    },
+    {
+     "t": "para",
+     "text": "实 现 了两个 端 到 端 业 务 工 作 流 自 动 化:文档入库从上传到向量化全自动,根据文档类型自动选择分块策略并注入元数据;诊断报告从异常检测到决策整合全自动,包含多维下钻、根因分析、策略冲突检测等完整环节。三、 RAG 检 索 优 化 与 性 能 调 优主 导 了 混 合 检 索 架构 的 优 化,采用 Dense ( BGE-M3 ) + Sparse ( BM25 )双路召回,经 RRF 融合后由bge-reranker-large 精排,将 Hit Rate@5 从最初的 67% 提升至 85% 以上。针对不同文档类型设计了专属分块策略,并为每个 chunk 注入面包屑路径和元数据前缀,显著提升了检索的上下文相关性。同时实现了查询理解层,包含查询改写、同义扩展和过滤条件提取。建 立 了 自 动 化 评 测 体 系 与 质 量 门 禁,基于 RAGAS 框架评估生成质量四维度( Faithfulness、 Answer"
+    },
+    {
+     "t": "list",
+     "items": [
+      "Relevancy、 Context Precision、 Context Recall ),检索评测模块覆盖 Hit Rate@1/3/5、 MRR 和延迟分"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "位数,支持按问题类别细粒度分析。在 CI 流水线中集成了质量门禁: Hit Rate 下降超过 3% 或Faithfulness 下降超过 5% 时阻断发布,通过退出码机制( 0= 通过 /1= 阻断 /2= 警告)实现自动化决策。"
+    },
+    {
+     "t": "para",
+     "text": "实 施 了 精 细 化 的 成 本 与 延 迟 控 制:针对不同场景选择不同模型,分别控制温度参数和 max_tokens;采用轻重镜像分离策略, runtime 镜像不含 torch 仅 500MB, worker 镜像含模型约 3GB, API 服务冷启动控制在 5 秒以内;设计了三级降级策略( Milvus 不可用时自动切换 BM25, LLM 超时切备用模型,总超时15 秒返回中间结果),保障了服务的高可用性。四、 工 程 化 落 地 与 可 观 测 性采 用 FastAPI 异 步 架构,通过 SSE 实现流式输出, WebSocket 支持实时交互, PostgreSQL 连接池和Milvus 连接复用确保了高并发下的稳定性。完 成 了 完 整 的 容 器 化 与 K8s 部 署,设计了多镜像架构( runtime API 服务 + worker 索引构建 + 可观测性栈),配置了 HPA 实现 2-5 副本的自动扩缩容,通过 CronJob 定时重建索引。 CI/CD 采用 GitHub Actions 5 阶段流水线( Lint → Test → Quality Gate → Build → Deploy ),实现自动化发布。搭 建 了 全 栈 可 观 测 性 体 系,基于 Prometheus + Grafana + Loki 构建了 34 个监控面板,覆盖 RAG 检索链路、 Agent 执行轨迹、 LLM Token 消耗等核心指标;全链路采用结构化 JSON 日志并通过 request_id 实现追踪,故障定位时间缩短至 5 分钟。五、 模 型 私 有 化 部 署"
+    },
+    {
+     "t": "entry",
+     "title": "Qwen2.5-7B 的 SFT 微 调 与 DPO 对 齐 训 练,基于 900 条标注数据微调后,在领域测试集上准确率从"
+    },
+    {
+     "t": "list",
+     "items": [
+      "72% 提升至 88%, DPO 进一步优化了回答风格。同时将 BGE-M3、 bge-reranker-large 和 CLIP 模型全"
+     ]
+    },
+    {
+     "t": "para",
+     "text": "部本地化部署,模型服务容器化支持 GPU 和 CPU 双模式运行,实现了完全离线的私有化推理。成 果系统已全面上线并运行,覆盖销售分析、单品 / 单店 / 活动分析、知识治理、 query-aware RAG 检索、工业级 Text2SQL 及多 Agent 编排;活动文档完成全生命周期治理,检索命中率与 SQL 生成准确率提升一倍;建立完整评估体系,将大模型输出转化为可度量、可运维的确定性服务,打造行业标杆级 RAG 系统支持下的多智能体体系。"
+    },
+    {
+     "t": "entry",
+     "title": "The Thrive ( 联 合 国 附 属 的 澳 洲 公 益 组织 ) 项目负责人 2024/11 - 2025/07"
+    },
+    {
+     "t": "para",
+     "text": "技 术 栈: Python、多源 API 集成、机器学习模型、特征工程、数据库设计、前端开发"
+    },
+    {
+     "t": "para",
+     "text": "项目设计:主导水质与湿地保护 AI 相关项目开发,负责项目技术方案设计,包括水质数据库特征工程架构设计、多源数据整合方案设计等。"
+    },
+    {
+     "t": "para",
+     "text": "数据监控与建模:技术实现,包括多源 API (市政厅水质、历史天气、谷歌地图)调用与集成、机器学习模型训练数据预处理、前端页面适配开发等。"
+    }
+   ]
+  },
+  {
+   "title": "科研项目经历",
+   "sub": "",
+   "blocks": [
+    {
+     "t": "entry",
+     "title": "文 本 分 类 模 型 训 练、 微 调 与 评 估 系 统 负责人 2024/01 - 2024/06"
+    },
+    {
+     "t": "para",
+     "text": "技 术 栈: PyTorch / HuggingFace Transformers / ONNX Runtime / QLoRA / FastAPI / React"
+    },
+    {
+     "t": "para",
+     "text": "建 模 与 优 化: 基于 THUCNews ( 18 万条 / 10 分类), RoBERTa-wwm-ext + Focal Loss 微调 F1 0.951,较 RF Baseline 提升 19.5 个点;知识蒸馏 12 层 →3 层( T=4, α=0.7 ),模型 391MB→27MB 压缩 14.5x, F1 0.914;蒸馏模型 INT8 量化无损至 22.3MB; ONNX Runtime GPU 推理加速 3.1x; batch推理优化将延迟从 580ms 降至 0.296ms"
+    },
+    {
+     "t": "para",
+     "text": "大 模 型 探 索: QLoRA 微 调 Qwen2.5-7B ( NF4 + r=16 ) F1 0.911;扩量实验 r=64 过拟合,验证 rank 需匹配数据规模"
+    },
+    {
+     "t": "para",
+     "text": "Prompt 工 程: 加入类别定义后 zero-shot F1 +7.8 个点; Self-Consistency 在 7B 上反降,验证 SC 适合更大模型"
+    },
+    {
+     "t": "para",
+     "text": "评 估 与 工 程: 错误分析 + LLM-as-Judge ( DeepSeek-V3 )双维度评估,定位 stocks↔finance 词频重叠为核心混淆; FastAPI 多模型注册服务 + React Dashboard,统一配置管理 + 评估指标"
+    },
+    {
+     "t": "entry",
+     "title": "Sparkit BD Agent 自动化商务拓展 AI Agent 2026/03 - 2026/04"
+    },
+    {
+     "t": "para",
+     "text": "https://github.com/Vincent-Haolin-Li/sparkit-bd-agent.git技 术 栈"
+    },
+    {
+     "t": "para",
+     "text": "Agent 编 排: LangGraph StateGraph ( 9 节点状态机,条件路由); LLM: Claude Sonnet ( OpenAI 兼"
+    },
+    {
+     "t": "para",
+     "text": "容接口); 搜 索: Tavily API; 爬 虫: httpx + html2text + 自定义链接评分 BFS; 后 端: FastAPI + SSE"
+    },
+    {
+     "t": "para",
+     "text": "(实时流式推送);其他:递归限制、去重策略、两轮 LLM 调用压缩核 心 贡 献"
+    },
+    {
+     "t": "para",
+     "text": "Agent 状 态 机 流 程 编 排:基于 LangGraph StateGraph 构建 9 节点状态机( search→prepare→research→score→email→advance→refill→finalize ),通过 4 个条件路由实现“ 搜索 → 调研 → 评分 → 邮件 ” 全自动流水线,彻底替代 for 循环中的复杂跳过逻辑,支持候选池动态补充。"
+    },
+    {
+     "t": "para",
+     "text": "工 程 化 保 障: 智 能 跳 过 机 制:实现三层跳过(目录页预跳过、不可达站点跳过、信息不足跳过),利用域名黑名单、 URL 路径、标题关键词检测目录页,减少 60-70% 无效 LLM 调用,提升流程效率。 候"
+    },
+    {
+     "t": "para",
+     "text": "选 池 自 动 补 充 ( Refill ):当有效候选不足时自动触发 refill 节点,使用排除词( -ranking -top -directory )重新精准搜索,并设置安全边界(最多 4 次搜索、候选池上限 220、递归限制 200 ),保证输出数量达标。 Agentic 联 系 页 面 发 现 与三 级 邮 箱 提 取:实现带评分机制的 BFS 链接探索(正向信号 +2,负向信号 -2,发现 8 个高信号页面提前终止);设计三级邮箱提取策略( mailto > 正则 >LLM ),通过评分算法(来源置信度、域名匹配、排除 noreply )选出主联系邮箱,避免群发低质量邮箱。"
+    },
+    {
+     "t": "para",
+     "text": "证 据 驱 动 的 三 维 度 加 权 评 分:设计评分 Prompt 强制要求引用 profile 中的具体事实,防止 “ 好好先生 ” 打分;权重分配输出带 reasoning 的 1-5 分及综合排序。"
+    },
+    {
+     "t": "para",
+     "text": "Profile 标 准 化 与 容 错:将 LLM 不稳定的输出字段统一为 standard_fields + extra_fields 结构,支持向后兼容;对 LLM 缺失的 reasoning 提供 fallback 生成,确保系统健壮性。成 果将一个 BD 人员 3-5 小时的手动调研流程压缩至 2-3 分 钟 全 自 动 执 行,输出带评分排序的合作方清单及个性化邮件。实际运行中,初始搜索候选经三层跳过后转化率约 20-30%, refill 机制保证最终合格数量达标;邮件 hook 基于真实事实,显著提升外联响应率;"
+    }
+   ]
+  }
+ ]
+}
