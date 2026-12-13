@@ -86,15 +86,18 @@ export const narrowOf = (aspect: number): number => {
 //   0.62–0.78 大楼：退到 3/4 视角，整栋楼在画面右半边，文字在左
 //   0.84 地面：高角度俯瞰，楼脚四周的地面铺满画面（logo 涟漪）
 //   0.96 环绕：降到与人同高，环在正前方，标题落在环中心；之后镜头停住，只剩环在转
-// 竖屏（aspect ≤ 0.5）：同一组视线，注视点回到中线，镜头沿视线退远（pull 是退远倍数：宽画面退 2.2 倍，环绕段只退 1.5 倍），文字挪到上方
-type CamKey = { t: number; pull?: number } & CamGoal;
+// 竖屏（aspect ≤ 0.5）：同一组视线，注视点回到中线，镜头沿视线退远（pull 是退远倍数：宽画面退 2.2 倍，环绕段只退 1.5 倍），文字挪到上方。
+// 竖屏的文案常驻画面上段（01/02/03 章节清单），取景跟着让位：nOff 把镜头与注视点一起平移抬高（世界单位）——
+// 画面内容整体下移、透视与个头不变，平面图/大楼落在文字之下的下半幅；nPull 是竖屏专用的退远倍数，
+// 盖过默认的 1.2（大楼段退少一点，楼在窄屏上更大、把下半幅填满）。横屏（narrow=0）两者都不生效
+type CamKey = { t: number; pull?: number; nOff?: number; nPull?: number } & CamGoal;
 const CAM_KEYS: CamKey[] = [
   { t: 0.0, px: 0, py: 3.4, pz: 23, lx: 0, ly: 2.6, lz: 0 },
   { t: 0.2, px: 0, py: 5.2, pz: 19, lx: 0, ly: 4.6, lz: 0 },
-  { t: 0.3, px: -3, py: 48, pz: 40, lx: -8, ly: 0, lz: 0 },
-  { t: 0.52, px: -2, py: 45, pz: 37, lx: -8, ly: 0, lz: 0 },
-  { t: 0.62, px: 38, py: 25, pz: 62, lx: -7, ly: 6, lz: 0 },
-  { t: 0.78, px: 35, py: 23, pz: 57, lx: -7, ly: 7, lz: 0 },
+  { t: 0.3, px: -3, py: 48, pz: 40, lx: -8, ly: 0, lz: 0, nOff: 8, nPull: 0.75 },
+  { t: 0.52, px: -2, py: 45, pz: 37, lx: -8, ly: 0, lz: 0, nOff: 8, nPull: 0.75 },
+  { t: 0.62, px: 38, py: 25, pz: 62, lx: -7, ly: 6, lz: 0, nOff: 9, nPull: 0.62 },
+  { t: 0.78, px: 35, py: 23, pz: 57, lx: -7, ly: 7, lz: 0, nOff: 9, nPull: 0.62 },
   { t: 0.84, px: 0, py: 60, pz: 66, lx: 0, ly: 3, lz: 0 },
   { t: 0.96, px: 0, py: 14.8, pz: 50, lx: 0, ly: 14.8, lz: 0, pull: 0.5 },
   { t: 1.0, px: 0, py: 14.8, pz: 50, lx: 0, ly: 14.8, lz: 0, pull: 0.5 },
@@ -109,7 +112,7 @@ export const cameraAt = (t: number, aspect: number, orbitPull?: number): CamGoal
   const k1 = CAM_KEYS[i + 1];
   const w = smoothstep(k0.t, k1.t, c);
   const narrow = narrowOf(aspect);
-  const pullOf = (k: CamKey) => (k.pull === undefined ? 1.2 : orbitPull ?? k.pull);
+  const pullOf = (k: CamKey) => (k.pull === undefined ? k.nPull ?? 1.2 : orbitPull ?? k.pull);
   const goal: CamGoal = {
     px: lerp(k0.px, k1.px, w),
     py: lerp(k0.py, k1.py, w),
@@ -124,6 +127,11 @@ export const cameraAt = (t: number, aspect: number, orbitPull?: number): CamGoal
   goal.px = goal.lx + (goal.px - goal.lx) * mul;
   goal.py = goal.ly + (goal.py - goal.ly) * mul;
   goal.pz = goal.lz + (goal.pz - goal.lz) * mul;
+  // 竖屏取景下移：镜头与注视点一起抬 nOff（画面内容整体落向下半幅，文字留在上段）；环绕段归零——
+  // 环心与地球必须钉在屏幕正中（品牌墙的大字、球停泊位都按中心定位）
+  const nOff = lerp(k0.nOff ?? 0, k1.nOff ?? 0, w) * narrow;
+  goal.py += nOff;
+  goal.ly += nOff;
   return goal;
 };
 

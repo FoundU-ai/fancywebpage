@@ -165,6 +165,9 @@ export class Scene {
   private holeK = 1;
   /** 外面覆盖进来的 logo 态（setLogos）：不置时 update 按 logosAt(t) 算 */
   private logoState: LogoState | null = null;
+  /** 覆盖进来的环心净空半径（px，setHoleRadius）：品牌墙竖屏时给居中的大字留 readable 净空；
+   *  不置时按环里地球的半径算（ballAt），行为不变 */
+  private holeROverride: number | null = null;
   /** 竖屏下环绕段镜头退远的倍数（见 story.ts 的 cameraAt） */
   orbitPull: number | undefined;
   /** 画面尺寸（CSS px），resize 时记下 */
@@ -405,6 +408,11 @@ export class Scene {
     this.logoState = ls;
   }
 
+  /** 覆盖环心净空的半径（px）：null 交还给地球半径（ballAt）。合成一页的 ring 段按帧传（见 one/main.ts） */
+  setHoleRadius(r: number | null): void {
+    this.holeROverride = r;
+  }
+
   /**
    * 上墙风暴的起表/复位（合成一页的 ring 段用）：true 起表——wall 进度按墙钟走 WALL_DUR（见 update），
    * 翻页滚到位风暴也继续走完（与入场聚拢同一个语言，参考站的过渡态就是这么播的）；
@@ -522,8 +530,9 @@ export class Scene {
     const wk = Math.min(1, wallAge / WALL_DUR);
     const wall = reduced ? 1 : wk < 0.5 ? 4 * wk * wk * wk : 1 - Math.pow(-2 * wk + 2, 3) / 2;
     this.logos.setWall(wall);
-    // 洞按环里那颗地球此刻的半径留（独立打开时洞里是替身图；合成一页不留洞，这个数不生效）
-    this.logos.setState(ls, this.spin, this.fade, ballAt(t, this.viewW, this.viewH).r, gather);
+    // 洞按环里那颗地球此刻的半径留（独立打开时洞里是替身图；合成一页不留洞，这个数不生效；
+    // 竖屏品牌墙由外面覆盖成大字净空的半径，见 setHoleRadius）
+    this.logos.setState(ls, this.spin, this.fade, this.holeROverride ?? ballAt(t, this.viewW, this.viewH).r, gather);
     this.logos.setCamera(this.camera);
 
     if (this.paper) {

@@ -522,16 +522,30 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
     width: auto;
     transform: translate(0, var(--y, 0px));
   }
-  /* 竖屏里品牌墙的大字放上方（居中）：满墙 logo 在小屏上横穿中部，文字占上段干净的地方 */
+  /* 竖屏里品牌墙的大字落在正中（与横屏同一构图）：墙态的环心就钉在屏幕中心，文字落在旋转的中心——
+     不再飘在上段。镜头侧按窄屏给环心留出一片淡出的净空（one/main.ts 的 setHoleRadius），
+     字底再垫纸色晕，满墙 logo 转到字后也读得了 */
   #copy section.brands {
-    left: 7vw;
-    right: 7vw;
-    top: 10vh;
-    width: auto;
-    transform: translate(0, var(--y, 0px));
+    left: 50%;
+    top: 50%;
+    width: min(86vw, 560px);
+    text-align: center;
+    transform: translate(-50%, calc(-50% + var(--y, 0px)));
   }
   #copy section.brands .headline { margin-top: 10px; font-size: clamp(24px, 6.6vw, 34px); }
   #copy section.brands .caps { margin-top: 10px; letter-spacing: .3em; }
+  /* 环心净空之外，小字与大字都压在满墙 logo 上：字底垫一层纸色晕（与 headline 的 text-shadow 同一语言） */
+  #copy section.brands .kicker,
+  #copy section.brands .caps,
+  #copy section.brands .hook {
+    text-shadow: 0 1px 10px rgba(250, 246, 239, .92), 0 0 26px rgba(250, 246, 239, .88);
+  }
+  /* 按钮垫半透纸底加一点毛玻璃：旋转的 logo 从它后面扫过时不搅字 */
+  #partnerBtn {
+    background: rgba(250, 246, 239, .72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+  }
   /* 留资纸卡：小屏落成底部抽屉（从下往上滑出），翻面动画在窄屏上不成立 */
   #partner { place-items: end center; }
   #partner .sheet {

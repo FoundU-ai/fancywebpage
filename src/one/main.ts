@@ -5,7 +5,7 @@ import { mountMist } from './mist';
 import { BACK, DIVE, JourneyAct, PULL } from './journey';
 import { MapAct } from './map';
 import { Scene as LayersScene } from '../layers/scene';
-import { HERO_START_Y, ORBIT_Y, SECTIONS, ballAt, clamp01, hintFade, sectionIndex, smoothstep } from '../layers/story';
+import { HERO_START_Y, ORBIT_Y, SECTIONS, ballAt, clamp01, hintFade, narrowOf, sectionIndex, smoothstep } from '../layers/story';
 import { lineAlpha, dragT } from '../journey/story';
 import { Overlay } from '../journey/overlay';
 import { easeInOut, fullRect, mixRect, radiusOf, type Rect } from '../handoff/geom';
@@ -585,7 +585,11 @@ function frame() {
     layers.setFade(smoothstep(0.05, 0.3, ring));
     layers.setHeroScale(1 - smoothstep(0.7, 0.9, ring));
     // logo 等纸裹回球（wrap 到 0.55 完成）前后才淡入：纸还铺着的时候环进来会被画幅裁得七零八落
-    layers.setLogos({ appear: smoothstep(0.3, 0.55, ring), mode: smoothstep(0.35, 0.6, ring), hole: 0 });
+    // 竖屏：大字居中落在旋转中心（与横屏同一构图），环心按大字的占位留出一片淡出的净空——
+    // 满墙 logo 横穿中部，不净空的话字就压在 logo 上读不了（横屏字底有纸色 text-shadow 就够，墙稀）
+    const narrowK = narrowOf(innerWidth / innerHeight) > 0.35;
+    layers.setHoleRadius(narrowK ? Math.min(innerWidth, innerHeight) * 0.46 : null);
+    layers.setLogos({ appear: smoothstep(0.3, 0.55, ring), mode: smoothstep(0.35, 0.6, ring), hole: narrowK ? 1 : 0 });
     layers.update(1, layersTime, dt, reduced);
     tmp.set(0, ORBIT_Y, 0).project(layers.camera);
     ringDepth = (tmp.z + 1) / 2;
