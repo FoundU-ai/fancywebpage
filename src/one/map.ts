@@ -215,12 +215,24 @@ export class MapAct {
       ui.setDragging(d);
       if (!d) mouse.dirty = true; // 松手后立刻重算一次悬停
     };
+    // 钉的命中按屏幕坐标现算：onTap 与悬停共用。不能靠 hoverPin 缓存——按下到松手之间
+    // 帧循环见 isDragging 会把它清掉，靠缓存会「点了没反应」
+    const pickPin = (cx: number, cy: number): number => {
+      if (this.focusIdx < 0) return -1;
+      const p = this.pins.get(this.focusIdx);
+      if (!p) return -1;
+      ndc.set((cx / innerWidth) * 2 - 1, -(cy / innerHeight) * 2 + 1);
+      ray.setFromCamera(ndc, this.camera);
+      const hits = ray.intersectObjects(p.sprites, false);
+      return hits.length ? (hits[0].object as THREE.Sprite).userData.pin as number : -1;
+    };
     this.orbit.onTap = (x, y) => {
-      // 简历钉只在聚焦城市里可点：悬停中点中钉 → 打开样本预览，不再走城市的拾取
-      if (this.focusIdx >= 0 && this.hoverPin >= 0) {
+      // 简历钉只在聚焦城市里可点：点中钉 → 打开样本预览，不再走城市的拾取
+      const pin = pickPin(x, y);
+      if (pin >= 0) {
         const v = this.views[this.focusIdx];
         const rs = RESUMES[v.data.name];
-        if (rs) { this.viewer.open(v.data.name, rs, this.hoverPin); return; }
+        if (rs) { this.viewer.open(v.data.name, rs, pin); return; }
       }
       const i = this.pick(x, y);
       if (i >= 0) this.focus(i);
@@ -245,16 +257,7 @@ export class MapAct {
       mouse.dirty = false;
       this.hoverCanvas = this.pick(mouse.x, mouse.y);
       // 聚焦中的城市里，钉优先于城市本身：悬停钉给手型光标
-      this.hoverPin = -1;
-      if (this.focusIdx >= 0) {
-        const p = this.pins.get(this.focusIdx);
-        if (p) {
-          ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1);
-          ray.setFromCamera(ndc, this.camera);
-          const hits = ray.intersectObjects(p.sprites, false);
-          if (hits.length) this.hoverPin = (hits[0].object as THREE.Sprite).userData.pin as number;
-        }
-      }
+      this.hoverPin = pickPin(mouse.x, mouse.y);
       this.canvas.classList.toggle('hover', this.hoverCanvas >= 0 || this.hoverPin >= 0);
     };
   }

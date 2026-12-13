@@ -229,6 +229,7 @@ export class Scroll {
   private touchV = 0;
   private touchLastT = 0;
   private touchOnGlobe = false;
+  private touchOnPanel = false;
   /** 这一划能在哪两页之间跟手 */
   private touchLo = 0;
   private touchHi = 0;
@@ -257,6 +258,13 @@ export class Scroll {
   private limit: () => number;
   /** 留资纸卡开着：滚轮/触摸全让给卡内的表单滚动（早退、不 preventDefault），站点不吃这一手 */
   suspended = false;
+
+  /** 手势落在打开着且内容超高的城市面板里：让给面板原生滚动（面板 overflow-y:auto，但
+   *  这套翻页滚动在捕获阶段 preventDefault，不在这里放行的话面板永远滚不动、底部钩子够不着） */
+  private panelScrollable(e: Event): HTMLElement | null {
+    const el = (e.target as HTMLElement | null)?.closest?.('#panel') as HTMLElement | null;
+    return el && el.classList.contains('open') && el.scrollHeight > el.clientHeight + 1 ? el : null;
+  }
 
   constructor(reduced: boolean, deps: { atEnd: () => boolean; leaveMap: (dy: number) => boolean; limit: () => number }) {
     this.reduced = reduced;
@@ -320,6 +328,7 @@ export class Scroll {
 
   private onWheel = (e: WheelEvent): void => {
     if (this.suspended) return;
+    if (this.panelScrollable(e)) return; // 面板自己滚，站点不翻页
     let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (e.deltaMode === 1) d *= 16;
     else if (e.deltaMode === 2) d *= innerHeight;
@@ -396,6 +405,9 @@ export class Scroll {
 
   private onTouchStart = (e: TouchEvent): void => {
     if (this.suspended) return;
+    // 起手在可滚的面板里：整段手势归面板，站点不接管（touchend 不吸附不翻页）
+    this.touchOnPanel = !!this.panelScrollable(e);
+    if (this.touchOnPanel) return;
     if (e.touches.length !== 1) return;
     if (this.atEnd()) {
       // 停在地图上：手势先交给地图（缩放、旋转）；往下拖够远再翻去品牌墙——起点记在这里，onTouchMove 里认
@@ -431,7 +443,7 @@ export class Scroll {
 
   // 触摸 1:1 跟手（夹在前后两页之间）
   private onTouchMove = (e: TouchEvent): void => {
-    if (this.suspended) return;
+    if (this.suspended || this.touchOnPanel) return;
     if (e.touches.length !== 1 || this.touchOnGlobe) return;
     if (this.touchGated) {
       // 被吃掉的那一指：拦下原生滚动，别让它和进行中的补间打架
@@ -461,6 +473,7 @@ export class Scroll {
 
   // 松手：拖过一成屏、或者划得够快，就翻到那一页；否则回到出发的那一页
   private onTouchEnd = (): void => {
+    if (this.touchOnPanel) { this.touchOnPanel = false; return; }
     if (this.touchOnGlobe) {
       this.touchOnGlobe = false;
       return;
