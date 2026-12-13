@@ -15,9 +15,9 @@ export interface ResumePins {
   update: (t: number, time: number) => void;
 }
 
-const CARD_W = 0.94;
-const CARD_H = 1.12;
-const CARD_LIFT = 0.5; // 卡底离地高度（光柱长度）
+const CARD_W = 1.06;
+const CARD_H = 1.26;
+const CARD_LIFT = 0.9; // 卡底离地高度（光柱长度）：抬到楼群腰线以上，读得清
 
 // 卡面：象牙纸 + 橙色文档图标 + 评分大字。每份样本一张（分数不同）
 function makeCardTexture(score: number): THREE.CanvasTexture {
@@ -112,11 +112,15 @@ export function buildResumePins(scores: number[], sc: CityScene | null): ResumeP
   const beamGeo = new THREE.CylinderGeometry(0.02, 0.02, CARD_LIFT, 6);
   const dotGeo = new THREE.CircleGeometry(0.24, 24);
   picked.forEach((s, i) => {
+    // 三件套都关掉深度测试：楼群、地标再近也不挡钉——简历样本是这一幕里最该被看见的东西。
+    // fog 一并关掉：纸雾拉近时不让钉跟着溶进纸里
     const card = new THREE.Sprite(new THREE.SpriteMaterial({
       map: makeCardTexture(scores[i]),
       transparent: true,
       opacity: 0,
       depthWrite: false,
+      depthTest: false,
+      fog: false,
     }));
     card.scale.set(CARD_W, CARD_H, 1);
     card.position.set(s.x, CARD_LIFT + CARD_H / 2, s.z);
@@ -125,13 +129,13 @@ export function buildResumePins(scores: number[], sc: CityScene | null): ResumeP
     group.add(card);
     sprites.push(card);
 
-    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#f46213', transparent: true, opacity: 0, depthWrite: false }));
+    const beam = new THREE.Mesh(beamGeo, new THREE.MeshBasicMaterial({ color: '#f46213', transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false }));
     beam.position.set(s.x, CARD_LIFT / 2, s.z);
     beam.renderOrder = 5;
     group.add(beam);
     beams.push(beam);
 
-    const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: '#f46213', transparent: true, opacity: 0, depthWrite: false }));
+    const dot = new THREE.Mesh(dotGeo, new THREE.MeshBasicMaterial({ color: '#f46213', transparent: true, opacity: 0, depthWrite: false, depthTest: false, fog: false }));
     dot.rotation.x = -Math.PI / 2;
     dot.position.set(s.x, 0.02, s.z);
     dot.renderOrder = 5;
