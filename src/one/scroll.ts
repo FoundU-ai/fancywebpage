@@ -223,6 +223,8 @@ export class Scroll {
   private lockedUntil = 0;
   private touchStartY = 0;
   private touchLastY = 0;
+  /** 上一翻没播完时落下的那一指：只算一下，move/end 都吃掉，不接管跟手 */
+  private touchGated = false;
   private touchScroll = 0;
   private touchV = 0;
   private touchLastT = 0;
@@ -363,6 +365,9 @@ export class Scroll {
     e.preventDefault();
     this.release();
     if (now < this.lockedUntil) return;
+    // 上一翻还没播完：这几格全部吃掉（连滚几下也只算已发出的那一下），不累积、不排队——
+    // 播完之后的新一串才翻下一页，急性子连滚也不会把几页并成一跳
+    if (this.anim) return;
     this.wheelAcc += d;
     if (Math.abs(this.wheelAcc) < STEP_PX) {
       // 只给了一两像素、后面又没有跟上来（一两下就没了，是鼠标不是触控板）：也当一步
@@ -401,6 +406,13 @@ export class Scroll {
     const el = e.touches[0].target as HTMLElement | null;
     this.touchOnGlobe = !!el?.closest?.('#globeHit');
     if (this.touchOnGlobe) return;
+    // 上一翻还没播完：这一指只算一下（不重置补间、不接管跟手）——不然连划几下会一页页追着翻到底；
+    // 播完之后的新一指才翻下一页
+    if (this.anim) {
+      this.touchGated = true;
+      return;
+    }
+    this.touchGated = false;
     this.release();
     const y0 = scrollY;
     this.touchScroll = y0;
@@ -421,6 +433,11 @@ export class Scroll {
   private onTouchMove = (e: TouchEvent): void => {
     if (this.suspended) return;
     if (e.touches.length !== 1 || this.touchOnGlobe) return;
+    if (this.touchGated) {
+      // 被吃掉的那一指：拦下原生滚动，别让它和进行中的补间打架
+      e.preventDefault();
+      return;
+    }
     if (this.atEnd()) {
       // 地图上往下拖：拖过一成屏就翻去品牌墙那一页（不跟手——地图自己的手势还在跑，两套跟手会打架）
       if (!this.mapLeft && this.mapTouchY - e.touches[0].clientY > 0.12 * innerHeight) {
@@ -446,6 +463,11 @@ export class Scroll {
   private onTouchEnd = (): void => {
     if (this.touchOnGlobe) {
       this.touchOnGlobe = false;
+      return;
+    }
+    // 被吃掉的那一指：不参与页间吸附，也别打断进行中的翻页
+    if (this.touchGated) {
+      this.touchGated = false;
       return;
     }
     // 地图上那一指（往下翻去品牌墙已触发或没到阈值）：不参与页间吸附，别把进行中的翻页打断
@@ -486,8 +508,10 @@ export class Scroll {
     this.step(-1);
   }
 
-  /** 翻一页：以当前目标为基准找下一个停靠点。最多领先当前位置两页——连着滚也不能把衔接动画跳过去 */
+  /** 翻一页：以当前目标为基准找下一个停靠点。上一翻没播完就不翻（滚轮连滚、tiny 补发、地图上的回翻
+   *  都在 step 这一道闸上被拦住）——一翻完整走完，下一次滚动才接下一翻 */
   private step(dir: 1 | -1): void {
+    if (this.anim) return;
     const list = stops();
     const n = list.length;
     const ti = pageAt(list, this.target);
