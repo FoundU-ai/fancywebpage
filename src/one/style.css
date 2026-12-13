@@ -609,6 +609,7 @@ body.no-webgl #copy section {
   place-items: center;
   perspective: 1400px;
 }
+#resume[hidden] { display: none; }
 #resume .veil {
   position: absolute;
   inset: 0;

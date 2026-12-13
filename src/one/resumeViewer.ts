@@ -18,6 +18,7 @@ export class ResumeViewer {
   private cur = 0;
   private token = 0; // 每次打开/切换都换号：慢加载的旧文档不许往新弹层里贴页
   private pdfjs: typeof import('pdfjs-dist') | null = null;
+  private timer = 0;
 
   constructor() {
     this.root = document.createElement('div');
@@ -39,6 +40,8 @@ export class ResumeViewer {
         <div class="pages"></div>
       </div>`;
     document.body.appendChild(this.root);
+    // 常驻节点挡全屏（veil 是 inset:0）：不开的时候必须 display:none，否则整页的点击全被它吃掉
+    this.root.hidden = true;
     this.titleEl = this.root.querySelector('.city')!;
     this.scoreEl = this.root.querySelector('.score')!;
     this.tabsEl = this.root.querySelector('.tabs')!;
@@ -54,6 +57,7 @@ export class ResumeViewer {
     this.city = city;
     this.resumes = resumes;
     this.titleEl.textContent = city;
+    clearTimeout(this.timer);
     this.tabsEl.hidden = resumes.length < 2;
     this.tabs = resumes.map((r, i) => {
       const b = document.createElement('button');
@@ -63,8 +67,9 @@ export class ResumeViewer {
       this.tabsEl.appendChild(b);
       return b;
     });
+    this.root.hidden = false;
+    requestAnimationFrame(() => requestAnimationFrame(() => this.root.classList.add('on')));
     this.root.setAttribute('aria-hidden', 'false');
-    this.root.classList.add('on');
     this.select(idx);
   }
 
@@ -72,6 +77,9 @@ export class ResumeViewer {
     this.token++;
     this.root.classList.remove('on');
     this.root.setAttribute('aria-hidden', 'true');
+    // 翻下动画（.48s）播完再 display:none，和留资卡同一节拍
+    clearTimeout(this.timer);
+    this.timer = window.setTimeout(() => { this.root.hidden = true; }, 480);
     this.tabs.forEach((b) => b.remove());
     this.tabs = [];
   }
