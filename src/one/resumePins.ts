@@ -99,11 +99,12 @@ export function buildResumePins(scores: number[], sc: CityScene | null): ResumeP
       return { ...s, score };
     })
     .sort((a, b) => b.score - a.score);
-  // 取相互错开的两枚
+  // 取相互错开的样本（判断必须放在 push 前：单样本城市 picked 起步就是 1，
+  // 若先 push 再数长度会一路挑满候选位、分数越界渲染成 NaN）
   const picked = [spots[0]];
   for (const s of spots.slice(1)) {
+    if (picked.length >= scores.length) break;
     if (picked.every((p) => Math.hypot(s.x - p.x, s.z - p.z) > 2.4 * ks)) picked.push(s);
-    if (picked.length === scores.length) break;
   }
 
   const sprites: THREE.Sprite[] = [];
