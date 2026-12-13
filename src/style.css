@@ -268,6 +268,28 @@ body.folded .brand { opacity: 0; pointer-events: none; }
 /* 名企来源 chips 里的次数 */
 .chips.comp .tag i { font-family: var(--en); font-style: italic; margin-left: 5px; font-size: 11px; color: rgba(31, 27, 22, .5); }
 .note { margin-top: 18px; padding-top: 16px; border-top: 1px solid rgba(31, 27, 22, .12); font-size: 13px; color: var(--ink-2); line-height: 1.6; }
+/* 面板里的地域钩子：一行引子 + 橙描边按钮（与品牌页「留下你的需求」同一支笔，尺寸收小适配侧栏）；
+   点击翻出留资卡并预填当前城市（main.ts 接） */
+#panel .pcta { margin-top: 14px; }
+#panel .pcta-k { font-size: 13px; color: var(--ink); }
+#panel #panelPartner {
+  display: inline-flex; align-items: center; gap: 8px;
+  margin-top: 10px; padding: 10px 20px;
+  border: 1px solid rgba(244, 98, 19, .55); border-radius: 999px;
+  background: transparent; color: var(--orange);
+  font-family: var(--cn); font-size: 13px; font-weight: 600; letter-spacing: .08em;
+  cursor: pointer;
+  transition: background .25s, color .25s, transform .25s, box-shadow .25s;
+}
+#panel #panelPartner .arw { width: 14px; height: 14px; transition: transform .25s; }
+#panel #panelPartner:hover,
+#panel #panelPartner:focus-visible {
+  background: var(--orange); color: #fff;
+  box-shadow: 0 8px 22px rgba(244, 98, 19, .26);
+  transform: translateY(-1px);
+  outline: none;
+}
+#panel #panelPartner:hover .arw { transform: translateX(3px); }
 
 #intro {
   position: fixed; inset: 0; z-index: 90; display: flex; align-items: center; justify-content: center;

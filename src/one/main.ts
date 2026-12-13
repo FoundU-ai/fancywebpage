@@ -864,6 +864,13 @@ if (partnerEl && partnerBtn && partnerClose) {
       const t = e.target as HTMLInputElement;
       if (t.name === 'talent') descInput.hidden = t.value !== '高潜年轻人（具体描述）';
     });
+    // 地图城市面板的钩子：看中某座城的人才，从面板翻出这张卡时「城市」已替你填好
+    const cityInput = form.querySelector<HTMLInputElement>('input[name="city"]');
+    document.getElementById('panelPartner')?.addEventListener('click', () => {
+      const city = document.querySelector('#panel .panel-head .cn')?.textContent?.trim();
+      if (city && cityInput) cityInput.value = city;
+      setPartner(true);
+    });
     const showErr = (msg: string) => { errEl.textContent = msg; errEl.hidden = false; };
     form.addEventListener('submit', async (e) => {
       e.preventDefault();

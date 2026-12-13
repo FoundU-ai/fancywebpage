@@ -1,21 +1,22 @@
 // FoundU 留资中转：站内自绘表单 → 本函数 → 飞书多维表格「企业需求」表。
 // 设计：无状态、凭证只放环境变量（FEISHU_APP_ID / FEISHU_APP_SECRET，用 wrangler secret put）；
 // tenant_access_token 进程内缓存到过期前 5 分钟；每 IP 简单限频防灌水（隔离实例粒度，够用）。
-// 字段标准以飞书表单现版为准：想找什么样的人 / 企业名称 / 企业规模 / 微信联系方式 /
+// 字段标准以飞书表单现版为准：想找什么样的人 / 企业名称 / 城市 / 企业规模 / 微信联系方式 /
 // 联系人姓名（以上必填），联系人职称 / 想找的人才 · 补充说明（选填）。
 // 「高潜年轻人（具体描述）」选项自带待填写者补充：talentDesc 由本函数拼接进选项值（与表单行为一致）。
 
 const FIELD_KEYS = {
   talent: '想找什么样的人',
   company: '企业名称',
+  city: '城市',
   scale: '企业规模',
   wechat: '微信联系方式',
   name: '联系人姓名',
   title: '联系人职称',
   note: '想找的人才 · 补充说明',
 };
-const REQUIRED = ['talent', 'company', 'scale', 'wechat', 'name'];
-const LIMITS = { talent: 20, talentDesc: 80, company: 60, scale: 20, wechat: 40, name: 20, title: 30, note: 300 };
+const REQUIRED = ['talent', 'company', 'city', 'scale', 'wechat', 'name'];
+const LIMITS = { talent: 20, talentDesc: 80, company: 60, city: 30, scale: 20, wechat: 40, name: 20, title: 30, note: 300 };
 const RATE = { windowMs: 60_000, max: 3 };
 
 let tokenCache = null; // { token, expiresAt }

@@ -110,6 +110,7 @@
           <input class="pfill" name="talentDesc" type="text" maxlength="60" placeholder="待填写者补充：岗位、年限、背景……" hidden>
         </div>
         <div class="pq"><label>企业名称<b>*</b></label><input name="company" type="text" required maxlength="60" placeholder="公司全称或常用名" autocomplete="organization"></div>
+        <div class="pq"><label>城市<b>*</b></label><input name="city" type="text" required maxlength="30" placeholder="企业所在城市" autocomplete="address-level2"></div>
         <div class="pq">
           <label>企业规模<b>*</b></label>
           <div class="popts" role="radiogroup" aria-label="企业规模">
@@ -175,6 +176,11 @@
       <div class="row"></div>
     </div>
     <p class="note"></p>
+    <!-- 地域钩子：看中这座城市的人才，就从这里递出留资卡（main.ts 会把当前城市预填进表单的「城市」栏） -->
+    <div class="pcta">
+      <p class="pcta-k">看中这里的人才？</p>
+      <button type="button" id="panelPartner"><span>在这座城市招人</span><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
   </aside>
 
   <!-- 轨道：撑出可滚动的长度；滚动位置是整页唯一的真值 -->
