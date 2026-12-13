@@ -289,19 +289,34 @@ const endGlobe = () => { globeDrag = null; globeHit.classList.remove('drag'); };
 globeHit.addEventListener('pointerup', endGlobe);
 globeHit.addEventListener('pointercancel', endGlobe);
 
-// 导航：01 落到三层那页（章节清单的第一行在的那页）；02 落到长镜头里业务的展示点、03 落到组织那页；
-// 04 候选人地图（live 地图停的那页）、05 合作品牌（品牌墙，最后一页）
-// （goTo 可落在任意位置，画面全由滚动位置派生，从那里滚轮照常去往下一个停靠点）
+// 导航（右上角三项）：点哪一项就立刻落到那一页——不补间、不把中间几页的动画播一遍，落点即那一页的
+// 开场状态，之后从那一页自己的动画接着播（打字机、上墙风暴都是墙钟/位置驱动，落定就开始）。
+//   01 业务介绍 → 三层故事的开头（章节清单在的那页，个人页）
+//   02 候选人地图 → live 地图停的那页；03 合作品牌 → 品牌墙（最后一页）。
+// 地图与品牌墙都从地图那页起算：地图还没建好（后台早早就在建）就等它建好再落
+const seekStop = (pos: number): void => {
+  scroll.seek(pos / totalSpan());
+};
+let navWait = 0;
+const jumpWhenMapReady = (pos: number): void => {
+  if (mapReady) return seekStop(pos);
+  bootMap();
+  clearInterval(navWait);
+  navWait = window.setInterval(() => {
+    if (!mapReady) return;
+    clearInterval(navWait);
+    navWait = 0;
+    seekStop(pos);
+  }, 80);
+};
 navEls.forEach((a) => {
   a.addEventListener('click', (e) => {
     e.preventDefault();
     if (intro.playing) { skipIntro(); return; }
-    if (a.hasAttribute('data-map')) return scroll.goTo(segStart.ring());
     const i = Number(a.dataset.i);
-    if (i === 0) { autoFired = true; return scroll.goTo(stops()[4]); } // 显式点名个人页：不自动续播
-    if (i === 2) return scroll.goTo(stops()[5]);
-    if (i === 4) return scroll.goTo(totalSpan());
-    scroll.goTo(layerPits()[0]);
+    if (i === 0) { autoFired = true; return seekStop(stops()[4]); } // 显式点名业务介绍：不自动续播
+    if (i === 1) return jumpWhenMapReady(segStart.ring());
+    jumpWhenMapReady(totalSpan());
   });
 });
 
@@ -763,8 +778,8 @@ function frame() {
     copyEls.forEach((el) => { el.style.setProperty('--o', '0'); el.style.visibility = 'hidden'; });
   }
 
-  // 高亮跟着页序走：三层段按章点亮（品牌不再有章，钳到组织）；摊开亮 04 地图；ring 段与品牌墙亮 05
-  const navOn = pos < J ? -1 : inRing || pos >= totalSpan() - 1 ? 4 : m > 0.5 ? 3 : Math.min(2, sectionIndex(tl));
+  // 高亮跟着页序走：三层故事（个人/业务/组织都在里面）亮 01 业务介绍；摊开亮 02 地图；ring 段与品牌墙亮 03
+  const navOn = pos < J ? -1 : inRing || pos >= totalSpan() - 1 ? 2 : m > 0.5 ? 1 : 0;
   if (navOn !== shownNav) {
     shownNav = navOn;
     navEls.forEach((a, i) => a.classList.toggle('on', i === navOn));
