@@ -598,6 +598,119 @@ body.no-webgl #copy section {
   text-align: left;
   font-size: clamp(22px, 4vw, 40px);
 }
+
+/* ---------- 简历样本：深入城市后点坐标钉，纸卡弹层里的 pdf.js 预览 ---------- */
+/* 与留资纸卡同一族：纸色毛玻璃遮罩、翻上来的纸卡；卡内整列页面顺滚，页签切换同城的两份样本 */
+#resume {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  display: grid;
+  place-items: center;
+  perspective: 1400px;
+}
+#resume .veil {
+  position: absolute;
+  inset: 0;
+  background: rgba(250, 246, 239, .84);
+  backdrop-filter: blur(7px);
+  -webkit-backdrop-filter: blur(7px);
+  opacity: 0;
+  transition: opacity .4s;
+}
+#resume .sheet {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: min(88vh, 900px);
+  width: min(620px, 94vw);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  box-shadow: 0 34px 90px rgba(31, 27, 22, .2);
+  opacity: 0;
+  transform: rotateX(-56deg) translateY(28px);
+  transform-origin: 50% 100%;
+  transition: transform .48s cubic-bezier(.22, .9, .3, 1), opacity .34s ease-out;
+}
+#resume.on .veil { opacity: 1; }
+#resume.on .sheet { opacity: 1; transform: none; }
+#resume .sheet header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 18px 24px 12px;
+  border-bottom: 1px solid var(--line);
+}
+#resume .hcopy { flex: 1; min-width: 0; }
+#resume .tt { font-family: var(--cn); font-size: 18px; font-weight: 700; letter-spacing: .04em; color: var(--ink); display: flex; align-items: baseline; gap: 10px; }
+#resume .tt .score { font-size: 15px; color: var(--orange); }
+#resume .note { margin-top: 4px; font-size: 11.5px; letter-spacing: .04em; color: var(--ink-2); }
+#resume .tabs { display: flex; gap: 8px; }
+#resume .tabs button {
+  padding: 7px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  font-size: 12px;
+  letter-spacing: .06em;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .2s, border-color .2s, background .2s;
+  white-space: nowrap;
+}
+#resume .tabs button:hover { color: var(--ink); border-color: var(--ink-2); }
+#resume .tabs button.on { color: var(--orange); border-color: var(--orange); background: rgba(244, 98, 19, .06); }
+#resume .x {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink-2);
+  cursor: pointer;
+  transition: color .2s, border-color .2s, background .2s;
+}
+#resume .x svg { width: 15px; height: 15px; }
+#resume .x:hover { color: var(--ink); border-color: var(--ink-2); background: rgba(31, 27, 22, .04); }
+#resume .pages {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 18px 24px 24px;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+#resume .page {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 22px rgba(31, 27, 22, .08);
+}
+#resume .page + .page { margin-top: 14px; }
+#resume .load {
+  margin: 30px 0;
+  text-align: center;
+  font-size: 13px;
+  letter-spacing: .06em;
+  color: var(--ink-2);
+}
+#resume .load.err { color: var(--orange); }
+/* 小屏：落成底部抽屉（与留资卡同语言），页签占满头部一行 */
+@media (max-aspect-ratio: 1/1) {
+  #resume { place-items: end center; }
+  #resume .sheet {
+    width: 100vw;
+    height: 86vh;
+    border-radius: 18px 18px 0 0;
+    transform: translateY(64px);
+  }
+}
 body.no-webgl #copy section.brands { text-align: center; }
 body.no-webgl #copy section { margin-top: 40px; }
 body.no-webgl #copy .chapter { opacity: 1; visibility: visible; }

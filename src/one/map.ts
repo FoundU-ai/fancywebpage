@@ -9,6 +9,9 @@ import { buildArcs, FLOWS, type ArcField } from '../arcs';
 import { buildNeighbors, NEIGHBOR_MAT, NEIGHBOR_EDGE_MAT } from '../neighbors';
 import type { Rect } from '../handoff/geom';
 import { Globe } from './globe';
+import { RESUMES } from '../resumes';
+import { buildResumePins, type ResumePins } from './resumePins';
+import { ResumeViewer } from './resumeViewer';
 
 // 逐字段线性：两种取景之间补间
 const lerpGoal = (a: Record<string, number>, b: Record<string, number>, k: number) => ({
@@ -85,6 +88,10 @@ export class MapAct {
   private activeIdx = -1; // 当前「所在」的城市：聚焦的那座，或手动缩放时离相机最近的一座
   private pick: (cx: number, cy: number) => number = () => -1;
   private hoverTick = () => {};
+  /** 简历样本钉：首次深入某城才构建（贴在 v.root 下），key = 城市序号 */
+  private pins = new Map<number, ResumePins>();
+  private viewer!: ResumeViewer;
+  private hoverPin = -1;
 
   constructor(renderer: THREE.WebGLRenderer, canvas: HTMLCanvasElement) {
     this.renderer = renderer;
@@ -158,6 +165,7 @@ export class MapAct {
 
     this.ui = new OneUI(this.views);
     this.bindUI();
+    this.viewer = new ResumeViewer();
 
     // 就绪态：纸板与城市直接是终态（球里装着的正是这张图），不重演地图页的开场
     this.arcIn.value = 1;
@@ -208,6 +216,12 @@ export class MapAct {
       if (!d) mouse.dirty = true; // 松手后立刻重算一次悬停
     };
     this.orbit.onTap = (x, y) => {
+      // 简历钉只在聚焦城市里可点：悬停中点中钉 → 打开样本预览，不再走城市的拾取
+      if (this.focusIdx >= 0 && this.hoverPin >= 0) {
+        const v = this.views[this.focusIdx];
+        const rs = RESUMES[v.data.name];
+        if (rs) { this.viewer.open(v.data.name, rs, this.hoverPin); return; }
+      }
       const i = this.pick(x, y);
       if (i >= 0) this.focus(i);
       else if (this.focusIdx >= 0 || ui.panelOpen) this.unfocus();
@@ -216,21 +230,39 @@ export class MapAct {
     ui.onHoverCity = (i) => { this.hoverLabel = i; };
 
     document.getElementById('panelClose')!.addEventListener('click', () => this.unfocus());
-    // 回故事走滚轮、键盘与左上角品牌（外层绑）；点空白处 / Esc 退出聚焦（unfocus）
-    addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.focusIdx >= 0) this.unfocus(); });
+    // 回故事走滚轮、键盘与左上角品牌（外层绑）；点空白处 / Esc 退出聚焦（unfocus）。
+    // 预览弹层开着时 Esc 只关弹层；留资卡开着（可从城市面板的钩子翻出）时 Esc 只关卡，不把聚焦一起退掉
+    addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape') return;
+      if (this.viewer.isOpen) this.viewer.close();
+      else if (document.getElementById('partner')?.classList.contains('on')) return;
+      else if (this.focusIdx >= 0) this.unfocus();
+    });
 
     this.hoverTick = () => {
-      if (this.orbit.isDragging) { this.hoverCanvas = -1; this.hoverLabel = -1; return; }
+      if (this.orbit.isDragging) { this.hoverCanvas = -1; this.hoverLabel = -1; this.hoverPin = -1; return; }
       if (!mouse.dirty) return;
       mouse.dirty = false;
       this.hoverCanvas = this.pick(mouse.x, mouse.y);
-      this.canvas.classList.toggle('hover', this.hoverCanvas >= 0);
+      // 聚焦中的城市里，钉优先于城市本身：悬停钉给手型光标
+      this.hoverPin = -1;
+      if (this.focusIdx >= 0) {
+        const p = this.pins.get(this.focusIdx);
+        if (p) {
+          ndc.set((mouse.x / innerWidth) * 2 - 1, -(mouse.y / innerHeight) * 2 + 1);
+          ray.setFromCamera(ndc, this.camera);
+          const hits = ray.intersectObjects(p.sprites, false);
+          if (hits.length) this.hoverPin = (hits[0].object as THREE.Sprite).userData.pin as number;
+        }
+      }
+      this.canvas.classList.toggle('hover', this.hoverCanvas >= 0 || this.hoverPin >= 0);
     };
   }
 
   /** 离开地图回故事（铺满状态下往上滚）：聚焦着某座城就先退回全景、留在地图；否则交给外层往回滚 */
   leave(): boolean {
     gsap.killTweensOf(this.orbit.goal);
+    this.viewer?.close();
     if (this.focusIdx >= 0) { this.unfocus(); return false; }
     this.hoverCanvas = this.hoverLabel = -1;
     this.canvas.classList.remove('hover', 'dragging');
@@ -242,6 +274,7 @@ export class MapAct {
     gsap.killTweensOf(this.orbit.goal);
     this.focusIdx = -1;
     this.ui?.closePanel();
+    this.viewer?.close();
     this.hoverCanvas = this.hoverLabel = -1;
     this.canvas.classList.remove('hover', 'dragging');
   }
@@ -387,6 +420,14 @@ export class MapAct {
       const dTarget = i === this.activeIdx ? this.diveCurve(dist) : 0;
       v.detail += (dTarget - v.detail) * k(dt, dTarget > v.detail ? 4.5 : 3.2);
       if (v.detail > 0.004 && !v.scene3d) v.buildScene();
+      // 简历样本钉：俯冲过半才建、才显（first build 借 scene3d 的地面躲水系），detail 收回时随之沉没
+      let pin = this.pins.get(i);
+      if (!pin && v.detail > 0.45 && RESUMES[v.data.name]) {
+        pin = buildResumePins(RESUMES[v.data.name].map((r) => r.score), v.scene3d);
+        v.root.add(pin.group);
+        this.pins.set(i, pin);
+      }
+      if (pin) pin.update(THREE.MathUtils.clamp((v.detail - 0.45) / 0.4, 0, 1), time);
       maxDetail = Math.max(maxDetail, v.detail);
 
       const isOn = i === hoverIdx || i === this.focusIdx;
