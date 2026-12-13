@@ -7,7 +7,7 @@ import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferG
 type Feature = { properties: { name?: string }; geometry: { type: string; coordinates: unknown } };
 type FC = { features: Feature[] };
 
-export const SLAB_DEPTH = 1.1;
+export const SLAB_DEPTH = 0.78;
 export const MAP_W = 64;
 
 export interface ChinaMap {
@@ -131,8 +131,8 @@ function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
   // 按法线区分顶面（奶油纸白）与侧面（温润纸卡阴影）
   const norm = merged.attributes.normal;
   const colors = new Float32Array(norm.count * 3);
-  const topCol = new THREE.Color('#f4ecdc');
-  const sideCol = new THREE.Color('#dcccaf');
+  const topCol = new THREE.Color('#fbf6ee');
+  const sideCol = new THREE.Color('#dadde3');
   for (let i = 0; i < norm.count; i++) {
     const col = norm.getY(i) > 0.5 ? topCol : sideCol;
     colors[i * 3] = col.r;
@@ -149,17 +149,17 @@ function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
   });
   const slab = new THREE.Mesh(merged, mat);
 
-  const edgesMat = new THREE.LineBasicMaterial({ color: '#8e7e67', transparent: true, opacity: 0.36 });
+  const edgesMat = new THREE.LineBasicMaterial({ color: '#818998', transparent: true, opacity: 0.36 });
   const edges = new THREE.LineSegments(new THREE.EdgesGeometry(merged, 28), edgesMat);
   edges.position.y = 0.008;
 
   const dashes = new THREE.LineSegments(
     new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(dashPts, 3)),
-    new THREE.LineBasicMaterial({ color: '#8e7e67', transparent: true, opacity: 0.5 }),
+    new THREE.LineBasicMaterial({ color: '#818998', transparent: true, opacity: 0.5 }),
   );
 
   // 纸板下方柔和的投影光晕（主要落在大陆重心下，克制不发脏）
-  const shadowMat = new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, opacity: 0.14, depthWrite: false });
+  const shadowMat = new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, opacity: 0.1, depthWrite: false });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W * 1.15, h * scale * 0.95), shadowMat);
   shadow.renderOrder = 1; // 画在周边陆地（小纸球里才有）之上、中国纸板之下
   shadow.rotation.x = -Math.PI / 2;

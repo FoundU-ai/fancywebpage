@@ -13,7 +13,7 @@ export interface Particles {
   update(time: number): void;
 }
 
-const COLORS = ['#ffcb41', '#f46213', '#4c7be8'];
+const COLORS = ['#ffbe28', '#ff641f', '#619cff'];
 const POINT_TO = 0.55;
 const LINE_TO = 0.18;
 const LINK_DIST = 50;
@@ -47,7 +47,7 @@ export function buildParticles(n: number, rng: () => number): Particles {
     const pos = new THREE.BufferAttribute(new Float32Array(baseArr), 3);
     pos.setUsage(THREE.DynamicDrawUsage);
 
-    const dotMat = new THREE.PointsMaterial({ color: COLORS[c], size: 3, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
+    const dotMat = new THREE.PointsMaterial({ color: COLORS[c], size: [2.5, 4, 3][c], sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false });
     const pts = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', pos), dotMat);
     pts.frustumCulled = false;
     pts.renderOrder = 5;
@@ -94,17 +94,19 @@ export function buildParticles(n: number, rng: () => number): Particles {
       for (const L of layers) {
         const arr = L.pos.array as Float32Array;
         for (let i = 0; i < L.count; i++) {
-          const s = L.seed[i];
-          arr[i * 3] = L.base[i * 3] + 0.6 * Math.sin(time * 0.1 + s);
-          arr[i * 3 + 1] = L.base[i * 3 + 1] + 0.6 * Math.sin(time * 0.1 + s + 2.1);
-          arr[i * 3 + 2] = L.base[i * 3 + 2] + 0.6 * Math.sin(time * 0.1 + s + 4.2);
+          const s = L.seed[i] + time * 0.32;
+          arr[i * 3] = L.base[i * 3] + 1.5 * Math.sin(s);
+          arr[i * 3 + 1] = L.base[i * 3 + 1] + 0.85 * Math.sin(s + 2.1);
+          arr[i * 3 + 2] = L.base[i * 3 + 2] + 0.6 * Math.sin(s + 4.2);
         }
         L.pos.needsUpdate = true;
         if (L.linePos) {
           const la = L.linePos.array as Float32Array;
           L.pairs.forEach(([i, j], k) => {
-            la.set(arr.subarray(i * 3, i * 3 + 3), k * 6);
-            la.set(arr.subarray(j * 3, j * 3 + 3), k * 6 + 3);
+            for (let axis = 0; axis < 3; axis++) {
+              la[k * 6 + axis] = arr[i * 3 + axis];
+              la[k * 6 + 3 + axis] = arr[j * 3 + axis];
+            }
           });
           L.linePos.needsUpdate = true;
         }

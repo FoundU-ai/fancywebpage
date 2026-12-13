@@ -7,6 +7,7 @@ const vert = /* glsl */ `
   attribute float aAlong;
   attribute float aGlow;
   uniform float uScale;
+  uniform vec4 uPointer; // 屏幕坐标、宽高比、交互强度
   uniform float uBase;
   uniform float uGrow;
   uniform float uMin;
@@ -21,6 +22,12 @@ const vert = /* glsl */ `
     float px = aSize * (uBase + uGrow * aGlow) * uScale / -mv.z;
     gl_PointSize = max(uMin, px) * on;
     gl_Position = projectionMatrix * mv;
+    if (uPointer.w > 0.001 && gl_Position.w > 0.0) {
+      vec2 delta = gl_Position.xy / gl_Position.w - uPointer.xy;
+      vec2 p = delta * vec2(uPointer.z, 1.0);
+      float push = 1.0 - smoothstep(0.0, 0.044, dot(p,p));
+      gl_Position.xy += delta * (push * push * uPointer.w * gl_Position.w);
+    }
   }
 `;
 const frag = /* glsl */ `
@@ -49,11 +56,13 @@ export interface DotLayers {
   halo: THREE.Points;
   core: THREE.Points;
   setState(glows: Glow[]): void;
+  pointer: THREE.Vector4;
   setScale(pxPerUnit: number): void;
 }
 
 // 两层 Points 共用位置：柔光大而淡（uSoft=1）、芯小而实；普通混合——纸底上 additive 会发白看不见
 export function buildDots(dots: Dot[]): DotLayers {
+  const pointer = new THREE.Vector4(0, 0, 1, 0);
   const n = dots.length;
   const pos = new Float32Array(n * 3);
   const along = new Float32Array(n);
@@ -84,6 +93,7 @@ export function buildDots(dots: Dot[]): DotLayers {
       depthWrite: false,
       depthTest: false,
       uniforms: {
+        uPointer: { value: pointer },
         uScale: { value: 1000 },
         uBase: { value: base },
         uGrow: { value: grow },
@@ -115,6 +125,7 @@ export function buildDots(dots: Dot[]): DotLayers {
       haloAttr.needsUpdate = true;
       coreAttr.needsUpdate = true;
     },
+    pointer,
     setScale(px) {
       halo.material.uniforms.uScale.value = px;
       core.material.uniforms.uScale.value = px;

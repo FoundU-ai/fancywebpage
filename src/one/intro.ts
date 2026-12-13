@@ -14,20 +14,20 @@ const MEANINGS = ['Unlock', 'Unique', 'You'];
 
 // 拍子表（秒）
 const T = {
-  lead: 0.22, // 空纸上先只剩一颗闪烁的光标
-  typeGap: 0.1, // 打字节奏
+  lead: 0.1, // 空纸上先只剩一颗闪烁的光标
+  typeGap: 0.075, // 打字节奏
   typePop: 0.16, // 每个字落定
-  breath: 0.28, // Found 打完、U 起跳前的屏息
-  up: 0.26, // 钻出（冲到过头）
+  breath: 0.14, // Found 打完、U 起跳前的屏息
+  up: 0.2, // 钻出（冲到过头）
   land: 0.09, // 落地一压
   settle: 0.14, // 回正
   firstHold: 0.3, // FoundU 完整地停一停
-  duck: 0.14, // 缩回地面下（前 45% 是蹲）
+  duck: 0.11, // 缩回地面下（前 45% 是蹲）
   hold: 0.36, // 每个含义停的时间
   hop: 0.13, // 结尾整行齐跳
   hopLand: 0.09,
   hopSettle: 0.14,
-  endHold: 0.22, // 跳完再停一拍
+  endHold: 0.12, // 跳完再停一拍
   outro: 0.5, // 揭走（露出第一页）
 };
 
@@ -115,7 +115,7 @@ if (ready) {
 
   // 钻出：从地面下冲上来（带着拉伸）→ 过头一点 → 落地一压 → 回正。返回这一跳结束的时刻
   const popAt = (at: number): number => {
-    tl.fromTo(moleEl!, { yPercent: 160, scaleY: 1.16, scaleX: 0.9 }, { yPercent: -6, duration: T.up, ease: 'power2.out' }, at);
+    tl.fromTo(moleEl!, { yPercent: 160, scaleY: 1.16, scaleX: 0.9 }, { yPercent: -10, duration: T.up, ease: 'power2.out' }, at);
     tl.to(moleEl!, { yPercent: 0, scaleY: 0.95, scaleX: 1.04, duration: T.land, ease: 'power2.out' }, at + T.up);
     tl.to(moleEl!, { scaleY: 1, scaleX: 1, duration: T.settle, ease: 'power1.out' }, at + T.up + T.land);
     return at + T.up + T.land + T.settle;

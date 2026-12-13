@@ -106,7 +106,7 @@ const vert = /* glsl */ `
     // 风暴中段的乱流：卷开途中每块沿自己的随机方向甩一下（包络 sin(π·uWall) 起步收尾都归零，
     // × 各自的 wk = 谁在路上谁甩），到位后归零——墙是整齐的
     float wob = sin(3.14159 * uWall) * wk;
-    rPos += uCamRight * (aKick.x * wob * 0.35) + vec3(0.0, aKick.y * wob * 0.28, 0.0);
+    rPos += uCamRight * (aKick.x * wob * 0.21) + vec3(0.0, aKick.y * wob * 0.16, 0.0);
     // 环上的个头：按原始比例塞进 MAX_W × MAX_H 的框（方块前排最高 ≈ 62px、扁字标 134px 宽），每块按 seed 缩一点点；
     // 后排缩到 BACK_SCALE（ExplorNeo 0.66–1）；竖屏画面窄，整体再缩到 0.9，三股前排才不挤；入场时整体大一号
     float front = 0.5 + 0.5 * cos(th);

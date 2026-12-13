@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { PLAN_D, PLAN_W, ROUTE_PTS, STATIONS, WALLS, deskSegs, drawOrder, nearestRoute } from './layout';
 import { buildEmbers, type EmberSet } from './glow';
 
-export const INK = '#1f1b16';
-export const WARM = '#f46213';
-export const YELLOW = '#ffd928';
+export const INK = '#242426';
+export const WARM = '#ff641f';
+export const YELLOW = '#ffda45';
 
 const lineVert = /* glsl */ `
   attribute float aKey;

@@ -81,6 +81,13 @@ export class JourneyAct {
   readonly camera = new THREE.PerspectiveCamera(30, 1, 0.5, 800);
   readonly hero: number;
   private dots: Dot[];
+  private cursor = new THREE.Vector2();
+  private hovering = false;
+
+  hover(event?: PointerEvent) {
+    this.hovering = !!event;
+    if (event) this.cursor.set(event.clientX / innerWidth * 2 - 1, 1 - event.clientY / innerHeight * 2);
+  }
   private dotLayers: DotLayers;
   private links: ReturnType<typeof buildLinks>;
   private sheet: ReturnType<typeof buildPaperSheet>;
@@ -230,6 +237,15 @@ export class JourneyAct {
     this.buildings.setAlpha(city);
     for (let i = 0; i < this.city.length; i++) this.buildings.setState(i, buildingWarmth(t, this.city[i].order, this.city.length));
 
+    // 接力前收回位移，让星点和下一幕逐点对齐。
+    const pointer = this.dotLayers.pointer;
+    const ease = 1 - Math.exp(-12 * dt);
+    pointer.x += (this.cursor.x - pointer.x) * ease;
+    pointer.y += (this.cursor.y - pointer.y) * ease;
+    pointer.z = this.camera.aspect;
+    const strength = this.hovering && !reduced && t < .7 ? .46 : 0;
+    pointer.w += (strength - pointer.w) * ease;
+    if (t >= .78) pointer.w = 0;
     const points = this.starK.v * city;
     const lines = points * state.all;
     this.particles.group.visible = points > 0.005;

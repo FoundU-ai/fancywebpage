@@ -154,6 +154,14 @@ layers.orbitPull = 0.85; // 竖屏：环绕段再退远一点，前排 logo 不�
 const map = new MapAct(renderer, canvas);
 map.globe.shade = 0.62; // 环里的球当背景用：哑光明暗收轻——边缘不再压得那么黑，与纸、与环融在一起
 const overlay = new Overlay(document.body);
+if (!reduced && matchMedia('(hover: hover) and (pointer: fine)').matches) {
+  const action = document.getElementById('partnerBtn')!;
+  action.addEventListener('pointermove', e => {
+    const rect = action.getBoundingClientRect();
+    action.style.translate = `${(e.clientX - rect.left - rect.width / 2) * .09}px ${(e.clientY - rect.top - rect.height / 2) * .14}px`;
+  });
+  action.addEventListener('pointerleave', () => action.style.translate = '');
+}
 // 俯冲途中画幅外面的银河（2D 那份，见 divesky.ts）：地球页时藏在 GL 纸底下，clip 一合它在原地续上
 const diveSky = mountDiveSky();
 // 俯冲的「进入大气层」那层纱（样式见 style.css 的 #veil，云雾画在 mist.ts）：冲段结尾罩住全屏，
@@ -246,7 +254,11 @@ canvas.addEventListener('pointerdown', (e) => {
   dragFrom = { x: e.clientX, t: segmentsAt(scroll.pos).journey };
   canvas.setPointerCapture?.(e.pointerId);
 });
+canvas.addEventListener('pointerleave', () => journey.hover());
 canvas.addEventListener('pointermove', (e) => {
+  if (!reduced && e.pointerType === 'mouse') {
+    journey.hover(!dragFrom && scroll.pos < segStart.relay() ? e : undefined);
+  }
   if (!dragFrom) return;
   const tj = dragT(dragFrom.t, e.clientX - dragFrom.x, innerWidth);
   scroll.seek((tj * segStart.relay()) / totalSpan());
