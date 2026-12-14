@@ -1,6 +1,8 @@
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 
+const proxy = { '/api/': 'http://127.0.0.1:8768' };
+
 // 合成一页（光的旅程 → 三层故事 → 候选人地图）的构建配置：不动仓库的 vite.config.ts（那个归地图会话）。
 //   root 放在 one/，这一页构建出来就在地址根上（/index.html）；public、src 都用上一级的
 //   构建：npm run build（即 npx vite build --config one/vite.config.ts --outDir /tmp/foundu-one --emptyOutDir）
@@ -9,8 +11,12 @@ import { defineConfig } from 'vite';
 export default defineConfig({
   root: fileURLToPath(new URL('.', import.meta.url)),
   publicDir: fileURLToPath(new URL('../public', import.meta.url)),
-  server: { fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] } },
+  // 开发时浏览器会把 ../src 规范化为 /src，源码位于 Vite 根目录之外。
+  resolve: { alias: { '/src': fileURLToPath(new URL('../src', import.meta.url)) } },
+  server: { proxy, fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] } },
+  preview: { proxy },
   build: {
+    outDir: fileURLToPath(new URL('../dist', import.meta.url)),
     rollupOptions: {
       input: fileURLToPath(new URL('./index.html', import.meta.url)),
     },

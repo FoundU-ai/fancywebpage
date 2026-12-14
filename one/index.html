@@ -6,7 +6,7 @@
   <title>FoundU.ai — 找到你 · 这一代在中国</title>
   <meta name="description" content="组织年轻化分三层：个人、业务、组织。FoundU 为企业提供高潜年轻人，梳理他们如何融入业务，并建立吸引、培养、晋升年轻人的机制。4,000+ 候选人，500+ 企业。" />
   <link rel="icon" href="/brand-144.png" />
-  <link rel="stylesheet" href="../src/one/style.css" />
+  <link rel="stylesheet" href="/src/one/style.css" />
 </head>
 <body>
   <div id="ambient" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
@@ -86,7 +86,7 @@
     </section>
   </main>
 
-  <!-- 留资纸卡：纸色遮罩上翻上来的一张卡，iframe 懒加载飞书表单（首开才落 src），数据自动进「企业需求」表 -->
+  <!-- 留资纸卡：两个入口共用同域收件接口，收到写入回执后显示致谢 -->
   <div id="partner" hidden>
     <div class="veil"></div>
     <div class="sheet" role="dialog" aria-modal="true" aria-labelledby="partnerTitle">
@@ -126,11 +126,11 @@
         </div>
         <div class="pq"><label>联系人职称</label><input name="title" type="text" maxlength="30" placeholder="选填"></div>
         <div class="pq"><label>想找的人才 · 补充说明</label><textarea name="note" rows="3" maxlength="300" placeholder="岗位、经验、背景……越具体越准"></textarea></div>
-        <p class="perr" id="partnerErr" hidden></p>
+        <p class="perr" id="partnerErr" role="alert" hidden></p>
         <button type="submit" class="psubmit" id="partnerSubmit"><span>提交需求</span></button>
         <p class="pthanks">提交后数据进入我们的候选人库，会有专人尽快与你联系。</p>
       </form>
-      <div class="pdone" id="partnerDone" hidden>
+      <div class="pdone" id="partnerDone" role="status" hidden>
         <p class="pdone-t">已收到，谢谢。</p>
         <p class="pdone-s">我们会尽快与你联系。</p>
       </div>
@@ -192,6 +192,6 @@
       #overlay, #copy section { position: static; visibility: visible; opacity: 1; transform: none; width: auto; max-width: 720px; margin: 18vh auto 0; padding: 0 24px; text-align: left; }
     </style>
   </noscript>
-  <script type="module" src="../src/one/main.ts"></script>
+  <script type="module" src="/src/one/main.ts"></script>
 </body>
 </html>

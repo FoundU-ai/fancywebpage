@@ -4,9 +4,14 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
+    "api": "node --env-file-if-exists=.env server/index.mjs",
+    "api:mock": "node server/index.mjs --mock",
     "dev": "vite --config one/vite.config.ts --host",
     "build": "tsc --noEmit && vite build --config one/vite.config.ts --outDir /tmp/foundu-one --emptyOutDir",
-    "preview": "vite preview --config one/vite.config.ts --outDir /tmp/foundu-one --host --port 5178 --strictPort"
+    "build:site": "tsc --noEmit && vite build --config one/vite.config.ts --base / --emptyOutDir",
+    "preview": "vite preview --config one/vite.config.ts --outDir /tmp/foundu-one --host --port 5178 --strictPort",
+    "preview:site": "vite preview --config one/vite.config.ts --port 5178 --strictPort",
+    "test": "node --import ./layers/tests/register.mjs --test tests/*.test.mjs one/tests/*.test.ts journey/tests/*.test.ts layers/tests/*.test.ts"
   },
   "dependencies": {
     "d3-geo": "^3.1.1",

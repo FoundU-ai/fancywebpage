@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { bindLeadForm } from './leads';
 import { Scroll, SEGS, ORG_PAGE, DIVE_DUR, DIVE_PIT_A, DIVE_PIT_SIGMA, divePit, layerPits, posAt, rideWarp, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
 import { mountDiveSky } from './divesky';
 import { mountMist } from './mist';
@@ -835,11 +836,7 @@ frame();
 
 document.addEventListener('visibilitychange', () => { clock.getDelta(); });
 
-// 留资纸卡：品牌墙按钮翻出这张卡；问卷是自绘前端（字段标准 = 飞书表单现版），提交经
-// Cloudflare Worker 中转写入飞书表。遮罩、×、Esc 都能关；开合只切类，动画交给 CSS。
-// Worker 部署后把 workers.dev 地址填进 PARTNER_ENDPOINT（见 worker/wrangler.toml 的部署步骤）。
-const PARTNER_ENDPOINT = 'https://foundu-partner.jennycc4832.workers.dev';
-
+// 品牌墙和城市面板共用留资纸卡。遮罩、×、Esc 都能关，动画交给 CSS。
 const partnerEl = document.getElementById('partner');
 const partnerBtn = document.getElementById('partnerBtn');
 const partnerClose = document.getElementById('partnerClose');
@@ -861,69 +858,22 @@ if (partnerEl && partnerBtn && partnerClose) {
       partnerBtn.focus();
     }
   };
-  partnerBtn.addEventListener('click', () => setPartner(true));
+  const prepare = bindLeadForm(
+    $('partnerForm') as HTMLFormElement, $('partnerSubmit') as HTMLButtonElement, $('partnerErr'), $('partnerDone'),
+  );
+  partnerBtn.addEventListener('click', () => {
+    prepare();
+    setPartner(true);
+  });
+  $('panelPartner').addEventListener('click', () => {
+    prepare(document.querySelector('#panel .panel-head .cn')?.textContent?.trim());
+    setPartner(true);
+  });
   partnerClose.addEventListener('click', () => setPartner(false));
   veil?.addEventListener('click', () => setPartner(false));
   addEventListener('keydown', (e) => { if (e.key === 'Escape' && partnerOpen) setPartner(false); });
   // 留资卡也进弹层闸：滚轮/触摸先归表单（矮屏要滚着填），读到头再滑一下关卡——留在所在页，站点不翻页
   scroll.sheets.push({ sel: '#partnerForm', open: () => partnerOpen, close: () => setPartner(false) });
-
-  // 问卷：选「高潜年轻人（具体描述）」时出现补充输入（提交时拼接进选项值，对应飞书的待填写者补充）；
-  // 必填校验就地标橙；提交态与结果落在这张卡里
-  const form = document.getElementById('partnerForm') as HTMLFormElement | null;
-  const errEl = document.getElementById('partnerErr')!;
-  const doneEl = document.getElementById('partnerDone')!;
-  const submitBtn = document.getElementById('partnerSubmit') as HTMLButtonElement | null;
-  if (form && submitBtn) {
-    const descInput = form.querySelector<HTMLInputElement>('input[name="talentDesc"]')!;
-    form.addEventListener('change', (e) => {
-      const t = e.target as HTMLInputElement;
-      if (t.name === 'talent') descInput.hidden = t.value !== '高潜年轻人（具体描述）';
-    });
-    // 地图城市面板的钩子：看中某座城的人才，从面板翻出这张卡时「城市」已替你填好
-    const cityInput = form.querySelector<HTMLInputElement>('input[name="city"]');
-    document.getElementById('panelPartner')?.addEventListener('click', () => {
-      const city = document.querySelector('#panel .panel-head .cn')?.textContent?.trim();
-      if (city && cityInput) cityInput.value = city;
-      setPartner(true);
-    });
-    const showErr = (msg: string) => { errEl.textContent = msg; errEl.hidden = false; };
-    form.addEventListener('submit', async (e) => {
-      e.preventDefault();
-      errEl.hidden = true;
-      const inputs = [...form.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>('input, textarea')];
-      let bad: HTMLInputElement | HTMLTextAreaElement | null = null;
-      for (const el of inputs) {
-        const empty = el.type === 'radio'
-          ? ![...form.querySelectorAll<HTMLInputElement>(`input[name="${el.name}"]`)].some((r) => r.checked)
-          : !el.value.trim();
-        const invalid = el.required && empty;
-        el.classList.toggle('invalid', invalid);
-        if (invalid && !bad) bad = el;
-      }
-      if (bad) { bad.focus(); showErr('请填完带 * 的必填项'); return; }
-      const payload: Record<string, string> = {};
-      for (const el of inputs) {
-        if (el instanceof HTMLInputElement && el.type === 'radio') { if (el.checked) payload[el.name] = el.value; }
-        else if (el.value.trim()) payload[el.name] = el.value.trim();
-      }
-      submitBtn.disabled = true;
-      try {
-        const res = await fetch(PARTNER_ENDPOINT, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        });
-        if (!res.ok) throw new Error(String(res.status));
-        form.hidden = true;
-        doneEl.hidden = false;
-      } catch {
-        showErr(PARTNER_ENDPOINT ? '提交失败，请稍后再试' : '表单服务尚未配置，暂时收不到这条需求');
-      } finally {
-        submitBtn.disabled = false;
-      }
-    });
-  }
 }
 
 if (debug) {
