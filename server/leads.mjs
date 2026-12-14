@@ -2,7 +2,7 @@ import { createHmac, randomUUID, timingSafeEqual } from 'node:crypto';
 import { createServer } from 'node:http';
 import { isIP } from 'node:net';
 import { createWriter, FeishuError } from './feishu.mjs';
-import { toFields } from './fields.mjs';
+import { parseLead } from './fields.mjs';
 
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const maxBytes = 16_000;
@@ -128,14 +128,14 @@ export function createLeadServer(config, { fetchImpl, now = Date.now, log = cons
     if (!validTicket(raw.formToken, config.signingSecret, now())) {
       return fail(res, 400, 'expired', '页面信息已失效，请再次提交。');
     }
-    const fields = toFields(raw);
-    if (!fields) return fail(res, 400, 'validation', '请检查必填项、选项和内容长度。');
+    const lead = parseLead(raw);
+    if (!lead) return fail(res, 400, 'validation', '请检查必填项、选项和内容长度。');
     const slot = reserve(clientIP(req, config.trustedProxy));
     if (slot.retry) return fail(res, 429, 'rate_limited', '提交太频繁，请稍后再试。', { 'Retry-After': slot.retry });
 
     let success = false;
     try {
-      await write(fields, raw.requestId, deadline);
+      await write(lead, raw.requestId, deadline);
       success = true;
       send(res, 200, { ok: true, submissionId: raw.requestId });
     } catch (error) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readConfig } from '../server/config.mjs';
-import { toFields, validSchema } from '../server/fields.mjs';
+import { columns, parseLead, resolveColumns, toFields } from '../server/fields.mjs';
 import { mockConfig } from '../server/mock.mjs';
 
 const env = {
@@ -52,41 +52,56 @@ const expected = {
   '企业规模': lead.scale, '微信联系方式': '00123', '联系人姓名': '联系人',
 };
 
-test('仅写入八列，保留换行及前导零，人才描述直接拼接，切回第一项忽略隐藏值', () => {
-  assert.deepEqual(toFields({ ...lead, title: ' ', note: '' }), expected);
-  assert.deepEqual(toFields({ ...lead, talentDesc: ' 运营 ', title: '经理', note: '甲\n乙', fields: { 其他: 1 } }), {
+test('人才文本列保留原有八列写法，描述直接拼接，切回第一项忽略隐藏值', () => {
+  const mapping = resolveColumns(Object.values(columns).map(field_name => ({ field_name, type: 1 })));
+  const fields = raw => toFields(parseLead(raw), mapping);
+  assert.deepEqual(fields({ ...lead, title: ' ', note: '' }), expected);
+  assert.deepEqual(fields({ ...lead, talentDesc: ' 运营 ', title: '经理', note: '甲\n乙', fields: { 其他: 1 } }), {
     ...expected, '想找什么样的人': lead.talent + '运营', '联系人职称': '经理', '想找的人才 · 补充说明': '甲\n乙',
   });
-  assert.deepEqual(toFields({ ...lead, talent: '创始人业务助理', talentDesc: '不写' }), {
+  assert.deepEqual(fields({ ...lead, talent: '创始人业务助理', talentDesc: '不写' }), {
     ...expected, '想找什么样的人': '创始人业务助理',
   });
 });
 
 test('必填、长度边界、类型、控制字符和枚举均由服务端校验', () => {
   for (const key of Object.keys(lead)) {
-    for (const value of [undefined, ' ', null, 123, ['test']]) assert.equal(toFields({ ...lead, [key]: value }), null);
+    for (const value of [undefined, ' ', null, 123, ['test']]) assert.equal(parseLead({ ...lead, [key]: value }), null);
   }
   for (const [key, max] of Object.entries({ talentDesc: 80, company: 60, city: 30, wechat: 40, name: 20, title: 30, note: 300 })) {
-    assert.ok(toFields({ ...lead, [key]: '测'.repeat(max) }));
-    assert.equal(toFields({ ...lead, [key]: '测'.repeat(max + 1) }), null);
+    assert.ok(parseLead({ ...lead, [key]: '测'.repeat(max) }));
+    assert.equal(parseLead({ ...lead, [key]: '测'.repeat(max + 1) }), null);
   }
   for (const scale of ['50 人以下', '50-200 人', '200-1000 人', '1000 人以上']) {
-    assert.equal(toFields({ ...lead, scale })['企业规模'], scale);
+    assert.equal(toFields(parseLead({ ...lead, scale }), columns)['企业规模'], scale);
   }
   for (const override of [{ scale: '50人以下' }, { talent: '其他' }, { note: 'a\u0000b' }, { title: 4 }]) {
-    assert.equal(toFields({ ...lead, ...override }), null);
+    assert.equal(parseLead({ ...lead, ...override }), null);
   }
 });
 
 test('即使选填为空也要求八列齐全，企业规模单选须包含四个原选项', () => {
-  const columns = [...Object.keys(expected), '联系人职称', '想找的人才 · 补充说明'];
-  const items = columns.map(field_name => ({ field_name, type: 1 }));
-  assert.ok(validSchema(items));
-  assert.ok(!validSchema(items.slice(0, -1)));
+  const names = [...Object.keys(expected), '联系人职称', '想找的人才 · 补充说明'];
+  const items = names.map(field_name => ({ field_name, type: 1 }));
+  assert.deepEqual(resolveColumns(items), columns);
+  assert.equal(resolveColumns(items.slice(0, -1)), null);
   items[3].type = 3;
-  assert.ok(!validSchema(items));
+  assert.equal(resolveColumns(items), null);
   items[3].property = { options: ['50 人以下', '50-200 人', '200-1000 人', '1000 人以上'].map(name => ({ name })) };
-  assert.ok(validSchema(items));
+  assert.deepEqual(resolveColumns(items), columns);
   items[0].type = 3;
-  assert.ok(!validSchema(items));
+  assert.equal(resolveColumns(items), null);
+});
+
+test('人才单选列要求两个固定选项和专用的补充文本列', () => {
+  const desc = { field_name: '想找什么样的人-高潜年轻人（具体描述）-补充内容', type: 1 };
+  const others = Object.values(columns).filter(name => name !== columns.talent).map(field_name => ({ field_name, type: 1 }));
+  const talent = names => ({ field_name: columns.talent, type: 3, property: { options: names.map(name => ({ name })) } });
+  const both = talent(['创始人业务助理', '高潜年轻人（具体描述）']);
+  assert.equal(resolveColumns([...others, both]), null);
+  assert.equal(resolveColumns([...others, both, { ...desc, type: 3 }]), null);
+  for (const missing of [['创始人业务助理'], ['高潜年轻人（具体描述）'], ['创始人业务助理', '高潜年轻人']]) {
+    assert.equal(resolveColumns([...others, talent(missing), desc]), null);
+  }
+  assert.deepEqual(resolveColumns([...others, both, desc]), { ...columns, talentDesc: desc.field_name });
 });

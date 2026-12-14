@@ -1,4 +1,4 @@
-import { validSchema } from './fields.mjs';
+import { resolveColumns, toFields } from './fields.mjs';
 
 const api = 'https://open.feishu.cn/open-apis';
 
@@ -16,8 +16,7 @@ export class FeishuError extends Error {
 export function createWriter(config, { fetchImpl = fetch, now = Date.now } = {}) {
   const { appId, appSecret, base, table } = config;
   const path = '/bitable/v1/apps/' + encodeURIComponent(base) + '/tables/' + encodeURIComponent(table);
-  let tokenCache, tokenPending, schemaPending;
-  let schemaUntil = 0;
+  let tokenCache, tokenPending, schemaCache, schemaPending;
 
   async function call(stage, endpoint, deadline, token, body) {
     const signal = AbortSignal.any([deadline, AbortSignal.timeout(8000)]);
@@ -40,7 +39,7 @@ export function createWriter(config, { fetchImpl = fetch, now = Date.now } = {})
     }
     if (!response.ok || result?.code !== 0) {
       if (response.status === 401 || [99991663, 99991668].includes(result?.code)) tokenCache = null;
-      if (stage === 'record') schemaUntil = 0;
+      if (stage === 'record') schemaCache = null;
       throw new FeishuError(stage, 'upstream_rejected', 502, result?.code);
     }
     return result;
@@ -70,23 +69,28 @@ export function createWriter(config, { fetchImpl = fetch, now = Date.now } = {})
       if (!Array.isArray(data?.items)) break;
       items.push(...data.items);
       if (!data.has_more) {
-        if (!validSchema(items)) break;
-        schemaUntil = now() + 60_000;
-        return;
+        const mapping = resolveColumns(items);
+        if (!mapping) break;
+        schemaCache = { mapping, until: now() + 60_000 };
+        return mapping;
       }
       if (!data.page_token) break;
       params.set('page_token', data.page_token);
     }
-    schemaUntil = 0;
+    schemaCache = null;
     throw new FeishuError('fields', 'field_configuration', 503);
   }
 
-  return async function write(fields, requestId, deadline) {
+  async function getColumns(token, deadline) {
+    if (schemaCache?.until > now()) return schemaCache.mapping;
+    schemaPending ??= checkSchema(token, deadline).finally(() => { schemaPending = null; });
+    return schemaPending;
+  }
+
+  return async function write(lead, requestId, deadline) {
     const token = await getToken(deadline);
-    if (schemaUntil <= now()) {
-      schemaPending ??= checkSchema(token, deadline).finally(() => { schemaPending = null; });
-      await schemaPending;
-    }
+    const mapping = await getColumns(token, deadline);
+    const fields = toFields(lead, mapping);
     const result = await call('record', path + '/records?client_token=' + encodeURIComponent(requestId),
       deadline, token, { fields });
     const recordId = result.data?.record?.record_id;

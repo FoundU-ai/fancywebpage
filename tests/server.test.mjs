@@ -111,6 +111,39 @@ test('写入唯一专属表，忽略客户端目标，分页检查列并按各�
   assert.equal(Object.keys(JSON.parse(calls[3].body).fields).length, 6);
 });
 
+test('人才单选表分别写入选项与描述，缓存刷新后按新的文本列写入', async t => {
+  const desc = '想找什么样的人-高潜年轻人（具体描述）-补充内容';
+  const detailed = '高潜年轻人（具体描述）';
+  const select = (field_name, names) => ({ field_name, type: 3, property: { options: names.map(name => ({ name })) } });
+  const single = [
+    ...items.filter(f => ![columns.talent, columns.scale].includes(f.field_name)),
+    select(columns.talent, ['创始人业务助理', detailed, '其他']),
+    select(columns.scale, ['50 人以下', '50-200 人', '200-1000 人', '1000 人以上']),
+    { field_name: desc, type: 1 },
+  ];
+  let schema = single;
+  const { post, calls, advance } = await setup(t, { fields: () => ok({ items: schema, has_more: false }) });
+  const submit = async values => {
+    assert.equal((await post(values)).status, 200);
+    return JSON.parse(calls.at(-1).body).fields;
+  };
+  const assistant = await submit({ talentDesc: '忽略历史输入' });
+  assert.equal(assistant[columns.talent], '创始人业务助理');
+  assert.equal(Object.hasOwn(assistant, desc), false);
+  const input = { talent: detailed, talentDesc: ' 3 年运营经验 ', note: '需出差\n可远程', [desc]: '忽略额外字段' };
+  assert.deepEqual(await submit(input), {
+    ...assistant, [columns.talent]: detailed, [desc]: '3 年运营经验', [columns.note]: input.note,
+  });
+  assert.deepEqual(await submit({ talent: detailed, talentDesc: '  ' }), { ...assistant, [columns.talent]: detailed });
+  assert.equal(calls.filter(c => c.stage === 'fields').length, 1);
+
+  advance(60_001);
+  schema = items;
+  assert.deepEqual(await submit(input), {
+    ...assistant, [columns.talent]: detailed + '3 年运营经验', [columns.note]: input.note,
+  });
+});
+
 test('鉴权或列异常时不写入，不向日志和客户端泄露凭证、原文与联系方式', async t => {
   for (const [stage, handler, status] of [
     ['auth', () => Response.json({ code: 1001, msg: 'sensitive' }), 502],
