@@ -1,366 +1,106 @@
 {
- "id": "4037",
- "lang": "mix",
- "meta": [],
- "sections": [
-  {
-   "blocks": [
+  "id": "4037",
+  "lang": "mix",
+  "meta": [
+    ["", "工学博士 / 连续创业者 / 生成式AI应用研究"],
+    ["", "广东省汕头市 · Base深圳 / 广州 / 北京"]
+  ],
+  "sections": [
     {
-     "t": "para",
-     "label": "工学博士",
-     "text": "/ 连续创业者 / 生成式 AI 应用研究 chenran.cc"
+      "title": "教育背景",
+      "blocks": [
+        { "t": "entry", "title": "北京林业大学 211双一流 2026年毕业 工学博士（风景园林）" },
+        { "t": "para", "label": "研究方向", "text": "AI设计，论文17篇，国内外论文被引800+，H指数11，中国知网高被引学者" }
+      ]
     },
     {
-     "t": "entry",
-     "title": "北京林业大学 | 211 双一流 | 2026 年毕业 | 工学博士(风景 园林)"
+      "title": "实习经历",
+      "blocks": [
+        { "t": "para", "text": "AI搜索 / Agent" },
+        { "t": "entry", "title": "智谱华章（智谱清言·AI搜索） AI产品经理（AI搜索） 2024-2025" },
+        { "t": "list", "items": [
+          "AI搜索整体改版Owner：推进智谱清言AI搜索一期体验改版，完成多份PRD撰写与迭代，推动搜索等待展示、思考过程展示、引用侧边栏、知识卡片等功能完成需求评审、设计对齐、测试验收并上线。",
+          "搜索可信感与引用体验：围绕AI搜索长等待、引用可信和结果可追溯问题，落地阶段性反馈、网页引用展示、侧边栏信息组织等交互方案；针对引用符号、网页标题、排序一致性、多Agent返回速度差异等问题完成跨团队对齐。",
+          "用户log分析与数据洞察：分析搜索用户log日志，研究用户问题类型与意图场景分布，支撑AI搜索改版功能设计；跟踪改版上线后数据，如侧边栏点击率约60%+，知识卡片点击率约8%等，支撑AI搜索2025迭代方向规划。",
+          "AI搜索方向规划：输出AI搜索后续方向规划材料，围绕搜索能力原子化、权威来源识别、引用可追溯、图文混排和用户感知可信等方向，梳理AI搜索作为chatbot基础能力的产品迭代方向。"
+        ] },
+        { "t": "entry", "title": "IDEA研究院（粤港澳大湾区数字经济研究院） AI产品经理（DataArc团队） 2025-2025" },
+        { "t": "list", "items": [
+          "团队背景 & 本人角色：DataArc是IDEA研究院（粤港澳大湾区数字经济研究院）重点孵化的AI创业团队，以合成数据为核心，本人为DataArc早期核心成员，推动独立孵化，公开估值达数亿元，现为深圳种子独角兽。",
+          "企业解决方案：对接教育、金融、律所、GEO等多类型企业机构，将最新技术灵活适配多种垂类，交付30+份客户方案、产品介绍、Demo脚本、产品画册、融资BP与演示视频，支撑售前沟通、融资展示与Demo场景验证。",
+          "提出并落地AI标品：从数十种垂类需求中抽象公约数，将ContextGraph、Think-on-Graph、RAGFactory等最新自研技术，结合市场需求，凝练共性需求，参与提出并推进公司核心产品Living Knowledge Base标品，推动团队从单一“合成数据”技术优先叙事，转向更加市场化的产品优先叙事。协同前后端、算法、设计同学，落地该标品。",
+          "需求抽象 & 技术预研：将模糊垂类需求拆解为可测试的Demo模块和技术预研任务；例如教育场景中，基于教材拆解多层Graph，搜索-出题-评价逻辑，与算法团队对齐ContextGraph、LLM Judge等自研技术的POC验证方向。"
+        ] }
+      ]
     },
     {
-     "t": "para",
-     "text": "广东省汕头市 | | | Base 深圳 / 广州 / 北京"
+      "title": "创业经历",
+      "blocks": [
+        { "t": "entry", "title": "小绿茶AI算命玩具（AI玩具 / 内容增长） OPC创业 2025-2026" },
+        { "t": "list", "items": [
+          "创业时机：1、小智硬件生态成熟 2、AI玩具普遍无明确启动场景 3、算命逻辑高度适配大模型"
+        ] },
+        { "t": "para", "label": "产品研发", "text": "" },
+        { "t": "list", "items": [
+          "系统开发：Vibe Coding两个月快速打通服务器后端到硬件PCB，基于开源项目完成ASR、TTS、LLM API、Function Call等集成，重点优化算命工具调用、角色稳定性、响应速度、异常场景兜底。",
+          "样机落地：使用AI生图、AI三维建模、拆件、Rhino / Blender完成角色探索、三维建模、3D打印和样机调整，并对接手办工作室完成小批量手工生产，验证工程结构、手工生产成本、开模风险等关键问题。",
+          "自媒体运营 & 投流：搭建小红书内容SOP，通过阅读量、评论密度与用户画像判断选题潜力，围绕星座、考试、商业、户外等场景测试内容；进一步进行小红书聚光投流，优化人群 & 关键词，研究5A营销模型，持续优化漏斗。期间验证小红书侧自然流+投流累计曝光30w+，聚光投流最低互动成本约0.15元/次。",
+          "淘宝众筹 & 投流：完成淘宝众筹整体项目设计，尝试与小红书种草联动验证，期间众筹侧收获127台众筹支持。后续基于众筹反馈、开模成本、投放成本、转化数据等持续复盘。"
+        ] }
+      ]
     },
     {
-     "t": "para",
-     "text": "研究方向: AI 设计,论文 1 7 篇,国内外论文被引 8 00+, H 指数 11, 中国知网高被引学者"
+      "title": "创业经历",
+      "blocks": [
+        { "t": "entry", "title": "智景云图科技公司（AI设计 · ToB共研 · 科研转化） 联合创始人 / AI设计产品负责人 2021-2024" },
+        { "t": "list", "items": [
+          "早期AI+设计创业探索：作为联合创始人参与AI设计公司从0到1搭建，聚焦风景园林 / 建筑 / 城市设计场景中的AI图像生成与设计辅助方向，负责产品方案、技术边界梳理、商业BP、客户沟通、项目路演等工作。",
+          "上市公司共研交付：完成56w元AI生成设计共研项目签约、交付与验收，围绕“场地条件图 / 线稿图 → 布局图 / 平面图生成”场景，交付本地化AI图像生成软件包，完成AI生成设计能力在企业共研场景中的早期验证。",
+          "行业传播与融资推进：完成20+场行业会议、学术会议及项目路演演讲；围绕AI设计方向在B站、公众号、小红书及行业媒体进行内容传播，其中B站单条视频15w+播放、公众号单篇2w+阅读，并沉淀企业、设计院、投资机构等50+家沟通，其中线下到访 / 深度交流约30家。",
+          "AI图像生成原型：2022年前，在早期生成式AI阶段，基于CycleGAN开发图像到图像的设计生成原型，支持场地条件图、布局图、线稿图等输入，生成景观 / 设计平面图，并封装为本地软件包用于企业共研交付。",
+          "大模型设计应用探索：2023年起跟进大模型与生成式AI在设计行业中的应用，推进GPT辅助语料生成、设计语义标注与图像生成模型应用探索，形成对AI设计演示效果、数据标准与真实设计工作流接入难点的判断。",
+          "设计数据与训练语料构建：组织30+人团队进行设计项目数据采集、清洗与标注；编写GPT API异步并发处理脚本，将两批约9w+条设计文章数据清洗为结构化JSON，并生成问答语料与多维标签，为后续模型微调和设计语义理解提供数据基础。"
+        ] }
+      ]
     },
     {
-     "t": "entry",
-     "title": "实习经历 2024 / AI 搜索 / Agent · 智谱华章 (智谱清言 · AI 搜索) AI 产品经理( AI 搜索) 2024 - 2025"
-    },
-    {
-     "t": "list",
-     "items": [
-      "AI 搜索整体改版 Owner: 推进智谱清言 AI 搜索一期体验改版,完成多份 PRD 撰写与迭代,推动搜索等待展示、思考过"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "程展示、引用侧边栏、知识卡片等功能完成需求评审、设计对齐、测试验收并上线。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "搜索可信感与引用体验: 围绕 AI 搜索长等待、引用可信和结果可追溯问题,落地阶段性反馈、网页引用展示、侧边栏信"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "息组织等交互方案;针对引用符号、网页标题、排序一致性、多 Agent 返回速度差异等问题完成跨团队对齐。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "用户 log 分析与数据洞察: 分析搜索用户 log 日志, 研究用户问题类型与意图场景分布,支撑 AI 搜索改版功能设计;跟"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "踪改版上线后数据,如侧边栏点击率约 60% +,知识卡片点击率约 8% 等,支撑 AI 搜索 2025 迭代方向 规划。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "AI 搜索方向规划: 输出 AI 搜索后续方向规划材料,围绕搜索能力原子化、权威来源识别、引用可追溯、图文混排和用"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "户感知可信等方向,梳理 AI 搜索作为 chatbot 基础能力的产品迭代 方向。"
-    },
-    {
-     "t": "entry",
-     "title": "IDEA 研究院 (粤港澳大湾区数字经济研究院) AI 产品经理( DataArc 团队) 2025 - 2025"
-    },
-    {
-     "t": "list",
-     "items": [
-      "团队背景 & 本人角色: DataArc 是 IDEA 研究院(粤港澳大湾区数字经济研究院)重点孵化的 AI 创业团队,以合成数据为"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "核心,本人为 DataArc 早期核心成员,推动独立孵化,公开估值达数亿元,现为深圳种子独角兽。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "企业解决 方案: 对接教育、金融、律所、 GEO 等多类型企业机构,将最新技术灵活适配多 种垂类,交付 30+ 份客户方"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "案、产品介绍、 Demo 脚本、产品画册、融资 BP 与演示视频,支撑售前沟通、融资展示与 Demo 场景验证。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "提出并落地 AI 标品: 从数十种垂类需求中抽象公约数, 将 ContextGraph、 Think-on-Graph、 RAGFactory 等最新自研"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "技术,结合市场需求,凝练共性需求,参与提出并推进公司核心产品 Living Knowledge Base 标品,推动团队从单一 “ 合成"
-    },
-    {
-     "t": "entry",
-     "title": "数据 ” 技术优先叙事,转向更加市场化的产品优先叙事。协同前后端、算法、设计同学,落地该 标品。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "需求抽象 & 技术预研: 将模糊垂类需求拆解为可测试的 Demo 模块和技术预研任务;例如教育场景中,基于教材拆解多"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "层 Graph,搜索 - 出题 - 评价逻辑,与 算法团队对齐 ContextGraph、 LLM Judge 等自研技术的 POC 验证方向。"
-    },
-    {
-     "t": "entry",
-     "title": "创业经历| AI 玩具 | OPC 创业 2025 / AI 玩具 / 内容增长 · 小绿茶 AI 算命玩具 AI 玩具 OPC 创业 2025 - 2026"
-    },
-    {
-     "t": "list",
-     "items": [
-      "创业时机: 1 小智硬件生态成熟 2 AI 玩具普遍无明确启动场景 3 算命逻辑高度适配大模型"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "产品"
-    },
-    {
-     "t": "list",
-     "items": [
-      "系统开发: Vibe Coding 两个月快速打通服务器后端到硬件 PCB,基于开源项目完成 ASR、 TTS、 LLM API、"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "Function Call 等集成,重点优化算命工具调用、角色稳定性、响应速度、异常场景兜底。 研发"
-    },
-    {
-     "t": "list",
-     "items": [
-      "样机落地: 使用 AI 生图、 AI 三维建模、拆件、 Rhino / Blender 完成角色探索、三维建模、 3 D 打印和样机调整,"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "并对接手办工作室完成小批量手工生产,验证工程结构、手工生产成本、开模风险等关键问题。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "自媒体运营 & 投流: 搭建小红书内容 SOP, 通过阅读量、评论密度与用户画像判断选题潜力,围绕星座、考试、 商业"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "户外等场景测试内容;进一步进行小红书聚光投流,优化人群 & 关键词,研究 5A 营销模型,持续优化漏斗。期间验证"
-    },
-    {
-     "t": "entry",
-     "title": "小红书侧自然流 + 投流累计曝光 30 w+, 聚光投流最低互动成本约 0.15 元 / 次。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "淘宝众筹 & 投流: 完成淘宝众筹整体项目设计,尝试与小红书种草联动验证,期间众筹侧收获 127 台众筹支持。"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "后续基于众筹反馈、开模成本、投放成本、转化数据等持续复盘。"
-    },
-    {
-     "t": "entry",
-     "title": "创业经历| AI 设计 | 科研转化 2023 / AI 设计 / ToB 共研 · 智景云图科技公司 联合创始人 / AI 设计产品负责人 2021 - 2024"
-    },
-    {
-     "t": "list",
-     "items": [
-      "早期 AI+ 设计创业探索: 作为联合创始人参与 AI 设计公司从 0 到 1 搭建,聚焦风景园林 / 建筑 / 城市设计场景中"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "的 AI 图像生成与设计辅助方向,负责产品方案、技术边界梳理、商业 BP、 客户沟通、项目路演等工作。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "上市公司共研交付: 完成 56 w 元 AI 生成设计共研项目签约、交付与验收,围绕 “ 场地条件图 / 线稿图 → 布局图"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "/ 平面图生成 ” 场景,交付本地化 AI 图像生成软件包,完成 AI 生成设计能力在企业共研场景中的早期验证。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "行业传播与融资推进: 完成 20+ 场行业会议、学术会议及项目路演演讲;围绕 AI 设计方向在 B 站、公众号、小"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "红书及行业媒体进行内容传播,其中 B 站单条视频 15 w+ 播放、公众号单篇 2 w+ 阅读,并 沉淀企业、设计院、投"
-    },
-    {
-     "t": "entry",
-     "title": "资机构等 50+ 家沟通,其中线下到访 / 深度交流约 30 家。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "AI 图像生成原型: 2022 年 前,在早期生成式 AI 阶段, 基于 CycleGAN 开发图像到图像的设计生成原型,支持场"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "地条件图、布局图、线稿图等输入,生成景观 / 设计平面图,并封装为本地软件包用于企业共研交付。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "大模型设计应用探索: 2023 年起跟进大模型与生成式 AI 在设计行业中的应用,推进 GPT 辅助语料生成、设计语"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "义标注与图像生成模型应用探索,形成对 AI 设计演示效果、数据标准与真实设计工作流接入难点的判断。"
-    },
-    {
-     "t": "list",
-     "items": [
-      "设计数据与训练语料构建: 组织 30+ 人团队进行设计项目数据采集、清洗与标注;编写 GPT API 异步并发处理脚"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "本,将两批约 9 w+ 条设计文章数据清洗为结构化 JSON, 并生成问答语料与多维标签,为后续模型微调和设计语义理解提供数据基础。"
+      "title": "科研成果",
+      "sub": "个人主页：chenran.cc",
+      "blocks": [
+        { "t": "para", "label": "【AI设计】", "text": "" },
+        { "t": "para", "text": "Chen R, Yi X, Zhao J, et al. AI for Landscape Planning: Assessing Surrounding Contextual Impact on GAN-Generated Green Land Layouts. Cities, 166:106181, 2025. （中科院一区top）" },
+        { "t": "para", "text": "Chen R, Zhao J, Yao X, et al. Enhancing Urban Landscape Design: A GAN-Based Approach for Rapid Color Rendering of Park Sketches. Land. 2024; 13(2):254. （中科院二区）" },
+        { "t": "para", "text": "Chen R, Zhao J, Yao X, et al. Generative design of outdoor green spaces based on generative adversarial networks. BUILDINGS 2023, 13(4):1083. （中科院三区）" },
+        { "t": "list", "items": [
+          "生成式算法在风景园林生成设计中的适应性研究。风景园林，2024. （中文核心）",
+          "赵晶等。公园平面图生成设计数据集增强方法研究。中国园林，2024. (CSCD)",
+          "基于样式生成对抗网络的风景园林方案生成及设计特征识别。风景园林，2023, 30(07):12-21. （中文核心）",
+          "生成对抗网络在小尺度空间布局生成设计中的研究进展与未来展望。装饰，2022 (03):80-85. (CSSCI)",
+          "机器学习技术在风景园林中的应用进展与展望。北京林业大学学报，2021, 43(11):137-156. (CSCD)",
+          "给线稿图快速上色的方法及装置 [P]. 北京市：2022-09-30. （中国专利）"
+        ] },
+        { "t": "list", "items": [
+          "《基于生成对抗网络的公园布局生成设计与结果评价方法》（课题：国家自然科学基金）",
+          "《基于生成对抗网络的公园绿地设计方案快速生成人机协同方法研究》（课题：同济大学重点实验室课题）",
+          "《基于虚拟仿真技术的西方园林史教学改革及历史名园资源库建设》（课题：教育部产学合作协同育人项目）",
+          "《2019-2020年中国园林博物馆数字媒体技术应用研究报告》（课题：中国园林博物馆合作项目）"
+        ] },
+        { "t": "para", "text": "Chen R, Yao X, Jiang X, et al. HSC-GPT: A Large Language Model for Human Settlements Construction. arXiv preprint arXiv:2401.00504, 2023.（Arxiv预印本）" },
+        { "t": "para", "text": "Chen R, Lian Z, He Y, et al. Layout2Rendering: AI-aided Greenspace design. arXiv preprint arXiv:2404.16067, 2024.（Arxiv预印本）" },
+        { "t": "para", "label": "【感知研究】", "text": "" },
+        { "t": "list", "items": [
+          "2021(07):106-111. （CSSCI核心库）",
+          "海外中国园林发展与建设：1978-2020；中国建筑工业出版社；ISBN 9787112270248（专著）"
+        ] },
+        { "t": "para", "text": "Chen R, Yao X, Zhao J, et al. Research on the Laws of Multimodal Perception and Cognition from a Cross-cultural Perspective--Taking Overseas Chinese Gardens as an Example. arXiv preprint arXiv:2312.17642, 2023.（Arxiv预印本）" },
+        { "t": "para", "label": "【生态预测】", "text": "" },
+        { "t": "para", "text": "基于FLUS与InVEST模型的北京市生态系统碳储量时空演变与预测。生态学报，2022,42(23):9456-9469. (CSCD)" },
+        { "t": "para", "text": "Zhao J, Shao Z, Xia C, Fang K, Chen R, et al. Ecosystem services assessment based on landuse simulation: a case study in the heihe river basin, china. Ecological Indicators 2022, 143:109402. （中科院二区）" },
+        { "t": "para", "text": "Yu J, Zhou J, Zhao J, Chen R, et al. Agroecological risk assessment based on coupling of water and land resources—a case of heihe river basin. Land 2023, 12(4). （中科院二区）" },
+        { "t": "para", "text": "Li B, Niu M, Zhao J, Zheng X, Chen R, et al. Agricultural Cultivation Structure in Arid Areas Based on Water–Carbon Nexus—Taking the Middle Reaches of the Heihe River as an Example. Land. 2023; 12(7):1442. （中科院二区）" },
+        { "t": "para", "text": "Chen R, Zhao J, Luo X, et al. Exploring the Impacts of Land Use/Cover Change on Ecosystem Services in Multiple Scenarios--The Case of Sichuan-Chongqing Region, China. arXiv preprint arXiv:2401.01363, 2023.（Arxiv预印本）" },
+        { "t": "para", "text": "Zhao J, Shao Zhuang, Zheng X, Xia C, Chen R, et al. Reducing the Aging Rate of Minorities Could Mitigate Millions of Pm2.5 Attributed Deaths in Chuanyu-Region by Midcentury. （SSRN预印本）" }
+      ]
     }
-   ]
-  },
-  {
-   "title": "科研成果",
-   "sub": "个人主页:chenran.cc",
-   "blocks": [
-    {
-     "t": "para",
-     "label": "【 AI 设计】",
-     "text": ""
-    },
-    {
-     "t": "para",
-     "label": "Chen R",
-     "text": ", Yi X, Zhao J, et al. AI for Landscape Planning: Assessing Surrounding Contextual Impact on GAN-Generated Green Land Layouts. Cities, 166:106181, 2025. ( 中科院一区 top)Chen R, Zhao J, Yao X, et al. Enhancing Urban Landscape Design: A GAN-Based Approach for Rapid Color"
-    },
-    {
-     "t": "list",
-     "items": [
-      "Rendering of Park Sketches. Land. 2024; 13(2):254. ( 中科院二区 )"
-     ]
-    },
-    {
-     "t": "para",
-     "label": "Chen R",
-     "text": ", Zhao J , Yao X , et al. Generative design of outdoor green spaces based on generative adversarial"
-    },
-    {
-     "t": "list",
-     "items": [
-      "networks .BUILDINGS 2023, 13(4):1083. ( 中科院三区 )"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "生成式算法在风景园林生成设计中的适应性研究. 风景园林,2024. ( 中文核心 ) · 赵晶等. 公园平面图生成设计数据集增强方法研究. 中国园林,2024. (CSCD)"
-    },
-    {
-     "t": "list",
-     "items": [
-      "基于样式生成对抗网络的风景园林方案生成及设计特征识别. 风景园林, 2023, 30(07): 12-21. ( 中文核心 )",
-      "生成对抗网络在小尺度空间布局生成设计中的研究进展与未来展望. 装饰, 2022 (03): 80-85. (CSSCI)",
-      "机器学习技术在风景园林中的应用进展与展望. 北京林业大学学报, 2021, 43(11): 137-156. (CSCD)",
-      "给线稿图快速上色的方法及装置 [P]. 北京市: 2022-09-30. ( 中国专利 )"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "《 基于生成对抗网络的公园布局生成设计与结果评价方法》 ( 课题:国家自然科学基金 )《 基于生成对抗网络的公园绿地设计方案快速生成人机协同方法研究》 ( 课题:同济大学重点实验室课题 )《 基于虚拟仿真技术的西方园林史教学改革及历史名园资源库建设》 ( 课题:教育部产学合作协同育人项目 )"
-    },
-    {
-     "t": "entry",
-     "title": "《 2019-2020 年中国园林博物馆数字媒体技术应用研究报告》 ( 课题:中国园林博物馆合作项目 )"
-    },
-    {
-     "t": "para",
-     "label": "Chen R",
-     "text": ", Yao X , Jiang X , et al. HSC-GPT: A Large Language Model for Human Settlements Construction ."
-    },
-    {
-     "t": "entry",
-     "title": "arXiv preprint arXiv:2401.00504, 2023.(Arxiv 预印本 )"
-    },
-    {
-     "t": "para",
-     "label": "Chen R",
-     "text": ", Lian Z, He Y, et al. Layout2Rendering: AI-aided Greenspace design. arXiv preprint arXiv:2404.16067,"
-    },
-    {
-     "t": "entry",
-     "title": "2024.(Arxiv 预印本 ) · 【感知研究】"
-    },
-    {
-     "t": "list",
-     "items": [
-      "2021(07):106-111. (CSSCI 核心库 )"
-     ]
-    },
-    {
-     "t": "entry",
-     "title": "海外中国园林发展与建设: 1978-2020;中国建筑工业出版社; ISBN 9787112270248 ( 专著 )"
-    },
-    {
-     "t": "para",
-     "label": "Chen R",
-     "text": ", Yao X, Zhao J, et al. Research on the Laws of Multimodal Perception and Cognition from a Cross-cultural Perspective--Taking Overseas Chinese Gardens as an Example. arXiv preprint arXiv:2312.17642,"
-    },
-    {
-     "t": "entry",
-     "title": "2023.(Arxiv 预印本 ) · 【生态预测】"
-    },
-    {
-     "t": "list",
-     "items": [
-      "基于 FLUS 与 InVEST 模型的北京市生态系统碳储量时空演变与预测. 生态学报, 2022,42(23): 9456-"
-     ]
-    },
-    {
-     "t": "para",
-     "text": "9469. (CSCD)Zhao J, Shao Z, Xia C, Fang K, Chen R, et al.Ecosystem services assessment based on landuse simulation: a case study in the heihe river basin, china. Ecological Indicators 2022, 143: 109402. ( 中科院二区 )Yu J, Zhou J, Zhao J, Chen R, et al. Agroecological risk assessment based on coupling of water and land resources—a case of heihe river basin. Land 2023, 12(4},( 中科院二区 )Li B, Niu M, Zhao J, Zheng X, Chen R, et al. Agricultural Cultivation Structure in Arid Areas Based on Water–Carbon Nexus— Taking the Middle Reaches of the Heihe River as an Example. Land. 2023;"
-    },
-    {
-     "t": "list",
-     "items": [
-      "12(7):1442. ( 中科院二区 )"
-     ]
-    },
-    {
-     "t": "para",
-     "label": "Chen R",
-     "text": ", Zhao J, Luo X, et al. Exploring the Impacts of Land Use/Cover Change on Ecosystem Services in Multiple Scenarios--The Case of Sichuan-Chongqing Region, China. arXiv preprint arXiv:2401.01363,"
-    },
-    {
-     "t": "entry",
-     "title": "2023.(Arxiv 预印本 )"
-    },
-    {
-     "t": "para",
-     "text": "Zhao J, Shao Zhuang, Zheng X, Xia C, Chen R, et al. Reducing the Aging Rate of Minorities Could Mitigate Millions of Pm2.5 Attributed Deaths in Chuanyu-Region by Midcentury. (SSRN 预印本 )"
-    }
-   ]
-  }
- ]
+  ]
 }
