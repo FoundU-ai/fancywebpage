@@ -29,7 +29,7 @@ const city = (
 export const CITIES: City[] = [
   city('北京', 'Beijing', 116.41, 39.9, {
     landmarks: ['zun', 'cctv', 'hall', 'tvtower'],
-    note: '候选人最多的一座城：字节、百度、京东的大厂人才最密，互联网与 AI 从业者近三成。',
+    note: '候选人最多的一座城：大厂人才最密，互联网与 AI 从业者近三成。',
   }),
   city('上海', 'Shanghai', 121.47, 31.23, {
     landmarks: ['pearl', 'twist', 'swfc', 'jinmao'], water: 'river',

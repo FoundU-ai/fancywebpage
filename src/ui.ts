@@ -47,9 +47,10 @@ export class UI {
     this.placePill(id);
   }
 
-  // 真实统计面板（2026-12-11 全库口径）：占比条形图 + 硬实力计数 + TOP 行业 + 名企来源。
+  // 真实统计面板（2026-12-11 全库口径）：占比条形图 + 硬实力计数 + TOP 行业。
   // 口径纪律：无效人群不进分母——名校/名企按已标注人群，80+ 按 70+ 人群，AI 档位按已评级人群；
   // 样本太薄或为 0 的指标整条不画，不给小城市凑难看的 0%
+  // 名企来源的具体公司名不下发前端（2026-12-14）：面板只展示占比与分类计数，不列公司名。
   openPanel(city: City) {
     const p = this.panel;
     p.querySelector('.panel-head .cn')!.textContent = city.name;
@@ -88,13 +89,6 @@ export class UI {
       `<div class="bar" title="${k} ${n} 人"><span class="k">${k}</span><span class="track"><i style="width:${Math.max(6, Math.round((n / maxInd) * 100))}%"></i></span><b class="en it">${n}</b></div>`,
     ).join('');
     indEl.hidden = st.industries.length === 0;
-
-    // 名企来源
-    const compEl = p.querySelector<HTMLElement>('[data-sec="companies"]')!;
-    compEl.querySelector('.row')!.innerHTML = st.companies.map(([k, n]) =>
-      `<span class="tag">${k}${n > 1 ? `<i>${n}</i>` : ''}</span>`,
-    ).join('');
-    compEl.hidden = st.companies.length === 0;
 
     p.querySelector('.note')!.textContent = city.note;
     p.scrollTop = 0;
