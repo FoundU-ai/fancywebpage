@@ -1,5 +1,6 @@
 name: deploy-pages
 
+# 正式官网 founduai.com 的发布走 deploy/deploy-site.sh（见 deploy/README.md）；本 workflow 只发 GitHub Pages 预览。
 # 部署合成一页站（one/）到 GitHub Pages：master 一推就重建。
 #   构建用 one/vite.config.ts（root 在 one/，构建出来就是地址根），base 指到项目站子路径 /fancywebpage/
 on:
