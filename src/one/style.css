@@ -231,6 +231,11 @@ body.partner-open #ambient .glow { animation-play-state: paused; }
   scrollbar-color: rgba(31, 27, 22, .16) transparent;
   overscroll-behavior: contain;
 }
+#partner form.pform::after {
+  content: "";
+  display: block;
+  height: var(--keyboard-inset, 0px);
+}
 #partner .pq { margin-top: 16px; }
 #partner .pq:first-child { margin-top: 2px; }
 #partner .pq > label,

@@ -214,6 +214,40 @@ if (touchMap) {
     check('双指继续放大并留在地图页', await evalJS(`__dbg.live && __dbg.map.orbit.goal.radius < ${radius * 0.8}`));
     await evalJS("document.getElementById('panelPartner').click()");
     check('城市留资卡预填北京', await waitFor(`document.querySelector('#partner.on input[name=city]')?.value === '北京'`));
+    // iOS Safari：布局视口不变，键盘已收起时 visualViewport 仍可能短暂保持原来的小高度。
+    const keyboard = await evalJS(`(async () => {
+      const form = document.getElementById('partnerForm');
+      const sheet = form.closest('.sheet');
+      await Promise.all(sheet.getAnimations().map(a => a.finished));
+      const frame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const covered = () => sheet.getBoundingClientRect().bottom >= innerHeight - 1;
+      const company = form.elements.company;
+      const note = form.elements.note;
+      const height = form.scrollHeight;
+      company.focus();
+      company.value = '演示企业';
+      try {
+        Object.defineProperty(visualViewport, 'height', { configurable: true, value: 376 });
+        visualViewport.dispatchEvent(new Event('resize'));
+        await frame();
+        const open = covered();
+        company.blur();
+        await frame();
+        const dismissed = covered() && form.scrollTop === 0 && form.elements.company === company && company.value === '演示企业';
+        note.focus({ preventScroll: true });
+        await frame();
+        const rect = note.getBoundingClientRect();
+        const visible = rect.top >= form.getBoundingClientRect().top && rect.bottom <= visualViewport.height;
+        note.blur();
+        await frame();
+        return { open, dismissed, visible, restored: form.scrollHeight === height && covered() };
+      } finally {
+        delete visualViewport.height;
+        visualViewport.dispatchEvent(new Event('resize'));
+      }
+    })()`);
+    check('收键盘时抽屉始终贴底，保留输入和位置', keyboard.open && keyboard.dismissed);
+    check('底部补充说明可滚到键盘上方，失焦后移除预留空间', keyboard.visible && keyboard.restored);
     const frozen = await evalJS(`(() => {
       document.querySelector('#partner input[name=company]').focus();
       window.__resizeCount = 0;
