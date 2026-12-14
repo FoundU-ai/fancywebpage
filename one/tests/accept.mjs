@@ -731,7 +731,7 @@ const diveLanded = await waitForNear(STOPS[7], 90000); // 俯冲 5.2s（性能�
 check('自动俯冲·落到地图（live）', diveLanded && (await evalJS("document.body.classList.contains('map-live')")), `y=${await yAt()} want=${STOPS[7]}`);
 await shot('验收-自动俯冲-地图');
 
-// ---------- 9 简历样本的滚动闸：卡内内容先滚，读到头再滑一下关卡退回全景——不再一滑就翻去品牌墙 ----------
+// ---------- 9 简历样本的滚动闸：卡内内容先滚；读到头再往下滚只吃掉——「再滑一下关卡」会连着把品牌墙翻出来（误触），关卡改走 × / Esc / 遮罩 ----------
 await send('Page.navigate', { url: `${BASE}/?debug&at=map&resume=${encodeURIComponent('北京')}&rsample=0` });
 check('弹层闸·简历样本直开（?resume=）', await waitFor('!!(window.__dbg && document.querySelector("#resume.on"))', 90000));
 await sleep(1600); // 聚焦北京的取景补间走稳
@@ -751,32 +751,83 @@ await key('ArrowDown', 40);
 await sleep(600);
 g = await gateS();
 check('弹层闸·方向键不翻页（卡内交互优先）', g.on && Math.abs(g.pos - gateStop) < 2, `pos=${g.pos}`);
-// 读到头：再滑一下才关卡（合成滚轮看 defaultPrevented——闸吃下这一下，翻页规则不参与）
+// 读到头再往下滚：闸只吃掉（合成滚轮看 defaultPrevented）——弹层不关、不退全景、更不翻去品牌墙
 await evalJS('(() => { const p = document.querySelector("#resume .pages"); p.scrollTop = p.scrollHeight; })()');
 await sleep(200);
 const gateEat = await synthWheel(120);
-const gateTail = await synthWheel(120); // 同一串紧跟的格子（关卡后的惯性尾巴）
-await sleep(900); // 翻下动画（480ms）播完
+const gateTail = await synthWheel(120); // 同一串紧跟的格子
+await sleep(900); // 旧规则在这扇窗里已经关卡了；新规则什么都没发生
 g = await gateS();
-check('弹层闸·读到头再滑一下：关卡、退回全景、留在地图', gateEat.every(Boolean) && !g.on && g.focus < 0 && Math.abs(g.pos - gateStop) < 2, `eaten=${JSON.stringify(gateEat)} on=${g.on} focus=${g.focus} pos=${g.pos}`);
-check('弹层闸·同一串的尾巴被吃掉（收起动画里不翻页）', gateTail.every(Boolean) && Math.abs(g.pos - gateStop) < 2, `eaten=${JSON.stringify(gateTail)} pos=${g.pos}`);
-// 隔出新一串再下滑：这才翻去品牌墙
+check('弹层闸·读到头再往下滚：只吃掉，弹层不关、留在地图', gateEat.every(Boolean) && gateTail.every(Boolean) && g.on && g.focus >= 0 && Math.abs(g.pos - gateStop) < 2, `eaten=${JSON.stringify(gateEat)} on=${g.on} focus=${g.focus} pos=${g.pos}`);
 await sleep(700);
-await wheel(120);
+const gateMore = await synthWheel(120); // 隔出新一串继续下滑：还是被弹层挡住，品牌墙不出
+g = await gateS();
+check('弹层闸·新一串继续下滑：照样吃掉（弹层挡着才不翻页）', gateMore.every(Boolean) && g.on && Math.abs(g.pos - gateStop) < 2, `eaten=${JSON.stringify(gateMore)} pos=${g.pos}`);
+// 关卡走显式动作：Esc 关弹层（聚焦还在）→ 往上滚退回全景 → 再下滑才翻去品牌墙
+// （竖屏的城市面板抽屉盖着屏幕中心，滚轮落在抽屉里会被面板闸吃掉——落点与第 4 段相同，取抽屉上缘之外的地图）
+await key('Escape', 27);
+await sleep(500);
+g = await gateS();
+check('弹层闸·Esc 关弹层', !g.on && g.focus >= 0, `on=${g.on} focus=${g.focus}`);
+await wheel(-120, Math.round(W / 2), mapWheelY);
+const gateBack = await settle();
+g = await gateS();
+check('弹层闸·往上滚退回全景（留在地图）', g.focus < 0 && Math.abs(g.pos - gateStop) < 2, `focus=${g.focus} pos=${g.pos}`);
+await sleep(700); // 隔出新一串（600ms 内的格子算同一串、被当惯性尾巴吃掉）
+await wheel(120, Math.round(W / 2), mapWheelY);
 const gateBrands = await settle();
-check('弹层闸·再一串下滑：翻去品牌墙', near(gateBrands, span, 2), `pos=${gateBrands}/${span}`);
+check('弹层闸·关掉之后再一串下滑：翻去品牌墙', near(gateBrands, span, 2), `pos=${gateBrands}/${span}`);
 
-// ---------- 9b 留资卡同一套闸：一滑关卡（表单一屏放得下）、留在所在页 ----------
+// ---------- 9b 留资卡同一套闸：下滑到底只吃掉（不关卡），往上滑才是关卡手势、留在所在页 ----------
 await send('Page.navigate', { url: `${BASE}/?debug&at=brands` });
 check('弹层闸·品牌墙就位（?at=brands）', await waitFor('!!(window.__dbg && window.__dbg.mapReady && Math.abs(window.__dbg.pos - window.__dbg.totalSpan()) < 2)', 90000));
 await evalJS("document.getElementById('partnerBtn').click()");
 check('弹层闸·留资卡翻开', await waitFor('document.querySelector("#partner.on") !== null', 8000));
 await sleep(400);
 const cardEat = await synthWheel(120);
-const cardTail = await synthWheel(120);
+await sleep(200);
+check('弹层闸·留资卡下滑只吃掉：卡不关', cardEat.every(Boolean) && (await evalJS('document.querySelector("#partner.on") !== null')), `eaten=${JSON.stringify(cardEat)}`);
+const cardUp = await synthWheel(-120); // 往上滑攒够一步：关卡
+const cardTail = await synthWheel(-120); // 同一串紧跟的格子（关卡后的惯性尾巴）
 await sleep(800);
 const cardPos = await evalJS('window.__dbg.pos');
-check('弹层闸·留资卡一滑就关、留在品牌墙', cardEat.every(Boolean) && cardTail.every(Boolean) && (await evalJS('document.querySelector("#partner.on") === null')) && Math.abs(cardPos - span) < 2, `eaten=${JSON.stringify(cardEat)} pos=${cardPos}/${span}`);
+check('弹层闸·留资卡往上滑就关、留在品牌墙', cardUp.every(Boolean) && cardTail.every(Boolean) && (await evalJS('document.querySelector("#partner.on") === null')) && Math.abs(cardPos - span) < 2, `eaten=${JSON.stringify(cardUp)} pos=${cardPos}/${span}`);
+
+// ---------- 9c 城市面板的滚轮闸：滚轮落在面板里归面板（此前一滑就翻去品牌墙、内容根本滚不了） ----------
+// 窗口压矮到 700 高：北京的内容（约 790px）装不进 652px 的面板上限，构造超高场景（900 高时哪座城都放得下）
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: 700, deviceScaleFactor: 1, mobile: false });
+await send('Page.navigate', { url: `${BASE}/?debug&at=map` });
+check('面板闸·地图就位（?at=map）', await waitFor('!!(window.__dbg && window.__dbg.mapReady)', 90000));
+await sleep(800);
+await evalJS('window.__dbg.map.focus(0)'); // 北京：画像最长的一城
+check('面板闸·面板打开、内容超高', await waitFor('document.querySelector("#panel.open") !== null && document.querySelector("#panel").scrollHeight > document.querySelector("#panel").clientHeight + 1', 8000));
+await sleep(400);
+const panelStop = await evalJS('window.__dbg.stops()[7]');
+const panelSpan = await evalJS('window.__dbg.totalSpan()');
+const PH = 700;
+const pxy = portrait ? [Math.round(W / 2), Math.round(PH * .8)] : [W - 160, Math.round(PH / 2)];
+const mxy = portrait ? [Math.round(W / 2), Math.round(PH * .21)] : [Math.round(W * .25), Math.round(PH / 2)];
+const panelS = () =>
+  evalJS(`(() => {
+    const p = document.querySelector('#panel');
+    return { open: p.classList.contains('open'), top: p.scrollTop, over: p.scrollHeight - p.clientHeight, pos: window.__dbg.pos, focus: window.__dbg.map.focusIndex };
+  })()`);
+await wheel(120, pxy[0], pxy[1]);
+await sleep(600);
+let pg = await panelS();
+check('面板闸·面板上往下滚：滚的是面板内容，页面不动', pg.open && pg.top > 0 && Math.abs(pg.pos - panelStop) < 3, `top=${pg.top} pos=${pg.pos}/${panelStop}`);
+await evalJS('(() => { const p = document.querySelector("#panel"); p.scrollTop = p.scrollHeight; })()');
+await sleep(300);
+await wheel(120, pxy[0], pxy[1]); // 隔出新一串
+await sleep(600);
+pg = await panelS();
+check('面板闸·面板到底再往下滚：吃掉，不翻去品牌墙、聚焦不退', pg.open && pg.focus >= 0 && Math.abs(pg.pos - panelStop) < 3, `open=${pg.open} focus=${pg.focus} pos=${pg.pos}/${panelStop}`);
+await sleep(700); // 隔出新一串再在地图上滑
+await wheel(120, mxy[0], mxy[1]);
+const panelBrands = await settle();
+pg = await panelS();
+check('面板闸·在面板外的地图上往下滑：照常翻去品牌墙（面板顺带收起）', Math.abs(panelBrands - panelSpan) < 3, `pos=${panelBrands}/${panelSpan}`);
+await send('Emulation.clearDeviceMetricsOverride');
 
 check('全程没有页面错误', errors.length === 0, errors.join(' | ').slice(0, 800));
 console.log(failed ? `\n✗ ${failed} 项没过` : '\n✓ 全部通过');

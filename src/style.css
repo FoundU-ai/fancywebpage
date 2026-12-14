@@ -213,7 +213,8 @@ body.folded .brand { opacity: 0; pointer-events: none; }
   position: fixed; right: 24px; top: 50%; z-index: 70;
   width: 320px; padding: 30px 28px 28px;
   max-height: calc(100dvh - 48px); overflow-y: auto;
-  scrollbar-width: none;
+  scrollbar-width: thin; scrollbar-color: rgba(31, 27, 22, .16) transparent;
+  overscroll-behavior: contain;
   border-radius: 40px;
   background: var(--paper);
   box-shadow: 0 1px 2px rgba(31, 27, 22, .04), 0 24px 60px rgba(31, 27, 22, .1);
@@ -222,6 +223,11 @@ body.folded .brand { opacity: 0; pointer-events: none; }
   pointer-events: none;
 }
 #panel.open { transform: translate(0, -50%); opacity: 1; pointer-events: auto; }
+/* 大城的画像排不下整卡（北京/上海/深圳…）：露一道细墨痕当滚动条，纸的一部分。
+   scrollbar-color 现代浏览器直接生效（滚到边时才露）；老 Safari 落到 ::-webkit-scrollbar 这套 */
+#panel::-webkit-scrollbar { width: 5px; }
+#panel::-webkit-scrollbar-thumb { border-radius: 100px; background: rgba(31, 27, 22, .16); }
+#panel::-webkit-scrollbar-track { background: transparent; }
 /* 关闭 = 墨描边圆，hover 墨色填满（和故事页的第二扇门同一种写法） */
 #panel .close {
   position: absolute; top: 24px; right: 24px; width: 30px; height: 30px; border-radius: 100px;

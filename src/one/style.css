@@ -224,6 +224,7 @@
   overflow-y: auto;
   padding: 4px 24px 22px;
   scrollbar-width: thin;
+  scrollbar-color: rgba(31, 27, 22, .16) transparent;
   overscroll-behavior: contain;
 }
 #partner .pq { margin-top: 16px; }
@@ -684,8 +685,16 @@ body.no-webgl #copy section {
   overflow-y: auto;
   padding: 18px 24px 24px;
   scrollbar-width: thin;
+  scrollbar-color: rgba(31, 27, 22, .16) transparent;
   overscroll-behavior: contain;
 }
+/* 与 #panel 同一道细墨痕（老 Safari 落到 webkit 这套；支持 scrollbar-color 的浏览器滚到边时才露） */
+#resume .pages::-webkit-scrollbar,
+#partner form.pform::-webkit-scrollbar { width: 5px; }
+#resume .pages::-webkit-scrollbar-thumb,
+#partner form.pform::-webkit-scrollbar-thumb { border-radius: 100px; background: rgba(31, 27, 22, .16); }
+#resume .pages::-webkit-scrollbar-track,
+#partner form.pform::-webkit-scrollbar-track { background: transparent; }
 #resume .pageimg {
   display: block;
   width: 100%;

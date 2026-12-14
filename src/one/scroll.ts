@@ -5,7 +5,9 @@ import { FLOORS_DONE_P3, SECTIONS, clamp01, parseT, sectionRest } from '../layer
 // 三段（旅程 → 接力 → 三层）加一个停顿段、一段展开，全部从这一个位置派生。
 // 三层合成一页：中间三拍（个人/业务/组织）只有一页停靠，到合作品牌的一翻是带减速坑的长镜头（见 layerPits）。
 // 停在地图上时滚轮与触摸交给地图（缩放、旋转）；往上滚就回到上一页（聚焦着某座城时先退回全景）。
-// 简历样本 / 留资卡开着时（弹层闸）：滚轮与触摸先归卡内的可滚内容，滚到头再滑一下就关卡回地图，站点不翻页。
+// 简历样本 / 留资卡开着时（弹层闸）：滚轮与触摸先归卡内的可滚内容；读到头再往下滚只吃掉、什么都不做
+// ——「再滑一下关卡」会连着把品牌墙翻出来，误触。关卡走 × / 遮罩 / Esc，到顶往上滚攒够一步也算。
+// 城市面板开着时滚轮落在面板里同理：归面板，到头吃掉，怎么滚都不翻页、不退全景。
 
 // 触控板一小步只有几到几十像素：凑够这么多才算一步（鼠标一格 100+，一下就够）
 const STEP_PX = 50;
@@ -258,9 +260,10 @@ export class Scroll {
   /** 地图还没建好之前不许走进展开段 */
   private limit: () => number;
   /** 弹层闸（简历样本 / 留资卡）：开着时滚轮与触摸先归卡内的可滚内容（sel 是那个 overflow:auto 的内容块），
-   *  滚到头（或卡不超高、手势落在遮罩上）攒够一步就关卡回地图——close 由 main.ts 接（简历顺带退回全景） */
+   *  读到头再往下滚只吃掉（不关卡、不翻页）；到顶往上滚（或卡不超高、手势落在遮罩上）攒够一步才关卡回地图
+   *  ——close 由 main.ts 接（简历顺带退回全景） */
   sheets: { sel: string; open: () => boolean; close: () => void }[] = [];
-  /** 弹层闸吃下的滚轮量（卡内容滚不动的那部分）：攒够一步才关卡，蹭一下不算 */
+  /** 弹层闸吃下的往上的滚轮量（到顶再往上滚才关卡）：攒够一步，蹭一下不算 */
   private sheetAcc = 0;
   /** 刚用滚轮关掉弹层：同一串滚动的惯性尾巴全吃掉，收起动画里不再翻页 */
   private sheetHold = false;
@@ -355,18 +358,32 @@ export class Scroll {
     const fresh = now - this.lastWheelAt > GESTURE_GAP;
     this.lastWheelAt = now;
     // 弹层（简历样本 / 留资卡）开着：内容还能朝手的方向滚就归它原生滚（不 preventDefault、不吃）；
-    // 滚到头（或卡不超高、手势落在遮罩上）的这一串攒够一步就关卡回地图，站点的翻页规则不参与
+    // 读到头再往下滚只吃掉、什么都不做——「再滑一下关卡」会连着把品牌墙翻出来，误触；
+    // 到顶往上滚（或卡不超高、手势落在遮罩上）的这一串攒够一步才关卡回地图，站点的翻页规则不参与
     const sheet = this.sheets.find((s) => s.open());
     if (sheet) {
       if (fresh) this.sheetAcc = 0;
       if (this.sheetTakes(e, sheet.sel, d > 0 ? 1 : -1)) return;
       e.preventDefault();
       e.stopPropagation();
+      if (d > 0) return;
       this.sheetAcc += d;
-      if (Math.abs(this.sheetAcc) >= STEP_PX) {
+      if (-this.sheetAcc >= STEP_PX) {
         this.sheetAcc = 0;
         sheet.close();
         this.sheetHold = true;
+      }
+      return;
+    }
+    // 城市面板开着、滚轮落在面板里：归面板——内容还能朝手的方向滚就放行原生滚动（不拦），
+    // 到头（或内容不超高）就吃掉。面板上怎么滚都不翻页、不退全景（此前一滑就直接翻去品牌墙、
+    // 内容根本滚不了）；退出聚焦走 × / 点空白 / 在面板外的地图上滚
+    const panel = (e.target as HTMLElement | null)?.closest?.('#panel') as HTMLElement | null;
+    if (panel?.classList.contains('open')) {
+      const can = d > 0 ? panel.scrollTop + panel.clientHeight < panel.scrollHeight - 1 : panel.scrollTop > 1;
+      if (!can) {
+        e.preventDefault();
+        e.stopPropagation();
       }
       return;
     }

@@ -339,8 +339,9 @@ navEls.forEach((a) => {
 addEventListener('keydown', (e) => {
   if (e.metaKey || e.ctrlKey || e.altKey) return;
   if (intro.playing) { skipIntro(); return; }
-  // 简历样本/留资卡开着：方向键/空格是卡内交互（选选项、滚内容），不翻页
-  if (scroll.sheetOpen) return;
+  // 简历样本/留资卡开着：方向键/空格是卡内交互（选选项、滚内容），不翻页；城市面板开着同理
+  // （面板上怎么滚都不翻页，见 Scroll 的滚轮闸）——退出聚焦先 Esc
+  if (scroll.sheetOpen || map.ui?.panelOpen) return;
   const tag = (e.target as HTMLElement | null)?.tagName;
   if ((e.key === ' ' || e.key === 'Enter') && (tag === 'BUTTON' || tag === 'A')) return;
   const next = e.key === 'ArrowDown' || e.key === 'PageDown' || e.key === ' ';
