@@ -131,7 +131,8 @@
   padding: 13px 30px;
   border: 1px solid rgba(244, 98, 19, .55);
   border-radius: 999px;
-  background: transparent;
+  /* 纸色实底：满墙 logo 慢转，飘到按钮正后方时不从透明底里透出来（纸面上观感与透明无异） */
+  background: var(--paper);
   color: var(--orange);
   font-family: var(--cn);
   font-size: 14px;
@@ -840,13 +841,10 @@ body.no-webgl #copy section.brands .cta { opacity: 1 !important; }
 #copy .chapter .kicker { letter-spacing: -.025em; }
 #copy section.brands .headline { letter-spacing: -.035em; text-shadow: 0 2px 14px #fffcf8; }
 #copy section.brands .headline .en { font-weight: 700; letter-spacing: -.06em; }
-#partnerBtn { background: var(--ink); border-color: transparent; color: white; }
-#partnerBtn:is(:hover,:focus-visible) { background: #cb4100; }
 .lbl:not(.on) { background: #fff; border-color: #2736501a; box-shadow: 0 3px 8px #2736500d; }
 #panel, #partner .sheet { box-shadow: 0 16px 56px #25355317; }
 @media (prefers-reduced-motion: no-preference) {
   #nav a::after, #copy .chapter .head::after { transition: transform .48s cubic-bezier(.2,.7,.2,1); }
-  #partnerBtn { transition: translate .3s ease-out, background .22s, box-shadow .22s; }
 }
 @media (max-width: 640px) {
   #ambient .glow { width: 85vw; height: 72vw; }
