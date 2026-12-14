@@ -51,6 +51,35 @@
       <a href="#map" data-i="1"><span class="num en it">02</span>候选人地图</a>
       <a href="#brands" data-i="2"><span class="num en it">03</span>合作品牌</a>
     </nav>
+    <!-- 平台入口只对内部开放：默认 hidden，/api/auth/me 有登录态才显示（entry.ts） -->
+    <div class="nav-right" id="navRight" hidden>
+      <div class="entry" id="entry">
+        <button type="button" class="entry-btn" id="entryBtn" aria-haspopup="true" aria-expanded="false" aria-controls="entryMenu">
+          <svg class="grid" viewBox="0 0 16 16" aria-hidden="true"><rect x="1.4" y="1.4" width="5.2" height="5.2" rx="1.2"/><rect x="9.4" y="1.4" width="5.2" height="5.2" rx="1.2"/><rect x="1.4" y="9.4" width="5.2" height="5.2" rx="1.2"/><rect x="9.4" y="9.4" width="5.2" height="5.2" rx="1.2"/></svg>
+          <span>平台入口</span>
+        </button>
+        <div class="entry-menu" id="entryMenu" role="menu" aria-label="平台入口" hidden>
+          <a class="entry-item" role="menuitem" href="https://talent.founduai.com/">
+            <svg class="ei-ico" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+            <span class="ei-c"><span class="ei-t">人才库工作台</span><span class="ei-d">简历入库、评分与候选人管道</span></span>
+          </a>
+          <a class="entry-item" role="menuitem" href="https://docs.founduai.com/">
+            <svg class="ei-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+            <span class="ei-c"><span class="ei-t">文档中心</span><span class="ei-d">字段口径、对外 API 与架构</span></span>
+          </a>
+          <a class="entry-item" role="menuitem" href="https://talent.founduai.com/developer">
+            <svg class="ei-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="m8 8-4 4 4 4"/><path d="m16 8 4 4-4 4"/><path d="m13 6-2 12"/></svg>
+            <span class="ei-c"><span class="ei-t">开发者控制台</span><span class="ei-d">API Key 签发与用量管理</span></span>
+          </a>
+          <a class="entry-item" role="menuitem" href="https://resume-tool.founduai.com/">
+            <svg class="ei-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h6l4 4v12a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z"/><path d="M14 3v4h4"/><path d="M9 13h6M9 17h4"/></svg>
+            <span class="ei-c"><span class="ei-t">简历工具</span><span class="ei-d">简历解析、格式转换与评审</span></span>
+          </a>
+          <div class="entry-foot"><span class="ef-note">邀请制 · 企业端</span><a href="https://talent.founduai.com/login" id="entryLogin">登录企业空间</a></div>
+        </div>
+      </div>
+      <a class="nav-login" id="navLogin" href="https://talent.founduai.com/">进入工作台</a>
+    </div>
   </header>
   <p id="renderStatus" role="status" hidden></p>
 

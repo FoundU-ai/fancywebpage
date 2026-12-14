@@ -24,3 +24,35 @@ async function enhance() {
 }
 
 void enhance();
+
+// 平台入口只对内部开放：同源登录态（/api/auth/me）成立才显示，C 端不呈现。
+void fetch('/api/auth/me', { credentials: 'include' })
+  .then((r) => (r.ok ? r.json() : null))
+  .then((me: { name?: string; email?: string } | null) => {
+    if (!me || !(me.name || me.email)) return;
+    const navRight = document.getElementById('navRight');
+    if (navRight) navRight.hidden = false;
+  })
+  .catch(() => {});
+
+// 平台入口下拉：点开/点外面关，Esc 关。
+const entryBtn = document.getElementById('entryBtn');
+const entryMenu = document.getElementById('entryMenu');
+const entryWrap = document.getElementById('entry');
+if (entryBtn && entryMenu) {
+  const setEntry = (open: boolean): void => {
+    entryMenu.hidden = !open;
+    entryBtn.setAttribute('aria-expanded', String(open));
+  };
+  entryBtn.addEventListener('click', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setEntry(entryMenu.hidden);
+  });
+  document.addEventListener('click', (e) => {
+    if (!entryMenu.hidden && !entryWrap?.contains(e.target as Node)) setEntry(false);
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !entryMenu.hidden) setEntry(false);
+  });
+}
