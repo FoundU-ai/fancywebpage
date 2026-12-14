@@ -30,9 +30,9 @@ export async function loadChina(url: string): Promise<FC> {
  * 建中国纸雕的全部步骤。每步之间 yield 一次——同步的 buildChina 一口气跑完（旧地图页照旧），
  * one 页用 buildChinaSoftly 逐块跑、块间把主线程还给正在播的动画：整段构建不再把页面冻住近一秒
  */
-function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
+function* chinaBuild(fc: FC): Generator<void, ChinaBuffers, void> {
   // 直接以 2D 投影后的顶点包围盒定标，不受 GeoJSON 环绕方向（顺/逆时针）影响
-  const raw = geoConicEqualArea().parallels([25, 47]).rotate([-105, 0]).scale(1).translate([0, 0]);
+  const raw = projection();
   let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
   const scan = (coords: unknown) => {
     if (!Array.isArray(coords) || coords.length === 0) return;
@@ -59,10 +59,7 @@ function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
   const cx = (minX + maxX) / 2;
   const cy = (minY + maxY) / 2;
 
-  const project = (lng: number, lat: number) => {
-    const p = raw([lng, lat])!;
-    return { x: (p[0] - cx) * scale, z: (p[1] - cy) * scale };
-  };
+  const project = makeProject(cx, cy, scale);
 
   const parts: THREE.BufferGeometry[] = [];
   const dashPts: number[] = [];
@@ -141,6 +138,43 @@ function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
   }
   merged.setAttribute('color', new THREE.BufferAttribute(colors, 3));
 
+  return {
+    cx, cy, scale, h,
+    position: merged.attributes.position.array,
+    normal: norm.array,
+    color: colors,
+    index: merged.index!.array,
+    edges: new THREE.EdgesGeometry(merged, 28).attributes.position.array,
+    dashes: new Float32Array(dashPts),
+  };
+}
+
+export interface ChinaBuffers {
+  cx: number; cy: number; scale: number; h: number;
+  position: THREE.TypedArray; normal: THREE.TypedArray; color: Float32Array;
+  index: THREE.TypedArray; edges: THREE.TypedArray; dashes: Float32Array;
+}
+
+const projection = () => geoConicEqualArea().parallels([25, 47]).rotate([-105, 0]).scale(1).translate([0, 0]);
+function makeProject(cx: number, cy: number, scale: number) {
+  const raw = projection();
+  return (lng: number, lat: number) => {
+    const p = raw([lng, lat])!;
+    return { x: (p[0] - cx) * scale, z: (p[1] - cy) * scale };
+  };
+}
+
+// Worker 只传递几何缓冲区，材质与 Canvas 纹理留在主线程。
+export function assembleChina(data: ChinaBuffers): ChinaMap {
+  const { cx, cy, scale, h } = data;
+  const project = makeProject(cx, cy, scale);
+  const merged = new THREE.BufferGeometry();
+  for (const key of ['position', 'normal', 'color'] as const) {
+    merged.setAttribute(key, new THREE.BufferAttribute(data[key], 3));
+  }
+  merged.setIndex(new THREE.BufferAttribute(data.index, 1));
+  const lines = (array: THREE.TypedArray) =>
+    new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(array, 3));
   const mat = new THREE.MeshStandardMaterial({
     vertexColors: true,
     roughness: 0.94,
@@ -150,11 +184,11 @@ function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
   const slab = new THREE.Mesh(merged, mat);
 
   const edgesMat = new THREE.LineBasicMaterial({ color: '#818998', transparent: true, opacity: 0.36 });
-  const edges = new THREE.LineSegments(new THREE.EdgesGeometry(merged, 28), edgesMat);
+  const edges = new THREE.LineSegments(lines(data.edges), edgesMat);
   edges.position.y = 0.008;
 
   const dashes = new THREE.LineSegments(
-    new THREE.BufferGeometry().setAttribute('position', new THREE.Float32BufferAttribute(dashPts, 3)),
+    lines(data.dashes),
     new THREE.LineBasicMaterial({ color: '#818998', transparent: true, opacity: 0.5 }),
   );
 
@@ -184,6 +218,10 @@ function* chinaBuild(fc: FC): Generator<void, ChinaMap, void> {
 
 /** 旧地图页同款：同步一口气建完（签名与产物分毫不变） */
 export function buildChina(fc: FC): ChinaMap {
+  return assembleChina(buildChinaBuffers(fc));
+}
+
+export function buildChinaBuffers(fc: FC): ChinaBuffers {
   const it = chinaBuild(fc);
   let r = it.next();
   while (!r.done) r = it.next();
@@ -204,7 +242,7 @@ export async function buildChinaSoftly(fc: FC, breathe: () => Promise<void>): Pr
       acc = 0;
     }
   }
-  return r.value;
+  return assembleChina(r.value);
 }
 
 function toShape(ring: number[][], project: (lng: number, lat: number) => { x: number; z: number }) {

@@ -108,6 +108,23 @@ export class UI {
 
   get panelOpen() { return this.panel.classList.contains('open'); }
 
+  // 触屏由画布统一接手势。优先命中标签本体，边缘扩到至少 44px 高。
+  touchLabel(x: number, y: number): number {
+    let index = -1, nearest = Infinity;
+    this.labels.forEach((el, i) => {
+      if (el.classList.contains('gone') || el.classList.contains('collided')) return;
+      const r = el.getBoundingClientRect();
+      const dx = Math.max(r.left - x, x - r.right, 0);
+      const dy = Math.max(r.top - y, y - r.bottom, 0);
+      const d = Math.hypot(dx, dy);
+      if (dx <= 5 && dy <= Math.max(0, 22 - r.height / 2) && d < nearest) {
+        index = i;
+        nearest = d;
+      }
+    });
+    return index;
+  }
+
   updateLabels(camera: THREE.PerspectiveCamera, views: CityView[], hover: number, focus: number, w: number, h: number) {
     const dist = camera.position.length();
     const s = THREE.MathUtils.clamp(1.18 - dist / 320, 0.82, 1.15);

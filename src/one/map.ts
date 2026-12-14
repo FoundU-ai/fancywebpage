@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { gsap } from 'gsap';
-import { loadChina, buildChinaSoftly, MAP_W, type ChinaMap } from '../geo';
+import { assembleChina, type ChinaBuffers, loadChina, buildChinaSoftly, MAP_W, type ChinaMap } from '../geo';
 import { buildCity, layoutCities, ENT_PALETTE, type CityView } from '../cities';
 import { CITIES } from '../data';
 import { Orbit } from '../controls';
@@ -57,6 +57,25 @@ const breathe = (): Promise<void> =>
     };
     ch.port2.postMessage(null);
   });
+
+async function prepareChina(url: string): Promise<ChinaMap> {
+  let worker: Worker | undefined;
+  try {
+    worker = new Worker(new URL('./china.worker.ts', import.meta.url), { type: 'module' });
+    const thread = worker;
+    const buffers = await new Promise<ChinaBuffers | null>((resolve) => {
+      thread.onmessage = e => resolve(e.data);
+      thread.onerror = thread.onmessageerror = () => resolve(null);
+      thread.postMessage(new URL(url, document.baseURI).href);
+    });
+    if (buffers) return assembleChina(buffers);
+  } catch {
+    // 禁用 Worker 的内嵌浏览器仍可分批构建。
+  } finally {
+    worker?.terminate();
+  }
+  return buildChinaSoftly(await loadChina(url), breathe);
+}
 
 export class MapAct {
   readonly scene = new THREE.Scene();
@@ -144,8 +163,7 @@ export class MapAct {
   /** 建地图：在故事播到一半时后台做，不打断滚动——整段构建逐块让出主线程（buildChinaSoftly + 每城一块），动画照常播 */
   async boot(): Promise<void> {
     // 数据用 BASE_URL 拼（部署在 GitHub Pages 项目站的 /fancywebpage/ 子路径下，写死 / 会 404；本地 dev 下 BASE_URL 就是 /）
-    const fc = await loadChina(`${import.meta.env.BASE_URL}data/china.json`);
-    this.map = await buildChinaSoftly(fc, breathe);
+    this.map = await prepareChina(`${import.meta.env.BASE_URL}data/china.json`);
     this.scene.add(this.map.group);
     // 周边的陆地只在球里出现：到了再淡进去
     void buildNeighbors(`${import.meta.env.BASE_URL}data/neighbors.json`, this.map).then((m) => { if (m) { this.neighbors = m; this.scene.add(m); } });
@@ -216,7 +234,7 @@ export class MapAct {
       return found.length ? this.views.findIndex((v) => v.hit === found[0].object) : -1;
     };
 
-    this.canvas.addEventListener('pointermove', (e) => { mouse.x = e.clientX; mouse.y = e.clientY; mouse.dirty = true; });
+    this.canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.dirty = true; });
     this.orbit.onInteract = () => { gsap.killTweensOf(this.orbit.goal); };
     this.orbit.onDrag = (d) => {
       this.canvas.classList.toggle('dragging', d);
@@ -234,7 +252,7 @@ export class MapAct {
       const hits = ray.intersectObjects(p.sprites, false);
       return hits.length ? (hits[0].object as THREE.Sprite).userData.pin as number : -1;
     };
-    this.orbit.onTap = (x, y) => {
+    this.orbit.onTap = (x, y, touch) => {
       // 简历钉只在聚焦城市里可点：点中钉 → 打开样本预览，不再走城市的拾取
       const pin = pickPin(x, y);
       if (pin >= 0) {
@@ -242,7 +260,22 @@ export class MapAct {
         const rs = RESUMES[v.data.name];
         if (rs) { this.viewer.open(v.data.name, rs, pin); return; }
       }
-      const i = this.pick(x, y);
+      if (touch || matchMedia('(pointer: coarse)').matches) {
+        const label = ui.touchLabel(x, y);
+        if (label >= 0) { this.focus(label); return; }
+      }
+      let i = this.pick(x, y);
+      if (touch && i < 0 && this.focusIdx < 0) {
+        // 细小楼群附近的触点归最近的城市，空白处仍留给地图。
+        const point = new THREE.Vector3();
+        let best = 22;
+        this.views.forEach((v, index) => {
+          point.copy(v.pos).project(this.camera);
+          if (Math.abs(point.z) > 1) return;
+          const d = Math.hypot((point.x + 1) * innerWidth / 2 - x, (1 - point.y) * innerHeight / 2 - y);
+          if (d < best) { best = d; i = index; }
+        });
+      }
       if (i >= 0) this.focus(i);
       else if (this.focusIdx >= 0 || ui.panelOpen) this.unfocus();
     };
@@ -327,6 +360,7 @@ export class MapAct {
     const theta = THREE.MathUtils.lerp(THREE.MathUtils.clamp(this.orbit.goal.theta, -0.6, 0.6), 0.2, 0.7);
     gsap.killTweensOf(this.orbit.goal);
     const tl = gsap.timeline();
+    if (mobile) tl.timeScale(1.6);
     // 窄屏抬高压平视角，让街区从抽屉上方露出来
     tl.to(this.orbit.goal, { tx: v.pos.x + (mobile ? 0 : 1.6), tz: v.pos.z, ty: mobile ? 1.2 : 3.6, duration: 1.7, ease: 'power3.inOut' }, 0);
     tl.to(this.orbit.goal, { radius: this.focusRadius(), duration: 2.1, ease: 'power2.inOut' }, 0.15);
@@ -433,9 +467,10 @@ export class MapAct {
       u.uGlobe.value = s; // 球里的光点收小：同一个点在球边被压扁，按原尺寸会糊成一团
       // 深入程度由相机距离决定（长出来快一点、收回去慢一点），聚焦中的城市才长，其它城市让位
       const dist = camPos.distanceTo(v.pos);
-      const dTarget = i === this.activeIdx ? this.diveCurve(dist) : 0;
+      // 镜头推进时提前分帧准备街区，未就绪前保留全景楼群。
+      if (i === this.activeIdx && !v.scene3d) v.prepareSceneStep();
+      const dTarget = i === this.activeIdx && v.scene3d ? this.diveCurve(dist) : 0;
       v.detail += (dTarget - v.detail) * k(dt, dTarget > v.detail ? 4.5 : 3.2);
-      if (v.detail > 0.004 && !v.scene3d) v.buildScene();
       // 简历样本钉：俯冲过半才建、才显（first build 借 scene3d 的地面躲水系），detail 收回时随之沉没
       let pin = this.pins.get(i);
       if (!pin && v.detail > 0.45 && RESUMES[v.data.name]) {
@@ -511,6 +546,7 @@ export class MapAct {
     // 人才流动弧线：全景里的语言，深入城市或只看企业时退场；
     // 悬停某座城时，连着它的弧亮起（含 3–4 人的小流），连着别处的弧让位——这样看流向不会乱
     const arcFade = this.arcIn.value * (1 - maxDetail) * (this.mode === 'ent' ? 0.45 : 1);
+    this.arcs.group.visible = arcFade > 0.005;
     this.arcs.mats.forEach((m, j) => {
       const [a, b] = this.arcs.ends[j];
       const touch = hoverIdx >= 0 && (hoverIdx === a || hoverIdx === b);

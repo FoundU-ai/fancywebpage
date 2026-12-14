@@ -845,3 +845,8 @@ body.no-webgl #copy section.brands .cta { opacity: 1 !important; }
   #ambient .g1 { left: -34vw; top: -22vw; }
   #ambient .g2 { right: -22vw; bottom: -19vw; }
 }
+
+/* 标签上的双指手势也交给画布，由 touchLabel 识别轻点。 */
+@media (pointer: coarse) {
+  body.map-live #labels .lbl { pointer-events: none; }
+}

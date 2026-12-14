@@ -253,6 +253,7 @@ export class Scroll {
   /** 停在地图上：滚轮与触摸不归滚动（往上/停稳往下例外，见 onWheel/onTouchMove） */
   private atEnd: () => boolean;
   /** 地图上那一指的起点 y、以及是否已经触发「拖去品牌墙」 */
+  private mapPinching = false;
   private mapTouchY = 0;
   private mapLeft = false;
   /** 已经在地图上时，这一下滚轮要不要离开地图回到故事（往上滚就回；聚焦中则先退回全景） */
@@ -475,7 +476,9 @@ export class Scroll {
     // 起手在可滚的面板里：整段手势归面板，站点不接管（touchend 不吸附不翻页）
     this.touchOnPanel = !!this.panelScrollable(e);
     if (this.touchOnPanel) return;
+    if (this.atEnd() && e.touches.length > 1) this.mapPinching = true;
     if (e.touches.length !== 1) return;
+    this.mapPinching = false;
     if (this.atEnd()) {
       // 停在地图上：手势先交给地图（缩放、旋转）；往下拖够远再翻去品牌墙——起点记在这里，onTouchMove 里认
       this.mapTouchY = e.touches[0].clientY;
@@ -510,7 +513,7 @@ export class Scroll {
 
   // 触摸 1:1 跟手（夹在前后两页之间）
   private onTouchMove = (e: TouchEvent): void => {
-    if (this.touchOnSheet || this.touchOnPanel) return;
+    if (this.mapPinching || this.touchOnSheet || this.touchOnPanel) return;
     if (e.touches.length !== 1 || this.touchOnGlobe) return;
     if (this.touchGated) {
       // 被吃掉的那一指：拦下原生滚动，别让它和进行中的补间打架
@@ -539,7 +542,11 @@ export class Scroll {
   };
 
   // 松手：拖过一成屏、或者划得够快，就翻到那一页；否则回到出发的那一页
-  private onTouchEnd = (): void => {
+  private onTouchEnd = (e: TouchEvent): void => {
+    if (this.mapPinching) {
+      if (!e.touches.length) this.mapPinching = false;
+      return;
+    }
     if (this.touchOnSheet) { this.touchOnSheet = false; return; }
     if (this.touchOnPanel) { this.touchOnPanel = false; return; }
     if (this.touchOnGlobe) {

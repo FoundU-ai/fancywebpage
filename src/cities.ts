@@ -57,7 +57,7 @@ export interface CityView {
   dim: number;                // 1 正常 / 0.3 淡出
   detail: number;             // 0..1 深入城市的程度（平滑后）
   scene3d: CityScene | null;
-  buildScene: () => void;
+  prepareSceneStep: () => void;
 }
 
 // 可复现的随机数，保证每次刷新剪影一致
@@ -326,7 +326,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     R = Math.min(R, slab.w * 0.38, slab.h * 0.38);
   }
   let scene3d: CityScene | null = null;
-  const buildScene = () => {
+  function* prepareScene() {
     if (scene3d) return;
     const rnd = rng(3000 + index * 7919);
     const spots = city.landmarks.map((_, i) => LANDMARK_SPOTS[i % LANDMARK_SPOTS.length]);
@@ -356,6 +356,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
 
     const ground = buildGround(R, city.water, rnd, exclude);
     root.add(ground.mesh, ground.streams);
+    yield;
 
     // 街廓楼群：内城一圈是较高的楼，越往外越矮，像真实的城市剖面。
     // 不再是一片蓝：高楼多是玻璃与灰色，矮楼多是米色、砖色；每栋都贴窗格，高的带退台，屋顶有电梯机房与天线
@@ -421,6 +422,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     }
     const ring2Geo = boxes.length ? mergeGeometries(boxes, false)! : new THREE.BoxGeometry(0.01, 0.01, 0.01);
     boxes.forEach((b) => b.dispose());
+    yield;
     const ring2Mat = new THREE.MeshStandardMaterial({
       vertexColors: true, map: winMap, emissiveMap: winEm, emissive: new THREE.Color('#ffd9a3'), emissiveIntensity: 0.25,
       roughness: 0.76, metalness: 0, flatShading: true, transparent: true, opacity: 0,
@@ -434,6 +436,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     ring2.add(ring2Mesh);
     ring2.visible = false;
     root.add(ring2);
+    yield;
 
     // 地标
     const lm = buildLandmarks(city.landmarks, bridge);
@@ -446,6 +449,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     }
     lm.visible = false;
     root.add(lm);
+    yield;
     const lmMats: THREE.MeshStandardMaterial[] = [];
     const lmEdgeMats: THREE.LineBasicMaterial[] = [];
     lm.children.forEach((m) => {
@@ -558,7 +562,8 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     flArr.needsUpdate = true;
 
     scene3d = { ground, ring2, ring2Mat, ring2EdgeMat, lm, lmMats, lmEdgeMats, trees, treeMat, cars, carMat, updateCars };
-  };
+  }
+  let pendingScene: Generator | undefined;
 
   return {
     data: city,
@@ -578,6 +583,9 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     dim: 1,
     detail: 0,
     get scene3d() { return scene3d; },
-    buildScene,
+    prepareSceneStep() {
+      pendingScene ??= prepareScene();
+      if (pendingScene.next().done) pendingScene = undefined;
+    },
   };
 }
