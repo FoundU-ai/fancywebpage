@@ -158,10 +158,12 @@
   inset: 0;
   z-index: 71; /* 高于仍保持打开的城市面板（70），手机上才能点到表单下半部 */
   display: grid;
+  grid-template-rows: minmax(0, 1fr);
   place-items: center;
   perspective: 1400px;
 }
 #partner[hidden] { display: none; }
+body.partner-open #ambient .glow { animation-play-state: paused; }
 /* 卡内所有用 hidden 控制显隐的元素（表单、致谢页、补充输入）：自己的 display 规则会
    压掉 UA 的 [hidden] 样式（pdone 的 flex、pfill 的 block 都踩过），这里统一兜底 */
 #partner [hidden] { display: none !important; }
@@ -180,6 +182,7 @@
   flex-direction: column;
   /* 高度给足：问卷一屏放得下，卡内尽量不滚动（此前高度塌缩成 150px 的窄条，就是这里没定高） */
   height: min(88vh, 860px);
+  max-height: 100%;
   width: min(680px, 94vw);
   background: var(--paper);
   border: 1px solid var(--line);
@@ -358,6 +361,23 @@
   visibility: hidden;
   white-space: nowrap;
 }
+#mapStatus {
+  position: fixed;
+  z-index: 10;
+  bottom: calc(30px + env(safe-area-inset-bottom));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: 92vw;
+  padding: 8px 14px;
+  border-radius: 16px;
+  background: var(--paper);
+  text-align: center;
+  font-size: 14px;
+  color: var(--ink-2);
+  pointer-events: none;
+}
+#mapStatus.loading { top: 50%; bottom: auto; }
 
 /* ---------- 这一页自己的排布与状态类 ---------- */
 #track { position: relative; pointer-events: none; }
@@ -559,6 +579,10 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
   #copy .body { font-size: 16px; }
   #copy .kicker { font-size: 13px; }
 }
+@media (max-width: 720px), (pointer: coarse) {
+  /* 避免输入时浏览器自动放大页面。 */
+  #partner .pq input[type='text'], #partner .pq textarea { font-size: 16px; }
+}
 @media (max-width: 720px) {
   #top { gap: 12px; }
   #card { --ball-shadow: 0 12px 30px rgba(31, 27, 22, calc(.16 * var(--shadow, 0))), 0 0 0 1px rgba(255, 255, 255, calc(.7 * var(--shadow, 0))); }
@@ -576,7 +600,12 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
 }
 
 /* 没有 WebGL：文案层摊开成静态页 */
-body.no-webgl { overflow: auto; height: auto; }
+body.no-webgl { display: flex; flex-direction: column; overflow: auto; height: auto; padding-bottom: 60px; }
+body.no-webgl.partner-open { overflow: hidden; }
+body.no-webgl #overlay { position: static; }
+body.no-webgl #top { position: relative; order: -1; }
+body.no-webgl #top::before { display: none; }
+body.no-webgl #nav a[href="#map"], body.no-webgl #nav .num { display: none; }
 body.no-webgl #stage, body.no-webgl #ambient,
 body.no-webgl #hint, body.no-webgl #hint2, body.no-webgl #hint3, body.no-webgl #card, body.no-webgl #globeHit,
 body.no-webgl #bottom, body.no-webgl #panel, body.no-webgl #dive, body.no-webgl #veil { display: none; }
@@ -589,7 +618,7 @@ body.no-webgl #copy section {
   transform: none;
   width: auto;
   max-width: 720px;
-  margin: 18vh auto 0;
+  margin: 24px auto 0;
   padding: 0 24px;
   text-align: left;
   font-size: clamp(22px, 4vw, 40px);
@@ -789,10 +818,10 @@ body.no-webgl #copy section {
 }
 body.no-webgl #copy section.brands { text-align: center; }
 body.no-webgl #copy section { margin-top: 40px; }
-body.no-webgl #copy .chapter { opacity: 1; visibility: visible; }
+body.no-webgl #copy .chapter { opacity: 1; visibility: visible; transition: none; }
 body.no-webgl #copy .chapter .ch { opacity: 1 !important; transition: none; }
 body.no-webgl #copy .chapter .kicker { font-size: 22px; }
-body.no-webgl #copy section.brands .headline { font-size: 44px; }
+body.no-webgl #copy section.brands .headline { font-size: clamp(22px, 7vw, 44px); }
 body.no-webgl #copy section.brands .ch { opacity: 1 !important; transition: none; }
 body.no-webgl #copy section.brands .caps { opacity: 1 !important; }
 body.no-webgl #copy section.brands .hook,

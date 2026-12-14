@@ -20,8 +20,8 @@ export interface ChinaMap {
   shadowMat: THREE.MeshBasicMaterial; // 纸板底下的柔和投影（小纸球里淡掉：球面上没有「纸面」可落影）
 }
 
-export async function loadChina(url: string): Promise<FC> {
-  const res = await fetch(url);
+export async function loadChina(url: string, signal?: AbortSignal): Promise<FC> {
+  const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`GeoJSON 加载失败 ${res.status}`);
   return (await res.json()) as FC;
 }

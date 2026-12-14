@@ -258,8 +258,8 @@ export class Scroll {
   private mapLeft = false;
   /** 已经在地图上时，这一下滚轮要不要离开地图回到故事（往上滚就回；聚焦中则先退回全景） */
   private leaveMap: (dy: number) => boolean;
-  /** 地图还没建好之前不许走进展开段 */
-  private limit: () => number;
+  private mapReady: () => boolean;
+  private layoutStops = stops();
   /** 弹层闸（简历样本 / 留资卡）：开着时滚轮与触摸先归卡内的可滚内容（sel 是那个 overflow:auto 的内容块），
    *  读到头再往下滚只吃掉（不关卡、不翻页）；到顶往上滚（或卡不超高、手势落在遮罩上）攒够一步才关卡回地图
    *  ——close 由 main.ts 接（简历顺带退回全景） */
@@ -289,11 +289,11 @@ export class Scroll {
     return el && el.classList.contains('open') && el.scrollHeight > el.clientHeight + 1 ? el : null;
   }
 
-  constructor(reduced: boolean, deps: { atEnd: () => boolean; leaveMap: (dy: number) => boolean; limit: () => number }) {
+  constructor(reduced: boolean, deps: { atEnd: () => boolean; leaveMap: (dy: number) => boolean; mapReady: () => boolean }) {
     this.reduced = reduced;
     this.atEnd = deps.atEnd;
     this.leaveMap = deps.leaveMap;
-    this.limit = deps.limit;
+    this.mapReady = deps.mapReady;
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
 
     const param = parseT(new URLSearchParams(location.search).get('t'));
@@ -314,10 +314,13 @@ export class Scroll {
     addEventListener('touchcancel', this.onTouchEnd, { passive: true });
   }
 
-  /** 窗口尺寸变了：位置按比例留在原地 */
+  /** 停靠点按新视口重新取整。用整页比例换算可能偏 1px，把正在聚焦的城市误判为已离开地图。 */
   reflow(): void {
+    const index = this.layoutStops.findIndex(p => Math.abs(p - this.cur) < 1);
+    this.layoutStops = stops();
     this.anim = null;
-    this.cur = this.target = this.t * totalSpan();
+    this.cur = this.target = index >= 0 ? this.layoutStops[index] : this.t * totalSpan();
+    this.t = this.cur / totalSpan();
     scrollTo(0, this.cur);
   }
 
@@ -460,10 +463,6 @@ export class Scroll {
     this.step(d > 0 ? 1 : -1);
   };
 
-  private max(): number {
-    return Math.min(totalSpan(), this.limit());
-  }
-
   private onTouchStart = (e: TouchEvent): void => {
     // 弹层（简历样本 / 留资卡）开着：起手在卡内可滚内容里 → 整段手势归原生滚动（站点不接管）；
     // 起手在遮罩/卡头 → 这一指吃掉（点按关卡的 click 照常走，拖动不下传）
@@ -537,7 +536,9 @@ export class Scroll {
     if (dt > 0) this.touchV = (this.touchLastY - y) / dt;
     this.touchLastY = y;
     this.touchLastT = now;
-    this.cur = this.target = Math.min(Math.max(this.touchScroll + (this.touchStartY - y), this.touchLo, 0), this.touchHi, this.max());
+    // 没有地图时，品牌墙往回划不能露出空白的地图帧。松手时按手势距离直接回组织页。
+    if (!this.mapReady() && this.touchScroll >= segStart.morph()) return;
+    this.cur = this.target = Math.min(Math.max(this.touchScroll + (this.touchStartY - y), this.touchLo, 0), this.touchHi);
     scrollTo(0, this.cur);
   };
 
@@ -564,9 +565,11 @@ export class Scroll {
       return;
     }
     const list = stops();
-    const moved = this.cur - this.touchScroll;
+    const skipMap = !this.mapReady() && this.touchScroll >= segStart.morph();
+    const moved = skipMap ? this.touchStartY - this.touchLastY : this.cur - this.touchScroll;
     const forward = moved > 0.12 * innerHeight || this.touchV > 600;
     const back = moved < -0.12 * innerHeight || this.touchV < -600;
+    if (skipMap && !forward && !back) return;
     const k = pageAt(list, this.touchScroll);
     const atPage = Math.abs(list[k] - this.touchScroll) <= 2;
     let dest: number;
@@ -613,7 +616,13 @@ export class Scroll {
 
   private animateTo(pos: number, minDur = 0.7): void {
     this.release(); // ?at= 钉住时用户一动手就放开（release 只在 pinned 时生效）：地图上滚去品牌墙、键盘跳页都走这里
-    const dest = Math.min(Math.max(pos, 0), this.max());
+    let dest = Math.min(Math.max(pos, 0), totalSpan());
+    // 地球与地图都依赖地图资源。未就绪时直接跨过这两页，避免键盘、触摸或滚轮进入空场景。
+    if (!this.mapReady() && Math.max(dest, this.cur) >= segStart.morph()) {
+      if (dest >= segStart.morph()) dest = dest < this.cur ? stops()[5] : totalSpan();
+      this.seek(dest / totalSpan());
+      return;
+    }
     const dist = Math.abs(dest - this.cur);
     if (dist < 1 || this.reduced) {
       this.anim = null;
@@ -687,7 +696,7 @@ export class Scroll {
 
   update(_dt: number): void {
     if (this.pinned) {
-      this.pos = this.t * totalSpan();
+      this.pos = this.cur;
       // 钉住 = 停稳：地图上「停稳了往下滚才翻去品牌墙」的判定（restAt）照常成立，不然 ?at=map 一格也翻不动
       if (this.restAt === 0) this.restAt = performance.now();
       return;
@@ -718,7 +727,9 @@ export class Scroll {
       this.restAt = 0;
     }
     scrollTo(0, this.cur);
-    this.pos = scrollY;
+    // 浏览器可能按设备像素取整（例如 125% 缩放），在地图停靠点保留精确边界。
+    const mapStop = segStart.ring();
+    this.pos = Math.abs(this.cur - mapStop) < 0.001 && Math.abs(scrollY - mapStop) < 1 ? mapStop : scrollY;
     this.t = clamp01(this.pos / totalSpan());
   }
 }

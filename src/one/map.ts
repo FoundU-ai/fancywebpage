@@ -58,12 +58,20 @@ const breathe = (): Promise<void> =>
     ch.port2.postMessage(null);
   });
 
-async function prepareChina(url: string): Promise<ChinaMap> {
+// 兼容尚未实现 AbortSignal.throwIfAborted 的 WebView。
+function checkMapLoad(signal: AbortSignal) {
+  if (signal.aborted) throw new DOMException('地图加载已取消', 'AbortError');
+}
+
+async function prepareChina(url: string, signal: AbortSignal): Promise<ChinaMap> {
   let worker: Worker | undefined;
+  let cancel: (() => void) | undefined;
   try {
     worker = new Worker(new URL('./china.worker.ts', import.meta.url), { type: 'module' });
     const thread = worker;
     const buffers = await new Promise<ChinaBuffers | null>((resolve) => {
+      cancel = () => resolve(null);
+      signal.addEventListener('abort', cancel, { once: true });
       thread.onmessage = e => resolve(e.data);
       thread.onerror = thread.onmessageerror = () => resolve(null);
       thread.postMessage(new URL(url, document.baseURI).href);
@@ -72,9 +80,14 @@ async function prepareChina(url: string): Promise<ChinaMap> {
   } catch {
     // 禁用 Worker 的内嵌浏览器仍可分批构建。
   } finally {
+    if (cancel) signal.removeEventListener('abort', cancel);
     worker?.terminate();
   }
-  return buildChinaSoftly(await loadChina(url), breathe);
+  checkMapLoad(signal);
+  return buildChinaSoftly(await loadChina(url, signal), async () => {
+    await breathe();
+    checkMapLoad(signal);
+  });
 }
 
 export class MapAct {
@@ -161,9 +174,9 @@ export class MapAct {
   };
 
   /** 建地图：在故事播到一半时后台做，不打断滚动——整段构建逐块让出主线程（buildChinaSoftly + 每城一块），动画照常播 */
-  async boot(): Promise<void> {
+  async boot(signal: AbortSignal): Promise<void> {
     // 数据用 BASE_URL 拼（部署在 GitHub Pages 项目站的 /fancywebpage/ 子路径下，写死 / 会 404；本地 dev 下 BASE_URL 就是 /）
-    this.map = await prepareChina(`${import.meta.env.BASE_URL}data/china.json`);
+    this.map = await prepareChina(`${import.meta.env.BASE_URL}data/china.json`, signal);
     this.scene.add(this.map.group);
     // 周边的陆地只在球里出现：到了再淡进去
     void buildNeighbors(`${import.meta.env.BASE_URL}data/neighbors.json`, this.map).then((m) => { if (m) { this.neighbors = m; this.scene.add(m); } });
@@ -173,6 +186,7 @@ export class MapAct {
     for (let i = 0; i < CITIES.length; i++) {
       this.views.push(buildCity(CITIES[i], i, spots[i]));
       await breathe();
+      checkMapLoad(signal);
     }
     this.views.forEach((v) => this.scene.add(v.root));
     this.views.forEach((v) => (v.ptsMat.uniforms.uPR.value = this.renderer.getPixelRatio()));
@@ -207,15 +221,26 @@ export class MapAct {
   }
 
   /** 预热：编译着色器、按盒子的尺寸把球面用的离屏纹理建好——展开途中不卡在第一次用到的时刻 */
-  async warmup(rect: Rect): Promise<void> {
-    this.applyViewport(rect);
+  async warmup(rect: Rect, canDraw: () => boolean): Promise<void> {
+    // 即使已跳到品牌墙或打开表单，也先算好以后需要的尺寸。reserve 不分配纹理。
+    this.restRect = rect;
+    this.globe.reserve(rect);
+    if (!canDraw()) return;
+    // 编译期间其它章节还在共用渲染器，不能跨 await 持有球面的裁剪区域。
+    this.camera.aspect = rect.width / rect.height;
+    this.camera.updateProjectionMatrix();
     this.orbit.apply(this.camera);
     try { await this.renderer.compileAsync(this.scene, this.camera); } catch { /* 不支持并行编译的老浏览器：首次渲染时再编 */ }
-    this.restRect = rect;
-    this.globe.reserve(rect); // 离屏纹理一次分到最大：展开途中不再重新分配
     await breathe(); // RT 分配（几十 MB）与离屏首渲染（含阴影一遍）在 prepare 里，是一块几十毫秒的同步活——与编译之间也喘口气
-    this.globe.prepare(this.scene, this.camera, rect, () => this.applyViewport(null));
-    this.applyViewport(null);
+    if (!canDraw()) return;
+    const auto = this.renderer.autoClear;
+    try {
+      this.globe.prepare(this.scene, this.camera, rect, () => {});
+    } finally {
+      this.renderer.setRenderTarget(null);
+      this.renderer.autoClear = auto;
+      this.applyViewport(null);
+    }
   }
 
   // ---------- 交互 ----------

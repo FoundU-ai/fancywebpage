@@ -1,5 +1,5 @@
 // 一页的验收：真实滚轮一页一页从开场翻到地图、再翻回来，沿途断言状态与规则（不靠 ?at= 钉住）
-// BASE=http://localhost:5178 node one/tests/accept.mjs [--portrait] [--shots]
+// BASE=http://localhost:5178 node one/tests/accept.mjs [--portrait] [--shots] [--touch-map | --fallback]
 // 需要 5178 上的预览服务（见 one/vite.config.ts 的注释）。--shots = 在几个节点顺手截图到 OUT（默认 docs/一页截图）
 import { spawn } from 'node:child_process';
 import { mkdirSync, writeFileSync } from 'node:fs';
@@ -142,6 +142,48 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 await send('Page.enable');
 await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: touchMap ? 3 : 1, mobile: portrait });
+if (process.argv.includes('--fallback')) {
+  try {
+    // 在新页面启动前模拟两种故障。只检查必填校验，不发送客户资料。
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `
+      if (location.search.includes('noGL')) {
+        const get = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
+          return kind === 'webgl2' ? null : get.call(this, kind, ...args);
+        };
+      } else {
+        window.Worker = class {
+          postMessage() {}
+          terminate() { window.workerStopped = true; }
+        };
+      }
+    ` });
+    await send('Page.navigate', { url: `${BASE}/?noGL` });
+    check('无 WebGL 时静态页可用', await waitFor('document.body?.classList.contains("no-webgl") && !document.getElementById("opening")'));
+    await evalJS('document.getElementById("partnerBtn").click()');
+    check('静态页能打开表单', await waitFor('document.querySelector("#partner.on")'));
+    await evalJS('document.getElementById("partnerSubmit").click()');
+    check('静态页执行表单校验', await evalJS('!document.getElementById("partnerErr").hidden'));
+
+    await send('Page.navigate', { url: `${BASE}/?debug&at=map` });
+    check('Worker 无响应时显示加载提示', await waitFor('!!window.__dbg && !document.getElementById("mapStatus").hidden'));
+    await evalJS('document.querySelector(\'#nav [href="#brands"]\').click()');
+    check('无需等待地图就能进入品牌墙', await waitFor('!window.workerStopped && !__dbg.mapReady && __dbg.pos === __dbg.totalSpan() && __dbg.layers.logoProgress.appear > 0.99', 10000));
+    await evalJS('document.getElementById("partnerBtn").click()');
+    check('地图超时后终止 Worker，保留正在填写的表单', await waitFor('window.workerStopped && !!document.querySelector("#partner.on") && __dbg.map.draws === 0'));
+    await key('Escape', 27);
+    await waitFor('document.getElementById("partner").hidden');
+    await key('PageUp', 33);
+    check('品牌墙往回翻跳过不可用的地图', await waitFor('__dbg.pos === __dbg.stops()[5]'));
+    await wheel(120);
+    check('组织页往下滚可直达品牌墙', await waitFor('__dbg.pos === __dbg.totalSpan()'));
+    check('无页面错误', !errors.length, errors.join(' | '));
+  } finally {
+    ws.close();
+    chrome.kill();
+  }
+  process.exit(failed ? 1 : 0);
+}
 if (touchMap) {
   try {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
@@ -170,6 +212,22 @@ if (touchMap) {
     await touch('touchEnd');
     await sleep(900);
     check('双指继续放大并留在地图页', await evalJS(`__dbg.live && __dbg.map.orbit.goal.radius < ${radius * 0.8}`));
+    await evalJS("document.getElementById('panelPartner').click()");
+    check('城市留资卡预填北京', await waitFor(`document.querySelector('#partner.on input[name=city]')?.value === '北京'`));
+    const frozen = await evalJS(`(() => {
+      document.querySelector('#partner input[name=company]').focus();
+      window.__resizeCount = 0;
+      const resize = __dbg.layers.resize.bind(__dbg.layers);
+      __dbg.layers.resize = () => { window.__resizeCount++; resize(); };
+      return __dbg.renderer.info.render.frame;
+    })()`);
+    for (const height of [620, 512, H]) {
+      await send('Emulation.setDeviceMetricsOverride', { width: W, height, deviceScaleFactor: 3, mobile: true });
+      await sleep(200);
+    }
+    check('模拟键盘开合期间不绘制、不重建画布', await evalJS(`__dbg.renderer.info.render.frame === ${frozen} && __resizeCount === 0`));
+    await key('Escape', 27);
+    check('收起表单后恢复绘制，仍聚焦北京', await waitFor(`__dbg.renderer.info.render.frame > ${frozen} && __dbg.map.focusIndex === 0 && __dbg.live && __resizeCount === 0`));
     check('无页面错误', !errors.length, errors.join(' | '));
   } finally {
     ws.close();
@@ -384,8 +442,6 @@ for (; notches < 500; ) {
 check('冲到底的最后几格被页面吃掉（第一格翻去品牌墙、其余是同一串的尾巴）', eaten.length === 4 && eaten.every(Boolean), `defaultPrevented=${JSON.stringify(eaten)}`);
 const endPos = await settle(); // 停在底、已停稳
 await sleep(1200); // 品牌大字块与导航高亮是 CSS 过渡（0.5s），软渲染下要等一帧才起步
-// 地图相机自己在 ring 段被 poseBetween 钉回球正面取景：补间一落地它还在收尾，等它收完（软渲染帧少，给它 8s）
-const camSettled = await waitFor('(() => { const d = window.__dbg; return Math.abs(d.map.orbit.cur.radius - d.map.orbit.goal.radius) < 1; })()', 8000);
 s = await S();
 const frames = await evalJS('window.__s.splice(0)');
 check('滚到了底（品牌墙）', endPos >= span - 1, `pos=${endPos}/${span}`);
@@ -397,6 +453,9 @@ check('品牌墙上没有「往下滚」提示', await waitFor('parseFloat(getCo
 check('环散开上墙（uWall=1）、logo 全部升起', await waitFor('window.__dbg.layers.logoProgress.wall > 0.99 && window.__dbg.layers.logoProgress.appear > 0.99', 60000), JSON.stringify(await evalJS('window.__dbg.layers.logoProgress')));
 check('品牌大字块在场（小字+两行大字，不接事件）', parseFloat(await evalJS("getComputedStyle(document.querySelector('#copy section.brands')).opacity")) > 0.9, `opacity=${await evalJS("getComputedStyle(document.querySelector('#copy section.brands')).opacity")}`);
 check('墙上没有地球（球已淡出）', (await evalJS('window.__dbg.map.globe.alpha')) === 0, `alpha=${await evalJS('window.__dbg.map.globe.alpha')}`);
+const wallDraws = await evalJS('__dbg.map.draws');
+await evalJS('new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))');
+check('品牌墙上地图绘制计数不再增加', await evalJS(`__dbg.map.draws === ${wallDraws}`));
 check('画幅不再裁、投影层收起', s.clip === 'none' && s.card === 'none', `clip=${s.clip} card=${s.card}`);
 // 每帧采样：位置只往前、live 只翻一次、画幅只在铺满时才不裁
 let mono = true, flips = 0, earlyOpen = false, maxDPos = 0;
@@ -819,7 +878,9 @@ await send('Page.navigate', { url: `${BASE}/?debug&at=brands` });
 check('弹层闸·品牌墙就位（?at=brands）', await waitFor('!!(window.__dbg && window.__dbg.mapReady && Math.abs(window.__dbg.pos - window.__dbg.totalSpan()) < 2)', 90000));
 await evalJS("document.getElementById('partnerBtn').click()");
 check('弹层闸·留资卡翻开', await waitFor('document.querySelector("#partner.on") !== null', 8000));
+const formFrame = await evalJS('__dbg.renderer.info.render.frame');
 await sleep(400);
+check('留资卡打开时背景暂停', await evalJS(`__dbg.renderer.info.render.frame === ${formFrame}`));
 const cardEat = await synthWheel(120);
 await sleep(200);
 check('弹层闸·留资卡下滑只吃掉：卡不关', cardEat.every(Boolean) && (await evalJS('document.querySelector("#partner.on") !== null')), `eaten=${JSON.stringify(cardEat)}`);
@@ -827,6 +888,7 @@ const cardUp = await synthWheel(-120); // 往上滑攒够一步：关卡
 const cardTail = await synthWheel(-120); // 同一串紧跟的格子（关卡后的惯性尾巴）
 await sleep(800);
 const cardPos = await evalJS('window.__dbg.pos');
+check('留资卡关闭后恢复绘制', await waitFor(`__dbg.renderer.info.render.frame > ${formFrame}`));
 check('弹层闸·留资卡往上滑就关、留在品牌墙', cardUp.every(Boolean) && cardTail.every(Boolean) && (await evalJS('document.querySelector("#partner.on") === null')) && Math.abs(cardPos - span) < 2, `eaten=${JSON.stringify(cardUp)} pos=${cardPos}/${span}`);
 
 // ---------- 9c 城市面板的滚轮闸：滚轮落在面板里归面板（此前一滑就翻去品牌墙、内容根本滚不了） ----------
