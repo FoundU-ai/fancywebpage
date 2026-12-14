@@ -212,7 +212,10 @@ body.folded .brand { opacity: 0; pointer-events: none; }
 #panel {
   position: fixed; right: 24px; top: 50%; z-index: 70;
   width: 320px; padding: 30px 28px 28px;
-  max-height: calc(100dvh - 48px); overflow-y: auto;
+  /* 旧内核忽略 dvh 时仍要限制卡片高度，保留内部滚动。 */
+  max-height: calc(100vh - 48px);
+  max-height: calc(100dvh - 48px);
+  overflow-y: auto;
   scrollbar-width: thin; scrollbar-color: rgba(31, 27, 22, .16) transparent;
   overscroll-behavior: contain;
   border-radius: 40px;
@@ -318,7 +321,14 @@ body.folded .brand { opacity: 0; pointer-events: none; }
   .controls { grid-column: 1 / -1; justify-content: space-between; }
   :root { --ball-shadow: 0 12px 30px rgba(31, 27, 22, calc(.16 * var(--shadow, 0))), 0 0 0 1px rgba(255, 255, 255, calc(.7 * var(--shadow, 0))); }
   .pill button { padding: 8px 10px; font-size: 12px; }
-  #panel { right: 12px; left: 12px; width: auto; top: auto; bottom: calc(76px + env(safe-area-inset-bottom)); transform: translate(0, 130%); border-radius: 32px; padding: 26px 22px 24px; max-height: 58dvh; }
+  #panel {
+    right: 12px; left: 12px; width: auto; top: auto;
+    bottom: 76px;
+    bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    max-height: 58vh;
+    max-height: 58dvh;
+    transform: translate(0, 130%); border-radius: 32px; padding: 26px 22px 24px;
+  }
   #panel .close { top: 20px; right: 20px; }
   #panel.open { transform: translate(0, 0); }
   .hint { display: none; }

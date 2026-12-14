@@ -868,8 +868,8 @@ function start() {
     // 地球页的提示只在不自动俯冲时出现（这一趟会自己出发，提示「往下滚」就成了噪音；拖过地球、
     // 降级模式这些手动路径照旧显示）
     const hint2 = Number(mapReady) * smoothstep(0.985, 1, tl) * (1 - smoothstep(0, 0.06, m)) * (AUTO_PLAY && !diveFired ? 0 : 1);
-    // 地图页的「往下滚」：摊开停稳后往下一格就是翻去品牌墙（与整站的滚轮语言同一套），跟 live 走、阻尼进出
-    hint3V = dampTo(hint3V, isLive ? 1 : 0, dt, 4.5);
+    // 阅读城市详情时，上滑只滚动面板，收起面板后再提示翻去品牌墙。
+    hint3V = dampTo(hint3V, isLive && !map.ui?.panelOpen ? 1 : 0, dt, 4.5);
     const hintKey = `${hint.toFixed(2)}|${hint2.toFixed(2)}|${hint3V.toFixed(2)}`;
     if (hintKey !== shownHint) {
       shownHint = hintKey;

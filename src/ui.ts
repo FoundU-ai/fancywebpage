@@ -97,6 +97,7 @@ export class UI {
     compEl.hidden = st.companies.length === 0;
 
     p.querySelector('.note')!.textContent = city.note;
+    p.scrollTop = 0;
     p.classList.add('open');
     p.setAttribute('aria-hidden', 'false');
   }

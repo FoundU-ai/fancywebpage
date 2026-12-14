@@ -282,13 +282,6 @@ export class Scroll {
     return dir > 0 ? el.scrollTop + el.clientHeight < el.scrollHeight - 1 : el.scrollTop > 1;
   }
 
-  /** 手势落在打开着且内容超高的城市面板里：让给面板原生滚动（面板 overflow-y:auto，但
-   *  这套翻页滚动在捕获阶段 preventDefault，不在这里放行的话面板永远滚不动、底部钩子够不着） */
-  private panelScrollable(e: Event): HTMLElement | null {
-    const el = (e.target as HTMLElement | null)?.closest?.('#panel') as HTMLElement | null;
-    return el && el.classList.contains('open') && el.scrollHeight > el.clientHeight + 1 ? el : null;
-  }
-
   constructor(reduced: boolean, deps: { atEnd: () => boolean; leaveMap: (dy: number) => boolean; mapReady: () => boolean }) {
     this.reduced = reduced;
     this.atEnd = deps.atEnd;
@@ -472,8 +465,8 @@ export class Scroll {
       if (!this.touchOnSheet) this.touchGated = true;
       return;
     }
-    // 起手在可滚的面板里：整段手势归面板，站点不接管（touchend 不吸附不翻页）
-    this.touchOnPanel = !!this.panelScrollable(e);
+    // 面板内起手就交给原生滚动，内容短或已滚到底也不触发整页翻页。
+    this.touchOnPanel = !!(e.target as Element | null)?.closest?.('#panel.open');
     if (this.touchOnPanel) return;
     if (this.atEnd() && e.touches.length > 1) this.mapPinching = true;
     if (e.touches.length !== 1) return;

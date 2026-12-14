@@ -262,6 +262,42 @@ if (touchMap) {
     check('模拟键盘开合期间不绘制、不重建画布', await evalJS(`__dbg.renderer.info.render.frame === ${frozen} && __resizeCount === 0`));
     await key('Escape', 27);
     check('收起表单后恢复绘制，仍聚焦北京', await waitFor(`__dbg.renderer.info.render.frame > ${frozen} && __dbg.map.focusIndex === 0 && __dbg.live && __resizeCount === 0`));
+
+    // 用原始 CSS 重现旧内核忽略 dvh 的行为。CSSOM 已经合并了同名声明，直接删 max-height 会连 vh 兜底一起删掉。
+    const panel = await evalJS(`(async () => {
+      for (const source of document.querySelectorAll('link[rel="stylesheet"], style')) {
+        const css = source.href ? await (await fetch(source.href)).text() : source.textContent;
+        if (!css.includes('dvh')) continue;
+        const style = document.createElement('style');
+        style.textContent = css.replaceAll('dvh', 'unsupportedunit');
+        source.replaceWith(style);
+      }
+      const map = __dbg.map;
+      map.focus(map.views.findIndex(v => v.data.name === '深圳'));
+      const p = document.querySelector('#panel.open');
+      const rect = p.getBoundingClientRect();
+      const close = document.getElementById('panelClose').getBoundingClientRect();
+      return { top: rect.top, height: rect.height, close: close.top, overflow: p.scrollHeight > p.clientHeight };
+    })()`);
+    check('不支持 dvh 时，深圳详情限高、关闭按钮可见且内容可滚动',
+      panel.top >= 0 && panel.close >= panel.top && near(panel.height, H * 0.58, 1) && panel.overflow, JSON.stringify(panel));
+    check('打开详情后隐藏翻页提示', await waitFor("getComputedStyle(document.getElementById('hint3')).visibility === 'hidden'", 5000));
+    const swipePanel = async () => {
+      const y = await evalJS("document.getElementById('panel').getBoundingClientRect().bottom - 100");
+      await touch('touchStart', { x: W / 2, y });
+      await touch('touchMove', { x: W / 2, y: y - 160 });
+      await touch('touchEnd');
+    };
+    await swipePanel();
+    check('上滑长面板只滚动详情', await waitFor("document.getElementById('panel').scrollTop > 0 && __dbg.live && __dbg.scroll.target === __dbg.stops()[7]", 5000));
+    await evalJS('__dbg.map.focus(0)');
+    check('切换城市从顶部开始阅读', await evalJS("document.getElementById('panel').scrollTop === 0"));
+    await evalJS("__dbg.map.focus(__dbg.map.views.findIndex(v => v.data.name === '悉尼'))");
+    check('悉尼详情无需滚动', await evalJS("document.getElementById('panel').scrollHeight === document.getElementById('panel').clientHeight"));
+    await swipePanel();
+    check('上滑短面板也不翻页', await evalJS('__dbg.live && __dbg.map.ui.panelOpen && __dbg.scroll.target === __dbg.stops()[7]'));
+    await evalJS("document.getElementById('panelClose').click()");
+    check('关闭详情后恢复翻页提示', await waitFor("getComputedStyle(document.getElementById('hint3')).visibility === 'visible'", 5000));
     check('无页面错误', !errors.length, errors.join(' | '));
   } finally {
     ws.close();
