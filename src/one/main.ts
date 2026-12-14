@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mountPartner } from './partner';
+import type { mountPartner } from './partner';
 import { Scroll, SEGS, ORG_PAGE, DIVE_DUR, DIVE_PIT_A, DIVE_PIT_SIGMA, divePit, layerPits, posAt, rideWarp, segStart, segmentsAt, stops, totalSpan, trackHeight, type SegName } from './scroll';
 import { mountDiveSky } from './divesky';
 import { mountMist } from './mist';
@@ -15,19 +15,15 @@ import { beginIntro, INTRO_S, intro, shouldPlayIntro, skipIntro } from './intro'
 // 一页：光的旅程 → 接力 → 三层故事（环里一颗地球）→ 展开 → 候选人地图。
 // 三幕各一个 three.js 场景，共用一块画布、一个渲染循环、一条滚动线；所有状态从滚动位置派生，往回滚也成立。
 
-const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const q = new URLSearchParams(location.search);
 const debug = import.meta.env.DEV || q.has('debug');
 
 const $ = (id: string) => document.getElementById(id)!;
 const stage = $('stage');
 const canvas = $('scene') as HTMLCanvasElement;
-const partner = mountPartner(reduced);
 
 // ---------- 渲染器：整页只有这一个 ----------
-start();
-
-function start() {
+export function start(partner: ReturnType<typeof mountPartner>, reduced: boolean, session: AbortController) {
   const mobileGPU = matchMedia('(pointer: coarse)').matches;
   let renderer: THREE.WebGLRenderer;
   try {
@@ -36,11 +32,10 @@ function start() {
     if (!context) throw new Error('WebGL 2 不可用');
     renderer = new THREE.WebGLRenderer({ canvas, context, ...options });
   } catch {
-    // 没有 WebGL：文案层摊开成静态页（见 style.css 的 body.no-webgl）；开屏层一并摘掉
-    document.body.classList.add('no-webgl');
-    document.getElementById('opening')?.remove();
+    // 维持默认的静态页面，不接管滚动。
     return;
   }
+  document.body.classList.remove('no-webgl');
   renderer.setPixelRatio(Math.min(devicePixelRatio, mobileGPU ? 1.5 : 2));
   renderer.setClearColor(0x000000, 0);
   // 楼群在纸面上投下柔和的影子：深入城市后才有「实景」的体积感
@@ -182,6 +177,7 @@ function start() {
   let mapBooted = false;
   let mapFailed = false;
   let paused = false;
+  let contextLost = false;
   let live = false;
   // 背景银河贴好了没有：跳过接力直接进三层（?at=、导航）时，按旅程终点的镜头补贴一次
   let skySet = false;
@@ -194,6 +190,7 @@ function start() {
     leaveMap: (dy) => dy < 0 && map.leave(),
     mapReady: () => mapReady,
   });
+  session.signal.addEventListener('abort', () => scroll.dispose(), { once: true });
   // 弹层闸：简历样本开着时滚轮/触摸先归卡内内容（读到头、顶才关卡），关卡=关弹层并退回全景（回地图好点别的城）；
   scroll.sheets = [partner, { sel: '#resume .pages', open: () => map.resumeOpen, close: () => map.leave() }];
   // ?at=journey:0.4 | relay:0.5 | layers:0.5 | hold（地球页） | morph:0.3 | map（地图） | ring:0.6 | brands（品牌墙）：钉在某一段的某个进度
@@ -227,11 +224,13 @@ function start() {
     mapStatus.hidden = false;
   }
   async function bootMap() {
-    if (mapBooted) return;
+    if (mapBooted || session.signal.aborted) return;
     mapBooted = true;
     const controller = new AbortController();
+    const cancel = () => controller.abort();
+    session.signal.addEventListener('abort', cancel);
     const fail = (err: unknown) => {
-      if (mapFailed) return;
+      if (mapFailed || session.signal.aborted) return;
       mapFailed = true;
       controller.abort();
       console.warn('[one] 地图暂不可用', err);
@@ -241,17 +240,19 @@ function start() {
     const timeout = window.setTimeout(() => fail('加载超时'), MAP_TIMEOUT_MS);
     try {
       await map.boot(controller.signal);
-      const canWarm = () => !paused && !mapFailed && scroll.target < totalSpan() - 1;
+      const canWarm = () => !paused && !contextLost && !controller.signal.aborted && scroll.target < totalSpan() - 1;
       await map.warmup(restRect(), canWarm);
       if (!mapFailed) mapReady = true;
     } catch (err) {
       fail(err);
     } finally {
       clearTimeout(timeout);
+      session.signal.removeEventListener('abort', cancel);
     }
   }
   // 左上角品牌：地图上回地球那一页（球停泊位），故事里回到开头
   $('brand').addEventListener('click', (e) => {
+    if (session.signal.aborted) return;
     e.preventDefault();
     if (intro.playing) { skipIntro(); return; }
     scroll.goTo(live ? segStart.morph() : 0);
@@ -356,6 +357,7 @@ function start() {
   };
   navEls.forEach((a) => {
     a.addEventListener('click', (e) => {
+      if (session.signal.aborted) return;
       e.preventDefault();
       if (intro.playing) { skipIntro(); return; }
       const i = Number(a.dataset.i);
@@ -371,7 +373,7 @@ function start() {
 
   // 键盘：在页与页之间跳（与滚轮同一套停靠点）。补间没走完时再按，目标不变就不打断它
   addEventListener('keydown', (e) => {
-    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    if (session.signal.aborted || e.metaKey || e.ctrlKey || e.altKey) return;
     if (intro.playing) { skipIntro(); return; }
     // 简历样本/留资卡开着：方向键/空格是卡内交互（选选项、滚内容），不翻页；城市面板开着同理
     // （面板上怎么滚都不翻页，见 Scroll 的滚轮闸）——退出聚焦先 Esc
@@ -442,19 +444,68 @@ function start() {
   const swayAt = (t: number) => ({ yaw: 0.08 + 0.32 * Math.sin(t * 0.46), tilt: 0.27 + 0.06 * Math.sin(t * 0.29 + 1.3) });
 
   let frameId = 0;
+  let restoreTimer = 0;
+  const renderStatus = $('renderStatus');
+  function resumeFrames() {
+    if (paused || contextLost || session.signal.aborted) return;
+    resizePending = true;
+    clock.oldTime = performance.now();
+    frameId = requestAnimationFrame(frame);
+  }
+
+  function fallBack() {
+    session.abort();
+    cancelAnimationFrame(frameId);
+    clearTimeout(restoreTimer);
+    partner.onPause = partner.onResume = undefined;
+    setLive(false);
+    document.body.classList.add('no-webgl');
+    document.getElementById('opening')?.remove();
+    renderStatus.textContent = '动画暂时无法显示，已切换到静态页面。';
+    renderStatus.hidden = false;
+    if (!partner.open()) scrollTo(0, 0);
+  }
+
+  // Three.js 自行重建 GPU 资源。等待期间暂停绘制，表单仍由独立入口管理。
+  canvas.addEventListener('webglcontextlost', (event) => {
+    event.preventDefault();
+    if (contextLost || session.signal.aborted) return;
+    contextLost = true;
+    cancelAnimationFrame(frameId);
+    // 在旧上下文仍处于丢失状态时释放离屏缓冲，避免在新上下文删除旧句柄。
+    map.globe.reset();
+    renderStatus.textContent = '画面中断，正在恢复…';
+    renderStatus.hidden = false;
+    restoreTimer = window.setTimeout(fallBack, 5000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    if (!contextLost || session.signal.aborted) return;
+    clearTimeout(restoreTimer);
+    contextLost = false;
+    renderStatus.hidden = true;
+    resumeFrames();
+  });
+
   partner.onPause = () => {
     paused = true;
     cancelAnimationFrame(frameId);
   };
   partner.onResume = () => {
     paused = false;
-    resizePending = true;
-    clock.oldTime = performance.now(); // 填表时间不计入动画
-    frameId = requestAnimationFrame(frame);
+    resumeFrames();
   };
 
   function frame() {
-    frameId = requestAnimationFrame(frame);
+    try {
+      render();
+      frameId = requestAnimationFrame(frame);
+    } catch (error) {
+      console.warn('[one] 渲染中断', error);
+      fallBack();
+    }
+  }
+
+  function render() {
     if (resizePending) resize();
     const dt = Math.min(0.1, clock.getDelta());
     const time = reduced ? 0 : clock.elapsedTime;

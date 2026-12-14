@@ -1,4 +1,5 @@
 import { GLOBE_GLOW_CORE, GLOBE_GLOW_HALO, globeGalaxy, scatterGalaxy, SKY_DEPTH, SKY_FOV } from '../layers/scene';
+import { canvas2D } from '../canvas2d';
 
 // 俯冲途中铺在画幅外面的银河。#stage 的 clip-path 把整张 GL 画布裁进画幅里（性能担纲：剪裁开在盒子上
 // 展开才不顿，踩过），地球页那幅满屏银河出了画幅就活不下去——落到 #dive 这张 2D 画布上续：
@@ -45,8 +46,9 @@ export function mountDiveSky(): DiveSky {
   const cvs = document.createElement('canvas');
   cvs.id = 'dive';
   cvs.setAttribute('aria-hidden', 'true');
-  document.body.append(cvs);
-  const ctx = cvs.getContext('2d') as CanvasRenderingContext2D;
+  const ctx = canvas2D(cvs);
+  const disabled: DiveSky = { draw() {}, resize() {} };
+  if (!ctx) return disabled;
   const tan = Math.tan((SKY_FOV * Math.PI) / 360);
   // 点的个头换算：GL 里 px = size·(base+grow·glow)·uScale/SKY_DEPTH，uScale = 缓冲高/(2tan(fov/2))；
   // 折成 CSS px 与 dpr 无关 = size·(…)·H/(2tan·SKY_DEPTH)
@@ -64,17 +66,18 @@ export function mountDiveSky(): DiveSky {
     cs: number; // core 分量系数（GLOBE_GLOW_CORE=0.62 / 散点 0.4）
   }
   let dots: Dot[] = [];
-  let sprites: HTMLCanvasElement[] = []; // [(halo|core)·along桶·lit桶]
+  const sprites: HTMLCanvasElement[] = []; // [(halo|core)·along桶·lit桶]
   let shown = false;
 
   // 桶化贴图：halo 按 fall² 衰减、芯按 fall（与着色器 uSoft 两档一致）；颜色按 lit 洗向热色——
   // 芯的洗白是逐半径的（mix 系数 = lit·fall²，越靠芯心越白）、halo 整张均匀（uSoft=1 时 mix 系数 = lit）。
   // 颜色一律 linear 里混好再编码，与 GL 的 framebuffer 同一条管线
-  const sprite = (kind: 'halo' | 'core', dimLin: number[], hotLin: number[], lit: number): HTMLCanvasElement => {
+  const sprite = (kind: 'halo' | 'core', dimLin: number[], hotLin: number[], lit: number): HTMLCanvasElement | null => {
     const S = 64;
     const c = document.createElement('canvas');
     c.width = c.height = S;
-    const g = c.getContext('2d') as CanvasRenderingContext2D;
+    const g = canvas2D(c);
+    if (!g) return null;
     const grad = g.createRadialGradient(S / 2, S / 2, 0, S / 2, S / 2, S / 2);
     const fall = (d: number): number => 1 - sstep(d);
     for (let i = 0; i <= 8; i++) {
@@ -107,19 +110,22 @@ export function mountDiveSky(): DiveSky {
         cs,
       }));
     dots = [...mk(globeGalaxy(), GLOBE_GLOW_HALO, GLOBE_GLOW_CORE), ...mk(scatterGalaxy(), 0.12, 0.4)];
-    sprites = [];
-    for (let kind = 0; kind < 2; kind++) {
-      const hotLin = kind === 0 ? HOT_HALO_L : HOT_CORE_L;
-      for (let b = 0; b < ALONG_BUCKETS; b++) {
-        const k = (b + 0.5) / ALONG_BUCKETS;
-        const dimLin = C0L.map((c0, i) => (c0 + (C1L[i] - c0) * k) * 0.85);
-        for (let l = 0; l < LIT_BUCKETS; l++) {
-          const lit = ((l + 0.5) / LIT_BUCKETS) * LIT_MAX;
-          sprites.push(sprite(kind === 0 ? 'halo' : 'core', dimLin, hotLin, lit));
-        }
+  };
+  // 贴图与视口无关，旋转屏幕时复用；任一画布分配失败就跳过整层。
+  for (let kind = 0; kind < 2; kind++) {
+    const hotLin = kind === 0 ? HOT_HALO_L : HOT_CORE_L;
+    for (let b = 0; b < ALONG_BUCKETS; b++) {
+      const k = (b + 0.5) / ALONG_BUCKETS;
+      const dimLin = C0L.map((c0, i) => (c0 + (C1L[i] - c0) * k) * 0.85);
+      for (let l = 0; l < LIT_BUCKETS; l++) {
+        const lit = ((l + 0.5) / LIT_BUCKETS) * LIT_MAX;
+        const image = sprite(kind === 0 ? 'halo' : 'core', dimLin, hotLin, lit);
+        if (!image) return disabled;
+        sprites.push(image);
       }
     }
-  };
+  }
+  document.body.append(cvs);
   resize();
 
   const draw = (fade: number, time: number, zoom = 1): void => {

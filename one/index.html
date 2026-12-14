@@ -8,7 +8,8 @@
   <link rel="icon" href="/brand-144.png" />
   <link rel="stylesheet" href="/src/one/style.css" />
 </head>
-<body>
+<!-- 先呈现可阅读的页面，动画模块初始化成功后再接管布局。 -->
+<body class="no-webgl starting">
   <div id="ambient" aria-hidden="true"><span class="glow g1"></span><span class="glow g2"></span><span class="glow g3"></span></div>
 
   <!-- 开屏：一块不透明的纸盖在第一页上，打字机打出 FoundU、U 从地面线下钻出来弹一下，
@@ -51,6 +52,7 @@
       <a href="#brands" data-i="2"><span class="num en it">03</span>合作品牌</a>
     </nav>
   </header>
+  <p id="renderStatus" role="status" hidden></p>
 
   <main id="copy">
     <!-- 三层合成一页：三块文案常驻成一个章节清单（01/02/03、细线分隔），播到哪章哪行全墨、其余淡——学 ExplorNeo 的 About -->
@@ -82,7 +84,8 @@
       <p class="caps en">GROW YOUNG, TOGETHER</p>
       <!-- 收口：钩子把「500+」的空位递给访客，按钮翻出留资纸卡（节拍由 main.ts 按打字进度点亮） -->
       <p class="hook">下一个，是你吗？</p>
-      <p class="cta"><button type="button" id="partnerBtn"><span>留下你的需求</span><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></p>
+      <p class="cta"><button type="button" id="partnerBtn" hidden><span>留下你的需求</span><svg class="arw" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button></p>
+      <p id="formHelp">如需提交招聘需求，请启用 JavaScript 后重新加载页面，或使用新版浏览器打开。</p>
     </section>
   </main>
 
@@ -158,6 +161,7 @@
     <div class="panel-head">
       <h2 class="cn"></h2>
       <span class="en it"></span>
+      <button id="panelResume" type="button" aria-haspopup="dialog" hidden>查看简历样本<span aria-hidden="true"> →</span></button>
     </div>
     <div class="stats">
       <div class="stat cand"><b class="en it"></b><span>候选人</span></div>
@@ -187,12 +191,6 @@
   <!-- 轨道：撑出可滚动的长度；滚动位置是整页唯一的真值 -->
   <div id="track" aria-hidden="true"></div>
 
-  <noscript>
-    <style>
-      #track, #hint, #hint2, #hint3, #stage, #ambient, #card, #globeHit, #bottom, #panel, #opening { display: none; }
-      #overlay, #copy section { position: static; visibility: visible; opacity: 1; transform: none; width: auto; max-width: 720px; margin: 18vh auto 0; padding: 0 24px; text-align: left; }
-    </style>
-  </noscript>
-  <script type="module" src="/src/one/main.ts"></script>
+  <script type="module" src="/src/one/entry.ts"></script>
 </body>
 </html>

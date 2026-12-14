@@ -16,6 +16,8 @@ export default defineConfig({
   server: { proxy, fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] } },
   preview: { proxy },
   build: {
+    // 让仅能解析 ES2019 的模块浏览器也可加载独立表单。保留原有 CSS 浏览器目标。
+    target: ['es2019', 'chrome87', 'edge88', 'firefox78', 'safari14'],
     outDir: fileURLToPath(new URL('../dist', import.meta.url)),
     rollupOptions: {
       input: fileURLToPath(new URL('./index.html', import.meta.url)),

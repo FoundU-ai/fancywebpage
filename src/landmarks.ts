@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvas2D } from './canvas2d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // 地标：用基本几何体拼出「一眼认得出」的轮廓，但不再是单色剪影——
@@ -33,9 +34,10 @@ export function getWinTexture() {
   if (winTex) return winTex;
   const N = 256, cell = 64;
   const c = document.createElement('canvas'); c.width = c.height = N;
-  const ctx = c.getContext('2d')!;
+  const ctx = canvas2D(c);
   const e = document.createElement('canvas'); e.width = e.height = N;
-  const ex = e.getContext('2d')!;
+  const ex = canvas2D(e);
+  if (!ctx || !ex) return { map: null, em: null };
   ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, N, N);
   ex.fillStyle = '#000'; ex.fillRect(0, 0, N, N);
   let s = 7;

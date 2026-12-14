@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvas2D, roundedRect } from '../canvas2d';
 import { SLAB_DEPTH } from '../geo';
 import { LANDMARK_SPOTS } from '../landmarks';
 import type { CityScene } from '../cities';
@@ -20,18 +21,19 @@ const CARD_H = 1.26;
 const CARD_LIFT = 0.9; // 卡底离地高度（光柱长度）：抬到楼群腰线以上，读得清
 
 // 卡面：象牙纸 + 橙色文档图标 + 评分大字。每份样本一张（分数不同）
-function makeCardTexture(score: number): THREE.CanvasTexture {
+function makeCardTexture(score: number): THREE.CanvasTexture | null {
   const c = document.createElement('canvas');
   c.width = 220;
   c.height = 264;
-  const ctx = c.getContext('2d')!;
+  const ctx = canvas2D(c);
+  if (!ctx) return null;
   // 阴影画在纸卡外沿，贴着纸面才不会在透明画布里糊成一团
   ctx.shadowColor = 'rgba(31, 27, 22, .18)';
   ctx.shadowBlur = 22;
   ctx.shadowOffsetY = 8;
   const r = 26;
   ctx.beginPath();
-  ctx.roundRect(14, 14, 192, 236, r);
+  roundedRect(ctx, 14, 14, 192, 236, r);
   ctx.fillStyle = '#fffdf8';
   ctx.fill();
   ctx.shadowColor = 'transparent';
@@ -43,7 +45,7 @@ function makeCardTexture(score: number): THREE.CanvasTexture {
   const dx = 78, dy = 44, dw = 64, dh = 80;
   ctx.fillStyle = '#f46213';
   ctx.beginPath();
-  ctx.roundRect(dx, dy, dw, dh, 10);
+  roundedRect(ctx, dx, dy, dw, dh, 10);
   ctx.fill();
   ctx.fillStyle = '#fffdf8';
   ctx.beginPath();
@@ -113,10 +115,13 @@ export function buildResumePins(scores: number[], sc: CityScene | null): ResumeP
   const beamGeo = new THREE.CylinderGeometry(0.02, 0.02, CARD_LIFT, 6);
   const dotGeo = new THREE.CircleGeometry(0.24, 24);
   picked.forEach((s, i) => {
+    // 贴图失败只跳过当前样本。保留原始下标，面板仍可访问全部简历。
+    const texture = makeCardTexture(scores[i]);
+    if (!texture) return;
     // 三件套都关掉深度测试：楼群、地标再近也不挡钉——简历样本是这一幕里最该被看见的东西。
     // fog 一并关掉：纸雾拉近时不让钉跟着溶进纸里
     const card = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: makeCardTexture(scores[i]),
+      map: texture,
       transparent: true,
       opacity: 0,
       depthWrite: false,

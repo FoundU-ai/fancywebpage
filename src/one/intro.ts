@@ -197,7 +197,10 @@ if (ready) {
     removeEventListener('pointerdown', onSkip, { capture: true });
     removeEventListener('keydown', onSkip, { capture: true });
   };
-  function onSkip() { skipNow(); }
+  function onSkip(e: Event) {
+    if (e.type === 'wheel' && (e as WheelEvent).ctrlKey) return;
+    skipNow();
+  }
 
   /** 任何输入立刻跳过：时间轴就地落到底态（FoundU + 短线），快速揭走 */
   function skipNow(): void {

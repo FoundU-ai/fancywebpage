@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvas2D } from './canvas2d';
 import { geoConicEqualArea } from 'd3-geo';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -195,6 +196,7 @@ export function assembleChina(data: ChinaBuffers): ChinaMap {
   // 纸板下方柔和的投影光晕（主要落在大陆重心下，克制不发脏）
   const shadowMat = new THREE.MeshBasicMaterial({ map: makeShadowTexture(), transparent: true, opacity: 0.1, depthWrite: false });
   const shadow = new THREE.Mesh(new THREE.PlaneGeometry(MAP_W * 1.15, h * scale * 0.95), shadowMat);
+  shadow.visible = !!shadowMat.map;
   shadow.renderOrder = 1; // 画在周边陆地（小纸球里才有）之上、中国纸板之下
   shadow.rotation.x = -Math.PI / 2;
   const mainland = project(104.5, 36);
@@ -268,10 +270,11 @@ function toPath(ring: number[][], project: (lng: number, lat: number) => { x: nu
   return path;
 }
 
-function makeShadowTexture(): THREE.Texture {
+function makeShadowTexture(): THREE.Texture | null {
   const c = document.createElement('canvas');
   c.width = c.height = 256;
-  const ctx = c.getContext('2d')!;
+  const ctx = canvas2D(c);
+  if (!ctx) return null;
   const g = ctx.createRadialGradient(128, 128, 16, 128, 128, 128);
   g.addColorStop(0, 'rgba(92, 74, 52, 0.7)');
   g.addColorStop(0.5, 'rgba(92, 74, 52, 0.25)');

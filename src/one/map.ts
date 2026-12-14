@@ -124,6 +124,10 @@ export class MapAct {
   private pins = new Map<number, ResumePins>();
   private viewer!: ResumeViewer;
   private hoverPin = -1;
+  private panelResume = document.getElementById('panelResume')!;
+  private drawer = matchMedia('(max-width: 720px)');
+  private panelShift = 0;
+  private viewShift = 0;
 
   constructor(renderer: THREE.WebGLRenderer, canvas: HTMLCanvasElement) {
     this.renderer = renderer;
@@ -152,7 +156,7 @@ export class MapAct {
 
   // 视野宽度 = 2·d·tan(fov/2)·aspect：算出让整幅中国地图（含南海诸岛）完整入镜的最小距离
   private fitRadiusFor = (aspect: number) => (MAP_W * 1.12) / (2 * Math.tan(THREE.MathUtils.degToRad(FOV) / 2) * aspect);
-  private narrow = () => innerWidth / innerHeight < 0.8;
+  private narrow = () => innerWidth / innerHeight < 0.8 || this.drawer.matches;
   // 宽度是否是取景的瓶颈（竖屏时是）：此时以包围盒中心居中，而不是偏东的 map.center
   private widthBound = (aspect: number) => this.fitRadiusFor(aspect) > VIEW[this.curView].radius;
   /** 全景取景（整屏时的画幅） */
@@ -260,6 +264,10 @@ export class MapAct {
     };
 
     this.canvas.addEventListener('pointermove', (e) => { if (e.pointerType === 'touch') return; mouse.x = e.clientX; mouse.y = e.clientY; mouse.dirty = true; });
+    // 轻点钉在 pointerup 时已打开简历。阻止随后的合成 click 落到刚出现的遮罩上。
+    this.canvas.addEventListener('touchend', (e) => {
+      if (this.resumeOpen && e.cancelable) e.preventDefault();
+    }, { passive: false });
     this.orbit.onInteract = () => { gsap.killTweensOf(this.orbit.goal); };
     this.orbit.onDrag = (d) => {
       this.canvas.classList.toggle('dragging', d);
@@ -308,6 +316,10 @@ export class MapAct {
     ui.onHoverCity = (i) => { this.hoverLabel = i; };
 
     document.getElementById('panelClose')!.addEventListener('click', () => this.unfocus());
+    this.panelResume.addEventListener('click', () => {
+      const city = this.views[this.focusIdx]?.data.name;
+      if (city && RESUMES[city]?.length) this.viewer.open(city, RESUMES[city], 0);
+    });
     // 回故事走滚轮、键盘与左上角品牌（外层绑）；点空白处 / Esc 退出聚焦（unfocus）。
     // 预览弹层开着时 Esc 只关弹层；留资卡开着（可从城市面板的钩子翻出）时 Esc 只关卡，不把聚焦一起退掉
     addEventListener('keydown', (e) => {
@@ -347,6 +359,8 @@ export class MapAct {
   resetView(): void {
     gsap.killTweensOf(this.orbit.goal);
     this.focusIdx = -1;
+    this.panelShift = this.viewShift = 0;
+    this.camera.clearViewOffset();
     this.ui?.closePanel();
     this.viewer?.close();
     this.hoverCanvas = this.hoverLabel = -1;
@@ -377,7 +391,9 @@ export class MapAct {
   focus(i: number) {
     this.focusIdx = i;
     const v = this.views[i];
+    this.panelResume.hidden = !RESUMES[v.data.name]?.length;
     this.ui!.openPanel(v.data);
+    this.measurePanel();
     // 俯冲进城市：目标点先跟上、半径随后压低、视角压平并顺势转一点——三条曲线错峰叠加，
     // 街区沿路由相机距离驱动生长，所以整个过程里是同一批物体在连续变化，没有切换
     const mobile = this.narrow();
@@ -395,9 +411,20 @@ export class MapAct {
 
   private unfocus(animate = true) {
     this.focusIdx = -1;
+    this.panelShift = 0;
     this.ui?.closePanel();
     if (!animate) { gsap.killTweensOf(this.orbit.goal); Object.assign(this.orbit.goal, this.overview()); return; }
     this.moveGoal(this.overview(), 1.4);
+  }
+
+  /** 竖向抽屉上方留给城市。offsetTop 不受抽屉滑入动画影响，包含实际安全区和短面板的差异。 */
+  private measurePanel() {
+    this.panelShift = 0;
+    if (this.focusIdx < 0 || !this.drawer.matches) return;
+    const top = document.getElementById('top')!.offsetHeight;
+    const bottom = document.getElementById('panel')!.offsetTop;
+    // 默认俯角下，样本钉约在画幅高度的 40% 处。平移投影保留原有景深及拾取坐标。
+    this.panelShift = Math.max(0, innerHeight * 0.4 - (top + bottom) / 2);
   }
 
   /** 画布的视口：有盒子就只画盒子那一块（相机画幅也按盒子算），没有就整屏 */
@@ -420,6 +447,7 @@ export class MapAct {
   /** 窗口尺寸变了：缩放上限与全景取景按新画幅重算（铺满且没在交互时才重新取景） */
   resize(live: boolean): void {
     const aspect = innerWidth / innerHeight;
+    this.measurePanel();
     this.views.forEach((v) => (v.ptsMat.uniforms.uPR.value = this.renderer.getPixelRatio()));
     this.orbit.limits.radius[1] = Math.max(175, this.fitRadiusFor(aspect) * 1.65);
     this.globe.reset(); // 球面用的离屏纹理跟着缓冲尺寸走
@@ -461,6 +489,12 @@ export class MapAct {
     if (!this.ready.value) return;
     this.orbit.update(dt);
     this.orbit.apply(this.camera);
+    if (live && (this.panelShift || this.viewShift)) {
+      this.viewShift += (this.panelShift - this.viewShift) * k(dt, 5);
+      if (Math.abs(this.viewShift - this.panelShift) < 0.1) this.viewShift = this.panelShift;
+      if (this.viewShift) this.camera.setViewOffset(innerWidth, innerHeight, 0, this.viewShift, innerWidth, innerHeight);
+      else this.camera.clearViewOffset();
+    }
     if (live) this.hoverTick();
     const views = this.views;
     const map = this.map;

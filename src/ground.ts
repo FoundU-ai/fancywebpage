@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvas2D } from './canvas2d';
 import { SLAB_DEPTH } from './geo';
 
 // 深入城市后脚下的纸雕街区：一张 canvas 纹理画出街廓、街道与江河/海岸，
@@ -50,7 +51,7 @@ export function riverPointAt(R: number, t: number): RiverPoint {
   return { x, z, nx: -tz / L, nz: tx / L };
 }
 
-export function buildGround(R: number, water: Water, rand: Rng, exclude: { x: number; z: number; r: number }[] = []): Ground {
+export function buildGround(R: number, water: Water, rand: Rng, exclude: { x: number; z: number; r: number }[] = []): Ground | null {
   // 江河：一条横贯城区的 S 形曲线；海岸：南侧一片带缓弯岸线的海
   const river = water === 'river'
     ? { p0: [-R * 1.15, R * 0.5], p1: [R * 0.15, R * 0.02], p2: [R * 1.15, R * 0.4], half: RIVER_HALF }
@@ -111,7 +112,8 @@ export function buildGround(R: number, water: Water, rand: Rng, exclude: { x: nu
   // ---- 纹理 ----
   const c = document.createElement('canvas');
   c.width = c.height = TEX;
-  const ctx = c.getContext('2d')!;
+  const ctx = canvas2D(c);
+  if (!ctx) return null;
   const px = TEX / 2 / R;
   const X = (x: number) => TEX / 2 + x * px;
   const Y = (z: number) => TEX / 2 + z * px;

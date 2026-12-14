@@ -151,6 +151,27 @@
   outline: none;
 }
 #partnerBtn:hover .arw { transform: translateX(3px); }
+#partnerBtn[hidden] { display: none; }
+#formHelp { font-size: 14px; line-height: 1.7; color: var(--ink-2); }
+
+#panelResume {
+  position: absolute;
+  top: 21px;
+  right: 66px;
+  min-height: 44px;
+  padding: 0 6px;
+  border: 0;
+  background: none;
+  color: var(--ink);
+  font: 600 13px var(--cn);
+  cursor: pointer;
+}
+#panelResume span { color: var(--orange); font-size: 16px; }
+#panelResume:hover { color: var(--orange); }
+#panel[aria-hidden="true"] #panelResume { visibility: hidden; }
+@media (max-width: 720px) {
+  #panelResume { top: 17px; right: 56px; }
+}
 
 /* ---------- 留资纸卡：纸色遮罩上一张「翻上来」的卡（transform-origin 在卡底，像掀开一张纸） ---------- */
 #partner {
@@ -383,6 +404,21 @@ body.partner-open #ambient .glow { animation-play-state: paused; }
   pointer-events: none;
 }
 #mapStatus.loading { top: 50%; bottom: auto; }
+#renderStatus {
+  position: fixed;
+  z-index: 81;
+  top: 20%;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 12px 18px;
+  border-radius: 16px;
+  background: var(--paper);
+  color: var(--ink-2);
+  font-size: 14px;
+  text-align: center;
+  pointer-events: none;
+}
+body.partner-open #renderStatus { display: none; }
 
 /* ---------- 这一页自己的排布与状态类 ---------- */
 #track { position: relative; pointer-events: none; }
@@ -401,6 +437,8 @@ body.partner-open #ambient .glow { animation-play-state: paused; }
 #veil {
   position: fixed;
   inset: 0;
+  width: 100%;
+  height: 100%;
   z-index: 6;
   pointer-events: none;
   opacity: 0;
@@ -604,23 +642,30 @@ body.map-live .brand-text .cn i:last-child { opacity: 1; }
   #hint, #hint2 { bottom: calc(28px + env(safe-area-inset-bottom)); }
 }
 
-/* 没有 WebGL：文案层摊开成静态页 */
+/* 首屏给动画模块短暂的加载时间。无脚本时也会自动显示正文。 */
+@keyframes waitForScene { from { opacity: 0; } to { opacity: 1; } }
+@media (scripting: enabled) {
+  body.no-webgl.starting { animation: waitForScene .15s .3s backwards; }
+}
+/* 初始化失败或运行中降级：静态排版必须能覆盖主循环已经写入的内联样式。 */
 body.no-webgl { display: flex; flex-direction: column; overflow: auto; height: auto; padding-bottom: 60px; }
 body.no-webgl.partner-open { overflow: hidden; }
+body.no-webgl #renderStatus { position: static; transform: none; order: -1; }
 body.no-webgl #overlay { position: static; }
 body.no-webgl #top { position: relative; order: -1; }
+body.no-webgl .brand-text { display: flex; }
 body.no-webgl #top::before { display: none; }
 body.no-webgl #nav a[href="#map"], body.no-webgl #nav .num { display: none; }
 body.no-webgl #stage, body.no-webgl #ambient,
 body.no-webgl #hint, body.no-webgl #hint2, body.no-webgl #hint3, body.no-webgl #card, body.no-webgl #globeHit,
-body.no-webgl #bottom, body.no-webgl #panel, body.no-webgl #dive, body.no-webgl #veil { display: none; }
-body.no-webgl #track { height: auto; }
+body.no-webgl #bottom, body.no-webgl #panel, body.no-webgl #dive, body.no-webgl #veil,
+body.no-webgl #mapStatus, body.no-webgl #track, body.no-webgl #resume { display: none !important; }
 body.no-webgl .line,
 body.no-webgl #copy section {
   position: static;
-  visibility: visible;
-  opacity: 1;
-  transform: none;
+  visibility: visible !important;
+  opacity: 1 !important;
+  transform: none !important;
   width: auto;
   max-width: 720px;
   margin: 24px auto 0;
@@ -678,6 +723,7 @@ body.no-webgl #copy section {
 #resume .tt .score { font-size: 15px; color: var(--orange); }
 #resume .note { margin-top: 4px; font-size: 11.5px; letter-spacing: .04em; color: var(--ink-2); }
 #resume .tabs { display: flex; gap: 8px; }
+#resume .tabs[hidden] { display: none; }
 #resume .tabs button {
   padding: 7px 14px;
   border: 1px solid var(--line);
@@ -736,7 +782,7 @@ body.no-webgl #copy section {
 #resume .doc .meta {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px 8px 5px 0;
+  gap: 5px 8px;
   align-items: baseline;
   padding-bottom: 16px;
   font-size: 12px;

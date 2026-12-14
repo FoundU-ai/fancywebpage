@@ -307,6 +307,17 @@ export class Scroll {
     addEventListener('touchcancel', this.onTouchEnd, { passive: true });
   }
 
+  /** 切回静态页时交还浏览器原生滚动。 */
+  dispose(): void {
+    this.pinned = false;
+    clearTimeout(this.tinyTimer);
+    removeEventListener('wheel', this.onWheel, true);
+    removeEventListener('touchstart', this.onTouchStart);
+    removeEventListener('touchmove', this.onTouchMove);
+    removeEventListener('touchend', this.onTouchEnd);
+    removeEventListener('touchcancel', this.onTouchEnd);
+  }
+
   /** 停靠点按新视口重新取整。用整页比例换算可能偏 1px，把正在聚焦的城市误判为已离开地图。 */
   reflow(): void {
     const index = this.layoutStops.findIndex(p => Math.abs(p - this.cur) < 1);
@@ -346,6 +357,7 @@ export class Scroll {
   }
 
   private onWheel = (e: WheelEvent): void => {
+    if (e.ctrlKey) return; // 浏览器缩放，包括触控板捏合
     let d = Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX;
     if (e.deltaMode === 1) d *= 16;
     else if (e.deltaMode === 2) d *= innerHeight;

@@ -1,3 +1,5 @@
+import { canvas2D } from '../canvas2d';
+
 // 俯冲「进入大气层」的那层纱（#veil）——不是一块纯色：预烘好的一团团暖色云雾铺在纸底渐变上，
 // 分三层景深（远层小而慢、近层大而快）。穿段（0.44–0.64）云团从屏心向外掠过并长大 = 相机在往前穿；
 // 揭幕段（0.76–0.95）云团一边散开一边随元素透明度退场 = 拨云见地。停在半途时云按墙钟慢慢漂（雾是活的）。
@@ -21,11 +23,12 @@ const sstep = (x: number): number => {
 };
 
 /** 一团雾的贴图：几枚径向渐变的圆泡叠出不规则轮廓。亮部（云背光）与暗部（云影）各烘一套 */
-const puffSprite = (r: number, g: number, b: number, seed: number): HTMLCanvasElement => {
+const puffSprite = (r: number, g: number, b: number, seed: number): HTMLCanvasElement | null => {
   const S = 360;
   const c = document.createElement('canvas');
   c.width = c.height = S;
-  const g2 = c.getContext('2d') as CanvasRenderingContext2D;
+  const g2 = canvas2D(c);
+  if (!g2) return null;
   const rand = rng(seed);
   for (let i = 0; i < 8; i++) {
     const bx = S / 2 + (rand() - 0.5) * S * 0.52;
@@ -63,10 +66,14 @@ export function mountMist(): Mist {
   cvs.id = 'veil';
   cvs.setAttribute('aria-hidden', 'true');
   document.body.append(cvs);
-  const ctx = cvs.getContext('2d') as CanvasRenderingContext2D;
+  const ctx = canvas2D(cvs);
 
   const deep = puffSprite(0xe7, 0xcb, 0x9c, 20260901); // 云影：暖土色（哑，不发灰）
   const lite = puffSprite(0xff, 0xfd, 0xf4, 20260902); // 亮部：云背光的暖白
+  if (!ctx || !deep || !lite) {
+    // 保留 CSS 渐变遮住场景切换。
+    return { el: cvs, draw() {}, resize() {} };
+  }
   let clouds: Cloud[] = [];
 
   const resize = (): void => {

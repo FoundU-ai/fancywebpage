@@ -144,12 +144,13 @@ await send('Runtime.enable');
 await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: touchMap ? 3 : 1, mobile: portrait });
 if (process.argv.includes('--fallback')) {
   try {
-    // 在新页面启动前模拟两种故障。只检查必填校验，不发送客户资料。
+    // 在新页面启动前模拟浏览器故障。只检查必填校验，不发送客户资料。
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `
-      if (location.search.includes('noGL')) {
+      if (location.search.includes('noGL') || location.search.includes('no2D')) {
+        const blocked = location.search.includes('noGL') ? 'webgl2' : '2d';
         const get = HTMLCanvasElement.prototype.getContext;
         HTMLCanvasElement.prototype.getContext = function (kind, ...args) {
-          return kind === 'webgl2' ? null : get.call(this, kind, ...args);
+          return kind === blocked ? null : get.call(this, kind, ...args);
         };
       } else {
         window.Worker = class {
@@ -164,6 +165,28 @@ if (process.argv.includes('--fallback')) {
     check('静态页能打开表单', await waitFor('document.querySelector("#partner.on")'));
     await evalJS('document.getElementById("partnerSubmit").click()');
     check('静态页执行表单校验', await evalJS('!document.getElementById("partnerErr").hidden'));
+
+    await send('Page.navigate', { url: `${BASE}/?debug&at=map&no2D` });
+    if (!await waitFor('window.__dbg?.live')) throw new Error('无 2D 画布时地图未就绪');
+    await evalJS('__dbg.map.focus(0)');
+    check('无 2D 画布时地图仍能聚焦城市', await waitFor('__dbg.map.orbit.cur.radius < 55 && __dbg.map.ui.panelOpen'));
+    await evalJS('document.getElementById("panelResume").click()');
+    check('无 2D 画布时可从面板查看简历', await waitFor('document.querySelector("#resume.on .doc")'));
+
+    await send('Page.navigate', { url: `${BASE}/?debug&deferMap` });
+    if (!await waitFor('!!window.__dbg')) throw new Error('首页未就绪');
+    await evalJS(`window.loss = __dbg.renderer.getContext().getExtension('WEBGL_lose_context'); loss.loseContext()`);
+    check('WebGL 中断时显示恢复提示', await waitFor('!document.getElementById("renderStatus").hidden', 3000));
+    const frozen = await evalJS('__dbg.renderer.info.render.frame');
+    await evalJS('loss.restoreContext()');
+    check('WebGL 恢复后继续绘制', await waitFor(`document.getElementById("renderStatus").hidden && __dbg.renderer.info.render.frame > ${frozen}`, 10000));
+    await evalJS(`document.querySelector('#nav [href="#brands"]').click()`);
+    await waitFor('__dbg.pos === __dbg.totalSpan()');
+    await evalJS(`document.getElementById("partnerBtn").click(); document.querySelector('#partner input[name=company]').value = '演示企业'; loss.loseContext()`);
+    check('WebGL 超时后保留表单草稿', await waitFor(`document.body.classList.contains("no-webgl") && document.querySelector('#partner.on input[name=company]')?.value === '演示企业'`, 10000));
+    await key('Escape', 27);
+    await waitFor('document.getElementById("partner").hidden');
+    check('静态页恢复正文和原生滚动', await evalJS(`getComputedStyle(document.querySelector('#business')).visibility === 'visible' && getComputedStyle(document.getElementById('track')).display === 'none'`) && !(await synthWheel(120))[0]);
 
     await send('Page.navigate', { url: `${BASE}/?debug&at=map` });
     check('Worker 无响应时显示加载提示', await waitFor('!!window.__dbg && !document.getElementById("mapStatus").hidden'));
@@ -187,6 +210,7 @@ if (process.argv.includes('--fallback')) {
 if (touchMap) {
   try {
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: 'delete CanvasRenderingContext2D.prototype.roundRect' });
     await send('Page.navigate', { url: `${BASE}/?debug` });
     if (!await waitFor('!!window.__dbg')) throw new Error('首页未就绪');
     const nav = await evalJS(`(() => {
@@ -206,6 +230,37 @@ if (touchMap) {
     await touch('touchMove', { x: x + 5, y: y + 1 });
     await touch('touchEnd');
     check('轻点北京标签下沿并轻微移动后放大', await waitFor('__dbg.map.focusIndex === 0 && __dbg.map.ui.panelOpen && __dbg.map.views[0].detail > 0.8', 10000));
+    await waitFor('__dbg.map.views[0].detail > 0.98');
+    const pins = await evalJS(`(() => {
+      const map = __dbg.map;
+      return map.pins.get(0)?.sprites.map(pin => {
+        const p = pin.getWorldPosition(new __dbg.THREE.Vector3()).project(map.camera);
+        return { x: (1 + p.x) * innerWidth / 2, y: (1 - p.y) * innerHeight / 2 };
+      }) ?? [];
+    })()`);
+    check('无 roundRect 仍能画出两枚简历钉', pins.length === 2);
+    for (const [i, point] of pins.entries()) {
+      await touch('touchStart', point);
+      await touch('touchEnd');
+      check(`轻点第 ${i + 1} 枚简历钉，弹层持续打开并选中对应样本`, await waitFor(`document.querySelector('#resume.on .doc') && document.querySelectorAll('#resume .tabs button')[${i}]?.classList.contains('on')`, 5000));
+      await key('Escape', 27);
+      await waitFor('document.getElementById("resume").hidden');
+    }
+    check('Ctrl + 滚轮不触发翻页或地图缩放', await evalJS(`(() => {
+      const zoom = __dbg.map.orbit.goal.radius;
+      const wheel = new WheelEvent('wheel', { ctrlKey: true, deltaY: 120, cancelable: true, bubbles: true });
+      document.getElementById('scene').dispatchEvent(wheel);
+      return !wheel.defaultPrevented && __dbg.map.orbit.goal.radius === zoom && __dbg.scroll.target === __dbg.stops()[7];
+    })()`));
+    const button = await evalJS(`(() => {
+      const r = document.getElementById('panelResume').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    await touch('touchStart', button);
+    await touch('touchEnd');
+    check('从详情打开简历样本', await waitFor('document.querySelector("#resume.on .doc") && document.querySelectorAll("#resume .tabs button").length === 2'));
+    await key('Escape', 27);
+    await waitFor('document.getElementById("resume").hidden');
     const radius = await evalJS('__dbg.map.orbit.goal.radius');
     await touch('touchStart', { x: 90, y: 220 }, { x: 260, y: 220 });
     await touch('touchMove', { x: 40, y: 220 }, { x: 310, y: 220 });
@@ -293,6 +348,7 @@ if (touchMap) {
     await evalJS('__dbg.map.focus(0)');
     check('切换城市从顶部开始阅读', await evalJS("document.getElementById('panel').scrollTop === 0"));
     await evalJS("__dbg.map.focus(__dbg.map.views.findIndex(v => v.data.name === '悉尼'))");
+    check('没有简历的城市隐藏样本按钮', await evalJS('document.getElementById("panelResume").hidden'));
     check('悉尼详情无需滚动', await evalJS("document.getElementById('panel').scrollHeight === document.getElementById('panel').clientHeight"));
     await swipePanel();
     check('上滑短面板也不翻页', await evalJS('__dbg.live && __dbg.map.ui.panelOpen && __dbg.scroll.target === __dbg.stops()[7]'));

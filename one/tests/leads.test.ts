@@ -1,4 +1,4 @@
-import test from 'node:test';
+import test, { type TestContext } from 'node:test';
 import assert from 'node:assert/strict';
 import { createSubmission, leadValues } from '../../src/one/leads.ts';
 
@@ -18,7 +18,7 @@ test('页面只提交有效的业务值，忽略隐藏描述和额外字段', ()
   assert.equal(values('上海', '高潜年轻人（具体描述）', ' 运营 ').talentDesc, '运营');
 });
 
-test('网络中断后换票不换编号，城市更改后使用新编号', async t => {
+async function checkRetries(t: TestContext) {
   const submit = createSubmission();
   const posts: Record<string, string>[] = [];
   let tickets = 0;
@@ -33,9 +33,24 @@ test('网络中断后换票不换编号，城市更改后使用新编号', async
   assert.match(await submit(values()), /保留页面/);
   assert.equal(await submit(values(' 上海 ', '创始人业务助理', '已切换')), null);
   assert.equal(await submit(values('杭州')), null);
+  for (const { requestId } of posts) {
+    assert.match(requestId, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+  }
   assert.equal(posts[0].requestId, posts[1].requestId);
   assert.notEqual(posts[0].formToken, posts[1].formToken);
   assert.notEqual(posts[1].requestId, posts[2].requestId);
+}
+
+test('网络中断后换票不换编号，城市更改后使用新编号', checkRetries);
+
+test('没有 randomUUID 时仍生成 UUID v4，重试换票不换编号', async t => {
+  const descriptor = Object.getOwnPropertyDescriptor(crypto, 'randomUUID');
+  Object.defineProperty(crypto, 'randomUUID', { value: undefined, configurable: true });
+  t.after(() => {
+    if (descriptor) Object.defineProperty(crypto, 'randomUUID', descriptor);
+    else Reflect.deleteProperty(crypto, 'randomUUID');
+  });
+  await checkRetries(t);
 });
 
 test('拒绝空票据、代理首页、错误回执，并按限频时间提示', async t => {

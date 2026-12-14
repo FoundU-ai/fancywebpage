@@ -63,9 +63,11 @@ export class ResumeViewer {
     addEventListener('keydown', (e) => { if (e.key === 'Escape' && this.isOpen) this.close(); });
   }
 
-  get isOpen() { return this.root.classList.contains('on'); }
+  // 打开立即生效，.on 要等两帧才能启动过渡。
+  get isOpen() { return this.root.getAttribute('aria-hidden') === 'false'; }
 
   open(city: string, resumes: ResumeSample[], idx: number) {
+    if (this.isOpen) return;
     this.city = city;
     this.resumes = resumes;
     this.titleEl.textContent = city;
@@ -80,8 +82,10 @@ export class ResumeViewer {
       return b;
     });
     this.root.hidden = false;
-    requestAnimationFrame(() => requestAnimationFrame(() => this.root.classList.add('on')));
     this.root.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      if (this.isOpen) this.root.classList.add('on');
+    }));
     this.select(idx);
   }
 

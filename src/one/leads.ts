@@ -3,6 +3,16 @@ const detailed = '高潜年轻人（具体描述）';
 const unconfirmed = '未能确认提交结果，请保留页面，稍后重试。';
 const unavailable = '提交服务暂不可用，请稍后重试。';
 
+// 旧版浏览器和部分 WebView 只有 getRandomValues。仍按服务端要求生成 UUID v4。
+function newRequestId(): string {
+  if (typeof crypto.randomUUID === 'function') return crypto.randomUUID();
+  const bytes = crypto.getRandomValues(new Uint8Array(16));
+  bytes[6] = (bytes[6] & 0x0f) | 0x40;
+  bytes[8] = (bytes[8] & 0x3f) | 0x80;
+  const hex = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  return [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20)].join('-');
+}
+
 export function leadValues(data: FormData) {
   const values: Record<string, string> = {};
   for (const key of keys) {
@@ -19,12 +29,13 @@ export function createSubmission() {
   let requestId = '';
   return async (values: Record<string, string>): Promise<string | null> => {
     const fingerprint = JSON.stringify(values);
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), 45_000);
+    let timer: ReturnType<typeof setTimeout> | undefined;
     let sent = false;
     try {
+      const controller = new AbortController();
+      timer = setTimeout(() => controller.abort(), 45_000);
       if (last !== fingerprint) {
-        requestId = crypto.randomUUID();
+        requestId = newRequestId();
         last = fingerprint;
       }
       const options: RequestInit = { cache: 'no-store', signal: controller.signal, redirect: 'error' };

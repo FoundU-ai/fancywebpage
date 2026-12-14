@@ -111,7 +111,7 @@ export class Orbit {
   };
 
   private wheel = (e: WheelEvent) => {
-    if (!this.enabled) return;
+    if (!this.enabled || e.ctrlKey) return;
     e.preventDefault();
     this.onInteract?.();
     const dy = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { canvas2D } from './canvas2d';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { SLAB_DEPTH } from './geo';
 import { buildGround, pickStreet, riverPointAt, type Ground } from './ground';
@@ -162,11 +163,12 @@ const dotsFrag = /* glsl */ `
 `;
 
 let ringTex: THREE.Texture | null = null;
-function getRingTexture(): THREE.Texture {
+function getRingTexture(): THREE.Texture | null {
   if (ringTex) return ringTex;
   const c = document.createElement('canvas');
   c.width = c.height = 256;
-  const ctx = c.getContext('2d')!;
+  const ctx = canvas2D(c);
+  if (!ctx) return null;
   const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 126);
   g.addColorStop(0, 'rgba(110, 104, 92, 0.12)');
   g.addColorStop(0.5, 'rgba(244, 98, 19, 0.1)');
@@ -249,6 +251,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     depthWrite: false,
   });
   const ring = new THREE.Mesh(new THREE.PlaneGeometry(ringR * 2, ringR * 2), ringMat);
+  ring.visible = !!ringMat.map;
   ring.rotation.x = -Math.PI / 2;
   ring.position.y = SLAB_DEPTH + 0.015;
 
@@ -355,6 +358,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     }
 
     const ground = buildGround(R, city.water, rnd, exclude);
+    if (!ground) return; // 无法创建街区画布时保留原来的城市剪影
     root.add(ground.mesh, ground.streams);
     yield;
 
@@ -563,7 +567,7 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
 
     scene3d = { ground, ring2, ring2Mat, ring2EdgeMat, lm, lmMats, lmEdgeMats, trees, treeMat, cars, carMat, updateCars };
   }
-  let pendingScene: Generator | undefined;
+  let pendingScene: Generator | null | undefined;
 
   return {
     data: city,
@@ -584,8 +588,9 @@ export function buildCity(city: City, index: number, at: { x: number; z: number 
     detail: 0,
     get scene3d() { return scene3d; },
     prepareSceneStep() {
+      if (pendingScene === null) return; // 构建已结束，避免资源不足时逐帧重试
       pendingScene ??= prepareScene();
-      if (pendingScene.next().done) pendingScene = undefined;
+      if (pendingScene.next().done) pendingScene = null;
     },
   };
 }
