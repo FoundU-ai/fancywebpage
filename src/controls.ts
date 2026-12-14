@@ -18,7 +18,7 @@ export class Orbit {
   /** false 时不响应输入：地图收成小纸球、停在故事页上，以及收展途中 */
   enabled = true;
 
-  onTap?: (x: number, y: number) => void;
+  onTap?: (x: number, y: number, touch: boolean) => void;
   onDrag?: (dragging: boolean) => void;
   onInteract?: () => void;
 
@@ -46,17 +46,19 @@ export class Orbit {
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 1) {
       this.dragging = true;
-          this.moved = false;
+      this.moved = false;
       this.last = { x: e.clientX, y: e.clientY, t: performance.now() };
       this.vel.theta = 0;
       this.vel.phi = 0;
     } else if (this.pointers.size === 2) {
+      this.moved = true;
+      this.vel.theta = this.vel.phi = 0;
       this.pinch = this.pinchDist();
     }
   };
 
   private move = (e: PointerEvent) => {
-    if (!this.pointers.has(e.pointerId)) return;
+    if (!this.enabled || !this.pointers.has(e.pointerId)) return;
     this.pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.pointers.size === 2) {
       // 双指缩放
@@ -70,7 +72,7 @@ export class Orbit {
     if (!this.dragging) return;
     const dx = e.clientX - this.last.x;
     const dy = e.clientY - this.last.y;
-    if (!this.moved && Math.hypot(dx, dy) < 3) return;
+    if (!this.moved && Math.hypot(dx, dy) < (e.pointerType === 'touch' ? 10 : 3)) return;
     if (!this.moved) this.onInteract?.();
     this.moved = true;
     const now = performance.now();
@@ -98,7 +100,9 @@ export class Orbit {
         this.vel.theta = 0;
         this.vel.phi = 0;
       }
-      if (!this.moved) this.onTap?.(e.clientX, e.clientY);
+      if (this.enabled && !this.moved && e.type === 'pointerup') {
+        this.onTap?.(e.clientX, e.clientY, e.pointerType === 'touch');
+      }
     } else if (this.pointers.size === 1) {
       const p = [...this.pointers.values()][0];
       this.last = { x: p.x, y: p.y, t: performance.now() };

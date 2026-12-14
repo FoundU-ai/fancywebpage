@@ -7,7 +7,8 @@ import http from 'node:http';
 
 const CHROME = '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const BASE = process.env.BASE || 'http://localhost:5178';
-const portrait = process.argv.includes('--portrait');
+const touchMap = process.argv.includes('--touch-map');
+const portrait = touchMap || process.argv.includes('--portrait');
 const shots = process.argv.includes('--shots');
 const W = portrait ? 390 : 1440;
 const H = portrait ? 844 : 900;
@@ -140,7 +141,42 @@ const near = (a, b, tol) => Math.abs(a - b) <= tol;
 
 await send('Page.enable');
 await send('Runtime.enable');
-await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: 1, mobile: portrait });
+await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: touchMap ? 3 : 1, mobile: portrait });
+if (touchMap) {
+  try {
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 });
+    await send('Page.navigate', { url: `${BASE}/?debug` });
+    if (!await waitFor('!!window.__dbg')) throw new Error('首页未就绪');
+    const nav = await evalJS(`(() => {
+      const r = document.querySelector('#nav a[href="#map"]').getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    })()`);
+    await send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [nav] });
+    await send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    const ready = await waitFor('window.__dbg?.mapReady && __dbg.live && Math.abs(__dbg.map.orbit.cur.radius - __dbg.map.overview().radius) < 0.2');
+    if (!ready) throw new Error('地图未就绪');
+    const touch = (type, ...touchPoints) => send('Input.dispatchTouchEvent', { type, touchPoints });
+    const { x, y } = await evalJS(`(() => {
+      const box = __dbg.map.ui.labels[0].getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.bottom + 4 };
+    })()`);
+    await touch('touchStart', { x, y });
+    await touch('touchMove', { x: x + 5, y: y + 1 });
+    await touch('touchEnd');
+    check('轻点北京标签下沿并轻微移动后放大', await waitFor('__dbg.map.focusIndex === 0 && __dbg.map.ui.panelOpen && __dbg.map.views[0].detail > 0.8', 10000));
+    const radius = await evalJS('__dbg.map.orbit.goal.radius');
+    await touch('touchStart', { x: 90, y: 220 }, { x: 260, y: 220 });
+    await touch('touchMove', { x: 40, y: 220 }, { x: 310, y: 220 });
+    await touch('touchEnd');
+    await sleep(900);
+    check('双指继续放大并留在地图页', await evalJS(`__dbg.live && __dbg.map.orbit.goal.radius < ${radius * 0.8}`));
+    check('无页面错误', !errors.length, errors.join(' | '));
+  } finally {
+    ws.close();
+    chrome.kill();
+  }
+  process.exit(failed ? 1 : 0);
+}
 await send('Page.navigate', { url: `${BASE}/?debug&deferMap` }); // 地图不自动建：先截「建好之前」，再由脚本建
 check('页面起来了（__dbg）', await waitFor('typeof window.__dbg !== "undefined"', 20000));
 await sleep(1500); // 让开场先画稳几帧

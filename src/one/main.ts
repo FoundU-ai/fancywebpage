@@ -124,19 +124,20 @@ const shrinkRect = (r: Rect, k: number): Rect => ({
 });
 
 // ---------- 渲染器：整页只有这一个 ----------
+const mobileGPU = matchMedia('(pointer: coarse)').matches;
 let renderer: THREE.WebGLRenderer;
 try {
-  renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !mobileGPU, alpha: true, powerPreference: 'high-performance' });
 } catch {
   // 没有 WebGL：文案层摊开成静态页（见 style.css 的 body.no-webgl）；开屏层一并摘掉
   document.body.classList.add('no-webgl');
   document.getElementById('opening')?.remove();
   throw new Error('WebGL 不可用');
 }
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setPixelRatio(Math.min(devicePixelRatio, mobileGPU ? 1.5 : 2));
 renderer.setClearColor(0x000000, 0);
 // 楼群在纸面上投下柔和的影子：深入城市后才有「实景」的体积感
-renderer.shadowMap.enabled = true;
+renderer.shadowMap.enabled = !mobileGPU;
 renderer.shadowMap.type = THREE.PCFShadowMap;
 renderer.autoClear = false;
 

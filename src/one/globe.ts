@@ -67,7 +67,7 @@ const STEP = 256;
 
 function makeRT(w: number, h: number) {
   const rt = new THREE.WebGLRenderTarget(w, h, {
-    samples: 4, depthBuffer: true, stencilBuffer: false,
+    samples: matchMedia('(pointer: coarse)').matches ? 0 : 4, depthBuffer: true, stencilBuffer: false,
     // 球面重采样只读颜色：多重采样的深度不必解析回纹理（省一遍整张的拷贝）
     resolveDepthBuffer: false, storeMultisampledDepthBuffer: false,
     format: THREE.RGBAFormat, type: THREE.UnsignedByteType,
